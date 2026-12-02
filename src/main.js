@@ -23,6 +23,7 @@ import { installKeyboard } from './ui/keyboard.js';
 import { createEarcons } from './audio/earcons.js';
 import { createAccessibility } from './ui/accessibility.js';
 import { createLogger } from './study/logger.js';
+import { resetExperience } from './state/resetExperience.js';
 import { createTaskRunner } from './study/taskRunner.js';
 import { createLocalizationTest } from './study/localizationTest.js';
 import { createStudyUI } from './ui/studyPanel.js';
@@ -355,6 +356,7 @@ const actions = {
   // ----- study -----
   _beginStudy({ participantId, condition }, running) {
     if (store.state.head.enabled) actions.setHeadTracking(false); // study conditions stay comparable
+    resetExperience({ state: store.state, actions }); // plain room, original sounds, ±90° range
     store.set({ study: { participantId, condition, running } });
     logger.setContext({ participant: participantId, condition, task_id: '' });
     logger.start();
