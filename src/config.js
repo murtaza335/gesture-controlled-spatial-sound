@@ -44,6 +44,18 @@ export const CONFIG = {
     HIT_COOLDOWN_S: 0.2,
     LABEL_NEAR_PX: 170, // labels fade in when a sound is this close to the screen centre
   },
+  // Built-in demo recording (see RECORDING_PLAN.md)
+  RECORD: {
+    MAX_MINUTES: 10,
+    WARN_AT_MINUTES: 9,
+    AUDIO_BPS: 256000,
+    VIDEO_BPS: 6000000,
+    FPS: 30,
+    COUNTDOWN_S: 3,
+    HUD_WHEN_RECORDING: true,
+    HUD_SETTING_FADE_MS: 2000,
+    CHUNK_MS: 1000,
+  },
   // Optional head-tracking add-on (see HEAD_TRACKING_PLAN.md)
   HEAD: {
     STORAGE_KEY: 'gsam.head',

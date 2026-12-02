@@ -109,6 +109,24 @@ export const engine = {
     this.masterGain?.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
   },
 
+  /**
+   * Stereo tap of exactly what the listener hears (after the master analyser), for recording.
+   * Created lazily; the speakers path is unchanged. Returns { stream, ctx, release }.
+   */
+  getRecordStream() {
+    if (!this.recordDest) {
+      this.recordDest = new MediaStreamAudioDestinationNode(this.ctx, { channelCount: 2, channelCountMode: 'explicit' });
+    }
+    this.analysers.master.connect(this.recordDest);
+    return {
+      stream: this.recordDest.stream,
+      ctx: this.ctx,
+      release: () => {
+        try { this.analysers.master.disconnect(this.recordDest); } catch { /* already disconnected */ }
+      },
+    };
+  },
+
   async togglePlay() {
     if (this.ctx.state === 'running') await this.ctx.suspend();
     else await this.ctx.resume();
