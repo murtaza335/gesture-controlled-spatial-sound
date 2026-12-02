@@ -157,3 +157,22 @@ Without a camera use `/?headsim` (`Q` / `E` turn, `W` leans).
 - [ ] **Immersive (`I`):** the panel disappears, full screen, status dot shows face tracking. `I` or Esc puts back view, room, look to listen, and turns head tracking off if immersive mode had turned it on.
 - [ ] **Introduction:** appears once; each step moves on only when you really turn / lean; Skip works; Replay works; afterwards your sounds are where they were.
 - [ ] Nobody reports discomfort after 5 minutes of immersive use. Show it to 3–5 people who haven't seen it and ask where the sound was when they turned.
+
+### Demo recording (`R`)
+Wired headphones. Automatic tests cover the pure helpers (`tests/recorder.test.js`, `tests/hudText.test.js`); everything else is by hand.
+
+- [ ] `R` → pick "This tab" → 3-2-1 with "Best with headphones" → recording (red `● mm:ss`) → `R` → the file downloads.
+- [ ] Record a source swept slowly left ↔ right. Play the file on headphones: the direction matches the video.
+- [ ] Swap the headphones (left cup on right ear): the direction flips. This proves the channels weren't mixed.
+- [ ] Press `S` while recording: the 3D vs plain-stereo difference is audible in the file, and the banner shows.
+- [ ] Sync: with audio cues on (`A`), grab a source. The earcon lines up with the visual ripple (about one frame).
+- [ ] Mic on: your voice is in the file, centred, with no echo of the music. Nothing of the mic is heard live in the headphones.
+- [ ] Demo labels: grabbing and sweeping a source updates the direction line smoothly; a left-hand filter drag shows the setting bar for about 2 s. Labels don't cover the hand's working area in both the 2D-map and 3D-swapped layouts.
+- [ ] `Esc` during the countdown cancels and nothing downloads.
+- [ ] Stop sharing from the browser's own bar: the file still saves.
+- [ ] Cancel the picker: a message offers the stage-only mode; `R` again records without a picker, with labels, camera corner and spectrum strip in the video.
+- [ ] Recording is disabled while a study task, the localization test or the SUS form is open.
+- [ ] fps in the `D` view stays above 20 while recording in camera mode. If not, note the machine in `NOTES.md` and suggest Light mode.
+- [ ] 10-minute cap: a warning at 9 minutes, auto-stop and save at 10 (set `CONFIG.RECORD.MAX_MINUTES` to 1 to try quickly).
+- [ ] A 30 s clip uploaded to YouTube (unlisted) keeps stereo (check with the headphone swap).
+- [ ] Firefox: WebM records and plays.

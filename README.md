@@ -71,6 +71,16 @@ With it on, sounds **stay where they are in the room** when you turn your head: 
 
 In immersive mode the mouse can't drag sounds (the 2D map is hidden); use the arrow keys or leave with `I`. It is an add-on: while on, the camera follows your head **only**, hand gestures pause, and you move sounds with the mouse. Turning it off brings gestures back. Choosing Camera input also turns it off. It is off every time the app starts, the face model only downloads when you first switch it on, and it is forced off during study runs. Use wired headphones, and turn off any head tracking built into your headphones. Plan: [HEAD_TRACKING_PLAN.md](HEAD_TRACKING_PLAN.md).
 
+## Recording a demo
+Press `R` (or **Record** in the panel) to save a video of the app **with its own binaural audio**. Plan: [RECORDING_PLAN.md](RECORDING_PLAN.md).
+
+- **Headphones:** the audio is tapped inside the app, so the 3D effect survives. Viewers need headphones to hear it; the countdown card says so. Large demo labels (name, direction, height, distance, last setting changed) are added while recording so silent viewers still follow. Turn them on by hand with **Visuals → Demo labels** if you use another screen recorder.
+- **Start:** the browser asks what to share; pick **This tab**. A 3-2-1 countdown plays (it becomes the title card). `Esc` cancels it. If the picker is unavailable or cancelled, press `R` again to record the stage only (no picker).
+- **Format:** MP4 in Chrome, WebM in Firefox. The file downloads when you stop: `spatial-mixer-YYYYMMDD-HHMMSS.mp4`. Ending the share from the browser's own bar also saves.
+- **Narration:** tick **Include my microphone**. It goes only into the file, never to your headphones.
+- **Limits:** 10 minutes (warning at 9). Spoken cues aren't recorded; earcons are. Recording is off during study runs.
+- **Shot list:** sweep one sound slowly left to right, pausing at each end; pull it close then push it far; park it behind and press `S` twice for the 3D / stereo comparison; then Filter, Bass, Reverb and Pitch with the left hand. Don't headline up/down or front/back; they are the weakest cues for listeners.
+
 See [TESTING.md](TESTING.md) for the full test and study walkthrough.
 
 ## Troubleshooting
