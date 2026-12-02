@@ -4,6 +4,7 @@ import { createRenderer } from './three/renderer.js';
 import { createCameraRig, SCALE } from './three/cameraRig.js';
 import { createSoundObject } from './three/soundObjects.js';
 import { buildStillLake, FLOOR_Y } from './three/worlds/stillLake.js';
+import { buildDjSpace } from './three/worlds/djSpace.js';
 
 const BARS = 64;
 const damp = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
@@ -24,9 +25,25 @@ export async function createScene3d(canvas) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
   const rig = createCameraRig(THREE, camera);
-  const world = buildStillLake(THREE, { reducedMotion: reduceMotion });
-  scene.background = world.background;
-  scene.add(world.group);
+  // worlds are built the first time they are shown; the one not in use is hidden
+  const builders = { lake: buildStillLake, dj: buildDjSpace };
+  const worlds = {};
+  let worldName = null;
+  let world = null;
+  let pixelScale = 30;
+  function useWorld(name) {
+    if (!builders[name] || name === worldName) return;
+    if (!worlds[name]) {
+      worlds[name] = builders[name](THREE, { reducedMotion: reduceMotion });
+      worlds[name].setPixelScale(pixelScale * 0.4);
+      scene.add(worlds[name].group);
+    }
+    for (const [k, w] of Object.entries(worlds)) w.group.visible = k === name;
+    worldName = name;
+    world = worlds[name];
+    scene.background = world.background;
+  }
+  useWorld('lake');
   scene.add(new THREE.HemisphereLight(0x9bb8ff, 0x101830, 1.2));
   const key = new THREE.PointLight(0x9bb8ff, 18, 20);
   key.position.set(2, 4, 3);
@@ -103,13 +120,52 @@ export async function createScene3d(canvas) {
     camera.updateProjectionMatrix();
     const px = 0.02 * rend.renderer.getDrawingBufferSize(size).y;
     for (const n of nodes.values()) n.obj.setPixelScale(px);
-    world.setPixelScale(px * 0.4);
+    pixelScale = px;
+    for (const w of Object.values(worlds)) w.setPixelScale(px * 0.4);
   }
   new ResizeObserver(resize).observe(canvas);
   resize();
 
   const tmp = new THREE.Vector3();
   const local = new THREE.Vector3();
+
+  // What the music is doing right now, shared by every world: smoothed bass / mid / high, the wave shape,
+  // log-spaced bands, and when the last bass hit landed.
+  const audio = { bass: 0, mid: 0, high: 0, hit: 0, hitAge: 99, wave: null, bands: new Float32Array(BARS) };
+  let bassAvg = 0;
+  let lastHitT = -99;
+  function analyse(master, t, dt, sampleRate) {
+    if (!master) return;
+    if (!freq) freq = new Uint8Array(master.frequencyBinCount);
+    master.getByteFrequencyData(freq);
+    if (!audio.wave) audio.wave = new Uint8Array(master.fftSize);
+    master.getByteTimeDomainData(audio.wave);
+    const binHz = sampleRate / master.fftSize;
+    const lo = Math.log(30);
+    const hi = Math.log(16000);
+    for (let b = 0; b < BARS; b++) {
+      const i0 = Math.floor(Math.exp(lo + ((hi - lo) * b) / BARS) / binHz);
+      const i1 = Math.max(i0, Math.floor(Math.exp(lo + ((hi - lo) * (b + 1)) / BARS) / binHz));
+      let m = 0;
+      for (let i = i0; i <= Math.min(i1, freq.length - 1); i++) m = Math.max(m, freq[i]);
+      audio.bands[b] = m / 255;
+    }
+    const mean = (a, b) => {
+      let s = 0;
+      for (let i = a; i < b; i++) s += audio.bands[i];
+      return s / (b - a);
+    };
+    const bass = mean(0, 16);
+    const rise = (v, cur) => damp(cur, v, v > cur ? 30 : 6, dt);
+    audio.bass = rise(bass, audio.bass);
+    audio.mid = rise(mean(16, 45), audio.mid);
+    audio.high = rise(mean(45, BARS), audio.high);
+    // a hit = bass jumps well above its recent average
+    if (bass - bassAvg > 0.07 && bass > 0.35 && t - lastHitT > 0.22) lastHitT = t;
+    bassAvg = damp(bassAvg, bass, 4, dt);
+    audio.hitAge = t - lastHitT;
+    audio.hit = audio.hitAge < 0.05 ? 1 : Math.max(0, 1 - audio.hitAge / 0.4);
+  }
 
   return {
     resize,
@@ -125,24 +181,12 @@ export async function createScene3d(canvas) {
       head.rotation.set(hp ? hp.pitch * RAD : 0, hp ? -hp.yaw * RAD : 0, hp ? -hp.roll * RAD : 0);
 
       // frequency ring from the master analyser (log-spaced bands)
-      ring.visible = e < 0.5;
-      const master = analysers.master;
-      if (master && ring.visible) {
-        if (!freq) freq = new Uint8Array(master.frequencyBinCount);
-        master.getByteFrequencyData(freq);
-        const binHz = sampleRate / master.fftSize;
-        const lo = Math.log(30);
-        const hi = Math.log(16000);
-        const band = new Float32Array(BARS);
-        for (let b = 0; b < BARS; b++) {
-          const i0 = Math.floor(Math.exp(lo + ((hi - lo) * b) / BARS) / binHz);
-          const i1 = Math.max(i0, Math.floor(Math.exp(lo + ((hi - lo) * (b + 1)) / BARS) / binHz));
-          let m = 0;
-          for (let i = i0; i <= Math.min(i1, freq.length - 1); i++) m = Math.max(m, freq[i]);
-          band[b] = m / 255;
-        }
+      useWorld(st.world ?? 'lake');
+      ring.visible = e < 0.5 && worldName === 'lake'; // the club has its own speakers and waves
+      analyse(analysers.master, t, dt, sampleRate);
+      if (ring.visible) {
         for (let i = 0; i < BARS; i++) {
-          const v = band[Math.min(BARS - 1, Math.round((Math.min(i, BARS - i) / (BARS / 2)) * (BARS - 1)))];
+          const v = audio.bands[Math.min(BARS - 1, Math.round((Math.min(i, BARS - i) / (BARS / 2)) * (BARS - 1)))];
           bars[i] = v > bars[i] ? v : damp(bars[i], v, 8, dt);
           const a = (i / BARS) * Math.PI * 2;
           const h = 0.05 + bars[i] * 0.8;
@@ -187,7 +231,7 @@ export async function createScene3d(canvas) {
           nodes.delete(id);
         }
       }
-      world.update(t, camera.position, lit);
+      world.update(t, camera.position, lit, audio, dt);
 
       // labels, edge markers, centre dot
       reticle.style.opacity = String(clamp01((e - 0.5) * 2) * 0.6);

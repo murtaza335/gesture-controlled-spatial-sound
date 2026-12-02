@@ -116,6 +116,10 @@ export function createUI({ store, actions }) {
     const b = e.target.closest('.seg-btn');
     if (b) actions.setInside(b.dataset.mode === 'inside');
   });
+  $('worldSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('.seg-btn');
+    if (b) actions.setWorld(b.dataset.mode);
+  });
   $('roomAmount').addEventListener('input', (e) => actions.setRoom(Number(e.target.value)));
   $('tglAttention').addEventListener('click', () => actions.toggleAttention());
   function renderHead(h) {
@@ -296,6 +300,7 @@ export function createUI({ store, actions }) {
     }
     if ('playing' in patch) els.btnPlay.classList.toggle('paused', !s.playing);
     if ('view' in patch) $('main').dataset.view = s.view;
+    if ('world' in patch) setSeg($('worldSeg'), s.world);
     if ('quality' in patch) {
       $('main').classList.toggle('low', s.quality === 'low');
       setSeg($('qualitySeg'), s.quality);

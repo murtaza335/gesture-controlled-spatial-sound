@@ -246,6 +246,14 @@ const actions = {
   toggleImmersive() {
     return actions.setImmersive(!store.state.immersive);
   },
+  setWorld(w) {
+    if (w === store.state.world) return;
+    store.set({ world: w });
+    ui.toast(w === 'dj' ? 'DJ Space' : 'Still Lake', { ms: 1400 });
+  },
+  cycleWorld() {
+    actions.setWorld(store.state.world === 'dj' ? 'lake' : 'dj');
+  },
   setRoom(v) {
     engine.setRoom(v);
     store.set({ room: v });
