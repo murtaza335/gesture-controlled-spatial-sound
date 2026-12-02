@@ -24,11 +24,13 @@ function saveNeutral(n) {
 /**
  * Optional head-tracking add-on. Loaded on demand (dynamic import) the first time the switch is turned on.
  * While enabled it owns the camera: main.js stops calling the hand tracker. It turns the face into a head pose
- * and hands it to `engine.setListenerPose`, so sounds stay fixed in the room.
+ * and reports it in `store.state.head.pose`. It never touches the audio listener: main.js combines the pose with
+ * the look-around offset (mapping/viewPose.js) so picture and sound always agree. `getLook(pose)` returns the
+ * direction that look-to-listen should use (the centre of the screen when inside).
  *
  * `ensureCamera()` must resolve to true once the <video> is playing.
  */
-export function createHeadTracking({ store, engine, ensureCamera, toast, isBusy = () => false, focusSource = () => {} }) {
+export function createHeadTracking({ store, engine, ensureCamera, toast, isBusy = () => false, focusSource = () => {}, getLook = (pose) => pose }) {
   const cfg = CONFIG.HEAD;
   const filter = createHeadFilter(cfg);
   const attention = createAttention(cfg.ATTENTION);
@@ -153,8 +155,7 @@ export function createHeadTracking({ store, engine, ensureCamera, toast, isBusy 
         if (!easeOut) return;
         const u = Math.min(1, (now - easeOut.start) / cfg.OFF_EASE_MS);
         lastPose = lerpPose(easeOut.from, makeNeutral(), u);
-        engine.setListenerPose(u >= 1 ? null : lastPose);
-        Object.assign(h.pose, lastPose);
+        Object.assign(h.pose, lastPose); // main.js turns this into the camera and the listener
         if (u >= 1) easeOut = null;
         return;
       }
@@ -192,10 +193,9 @@ export function createHeadTracking({ store, engine, ensureCamera, toast, isBusy 
       pose = { ...pose, x: lean(pose.x), y: lean(pose.y), z: lean(pose.z) };
       lastPose = pose;
       Object.assign(h.pose, pose);
-      engine.setListenerPose(pose);
       setStatus(recentreAcc ? 'centring' : status);
 
-      this._attention(now, pose, h);
+      this._attention(now, getLook(pose), h);
 
       if (Math.abs(pose.yaw) > cfg.RANGE_WARN_DEG && now - lastEdgeToast > 8000) {
         lastEdgeToast = now;

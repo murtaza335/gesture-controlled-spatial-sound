@@ -83,9 +83,14 @@ button, select, input { font: inherit; color: inherit; }
 .head-status[data-state='tracking'] .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
 .head-status[data-state='holding'] .dot, .head-status[data-state='centring'] .dot { background: #ffc766; }
 .head-status[data-state='lost'] .dot { background: #ff7a7a; }
-.edge-glow { position: absolute; top: 0; bottom: 0; width: 110px; pointer-events: none; opacity: 0; z-index: 2; transition: opacity 0.25s; }
-.edge-glow.left { left: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--c, #7aa2ff) 60%, transparent), transparent); }
-.edge-glow.right { right: 0; background: linear-gradient(270deg, color-mix(in srgb, var(--c, #7aa2ff) 60%, transparent), transparent); }
+/* 3D scene overlay: names, markers for sounds out of sight, the centre dot */
+.s3-ui { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+.s3-label { position: absolute; left: 0; top: 0; opacity: 0; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: #fff; background: rgba(8, 10, 18, 0.55); border: 1px solid color-mix(in srgb, var(--c) 70%, transparent); white-space: nowrap; transition: opacity 0.2s; will-change: transform; }
+.s3-edge { position: absolute; top: 50%; opacity: 0; display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); transition: opacity 0.25s; }
+.s3-edge::before { content: ''; width: 4px; height: 38px; border-radius: 4px; background: var(--c); box-shadow: 0 0 12px var(--c); }
+.s3-edge[data-side='left'] { left: 10px; }
+.s3-edge[data-side='right'] { right: 10px; flex-direction: row-reverse; }
+.s3-reticle { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: #fff; opacity: 0; box-shadow: 0 0 6px rgba(255, 255, 255, 0.6); }
 .head-intro { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 7; width: min(440px, calc(100% - 32px)); padding: 16px 18px; border-radius: 18px; background: rgba(16, 19, 28, 0.88); backdrop-filter: blur(14px); border: 1px solid var(--line); box-shadow: 0 16px 50px rgba(0, 0, 0, 0.55); transition: border-color 0.3s, box-shadow 0.3s; }
 .head-intro[hidden] { display: none; }
 .head-intro.got { border-color: var(--ok); box-shadow: 0 0 30px rgba(94, 224, 160, 0.3); }

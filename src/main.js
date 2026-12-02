@@ -26,6 +26,8 @@ import { createStudyUI } from './ui/studyPanel.js';
 import { handToSpherical } from './mapping/handToAudio.js';
 import { enableHead, disableHead, requestInput } from './mapping/trackingMode.js';
 import { createHeadIntro, introSeen } from './ui/headIntro.js';
+import { resolveView } from './mapping/viewPose.js';
+import { isNeutral } from './mapping/headPose.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
@@ -54,6 +56,14 @@ let immersivePrev = null; // what to restore when leaving immersive mode
 let immersiveFs = false;
 let lastPanelUse = -Infinity; // look to listen stays quiet for a while after panel use
 const headSim = new URLSearchParams(location.search).has('headsim'); // test without a camera: Q / E turn a fake head
+
+// Look-around: the picture and the ears are both derived from head pose + this manual offset (mapping/viewPose.js).
+const look = { yaw: 0, pitch: 0 }; // set by dragging empty space in the inside view
+const reducedMotion = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+let insideT = 0; // 0 = outside view, 1 = inside view (eased)
+let view = resolveView({ cfg: CONFIG.HEAD.VIEW });
+let listenerWasNeutral = true;
+const damp = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
 
 async function ensureCamera() {
   if (videoEl.srcObject) return true;
@@ -140,6 +150,7 @@ const actions = {
           toast: (m, o) => ui.toast(m, o),
           isBusy: (now) => controller.grabbing || controller.adjusting || store.state.study.running || now - lastPanelUse < CONFIG.HEAD.ATTENTION.HOLD_AFTER_PANEL_MS,
           focusSource: (id) => controller.focus(id),
+          getLook: () => view.look,
         });
         store.set({ head: { ...store.state.head, simulate: headSim } });
         if (!(await headAddon.enable({ simulate: headSim, videoEl }))) return;
@@ -249,6 +260,8 @@ const actions = {
     ui.toast(on ? 'Look to listen on: face a sound to bring it forward' : 'Look to listen off', { ms: 2200 });
   },
   recentreHead() {
+    look.yaw = 0;
+    look.pitch = 0;
     if (store.state.head.enabled) headAddon.recentre();
   },
   toast: (m, o) => ui.toast(m, o),
@@ -438,6 +451,30 @@ createScene3d($('scene3d'))
   });
 let lowFpsStreak = 0;
 
+// Drag empty space to look around (inside view). Dragging pulls the world with the pointer. Double-click recentres.
+{
+  const el = $('scene3d');
+  const V = CONFIG.HEAD.VIEW;
+  let drag = null;
+  el.style.touchAction = 'none';
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || !store.state.head.inside) return;
+    drag = { x: e.clientX, y: e.clientY };
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    look.yaw -= (e.clientX - drag.x) * V.DRAG_DEG_PX;
+    look.yaw = ((look.yaw + 540) % 360) - 180;
+    look.pitch = Math.max(-V.MAX_PITCH, Math.min(V.MAX_PITCH, look.pitch + (e.clientY - drag.y) * V.DRAG_DEG_PX));
+    drag = { x: e.clientX, y: e.clientY };
+  });
+  const end = () => { drag = null; };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('dblclick', () => actions.recentreHead());
+}
+
 function controllerReset() {
   if (controller.grabbing) controller.grabEnd();
 }
@@ -535,7 +572,8 @@ function loop(now) {
     fpsCount = 0;
     ui.setFps(store.state.inputMode === 'camera' ? tracker?.stats.trackFps ?? 0 : renderFps);
     // performance pass: sustained slow rendering with 3D on → Light mode
-    if (store.state.quality === 'high' && scene3 && !document.hidden && now > 6000 && renderFps < 20) lowFpsStreak++;
+    // (immersive mode never drops to 2D: losing the world mid-session is worse than losing detail)
+    if (store.state.quality === 'high' && scene3 && !store.state.immersive && !document.hidden && now > 6000 && renderFps < 20) lowFpsStreak++;
     else lowFpsStreak = 0;
     if (lowFpsStreak >= 8) {
       lowFpsStreak = 0;
@@ -597,6 +635,13 @@ function loop(now) {
   }
   controller.update(gests, frame, now);
   headAddon?.update(now);
+
+  // one answer for both the picture and the ears
+  insideT = damp(insideT, store.state.head.inside ? 1 : 0, CONFIG.HEAD.VIEW.INSIDE_TC, dt);
+  view = resolveView({ head: store.state.head.pose, manual: look, inside: insideT < 0.001 ? 0 : insideT > 0.999 ? 1 : insideT, reducedMotion, cfg: CONFIG.HEAD.VIEW });
+  const listenerNeutral = isNeutral(view.listener);
+  if (!(listenerNeutral && listenerWasNeutral)) engine.setListenerPose(listenerNeutral ? null : view.listener);
+  listenerWasNeutral = listenerNeutral;
   headIntro.update(now);
   runner.update(now);
   loc.tick(now);
@@ -605,20 +650,24 @@ function loop(now) {
   // visuals
   for (const s of store.state.sources) levels.set(s.id, engine.level(s.id));
   const st = store.state;
-  stage.render(now, dt, {
-    sources: st.sources,
-    focusedId: st.focusedSourceId,
-    grabbedId: st.grabbedSourceId,
-    hoverId: st.hoverSourceId,
-    cursor: st.cursor.right,
-    head: st.head,
-    pinching: gests.right.state === 'pinching',
-    levels,
-  });
-  overlay.render(frame, gests);
+  // the 2D map, camera overlay and scope are hidden in immersive mode: don't spend frame time drawing them
+  const draw2d = !(st.immersive && scene3 && st.quality === 'high');
+  if (draw2d) {
+    stage.render(now, dt, {
+      sources: st.sources,
+      focusedId: st.focusedSourceId,
+      grabbedId: st.grabbedSourceId,
+      hoverId: st.hoverSourceId,
+      cursor: st.cursor.right,
+      head: st.head,
+      pinching: gests.right.state === 'pinching',
+      levels,
+    });
+    overlay.render(frame, gests);
+  }
   ui.frame(levels, !!(frame.right || frame.left), { gests, now, flash: controller.flash, bump: controller.bump });
-  scope.render(engine.analysers.master, engine.ctx.sampleRate);
-  if (scene3 && st.quality === 'high') scene3.render(now, dt, st, engine.analysers, engine.ctx.sampleRate);
+  if (draw2d) scope.render(engine.analysers.master, engine.ctx.sampleRate);
+  if (scene3 && st.quality === 'high') scene3.render(now, dt, st, engine.analysers, engine.ctx.sampleRate, view);
   debug.update(now, {
     renderFps,
     trackFps: tracker?.stats.trackFps,

@@ -51,3 +51,10 @@
 - **Introduction:** shown once (`gsam.headIntroSeen`) after the first `T` / panel switch-on, not in immersive mode. It mutes all but the first stem and puts one straight ahead, and restores positions and volumes from the store afterwards.
 - Not built: head-tracked localization condition, the study checkbox, a Web Worker for face tracking (only needed if H1 timing on real hardware is poor).
 - **Needs a human:** everything above that is about how it sounds or feels: near gain, room level, dwell and boost, camera follow amount, comfort.
+
+## Immersive plan (IMMERSIVE_PLAN.md): V0, V1, V2 and a first slice of V3
+- **Replaces** the "Inside view follows 35%" decision above. `INSIDE.FOLLOW` is gone. `src/mapping/viewPose.js` (pure, tested) computes camera and listener from the same inputs: `cameraYaw = LOOK_GAIN × deadzone(headYaw) + manualYaw`, `listenerYaw = cameraYaw + headYaw`. `headTracking.js` only reports the pose; `main.js` calls `engine.setListenerPose(view.listener)` and gives `view` to the 3D scene. Look-to-listen uses the screen-centre direction inside, the head direction outside.
+- Look around without head tracking: drag empty space in the 3D view, double-click or `Z` recentres. Tunables in `CONFIG.HEAD.VIEW` (start values: gain 1.5, pitch 0.6, dead zone 3°, FOV 60, max horizontal 90°). **Needs a human:** tune `LOOK_GAIN` between 1 and 2 and check comfort.
+- Bugs fixed: `S` no longer drops the room send; immersive mode never auto-drops to Light mode; the 2D map, camera overlay and scope are skipped while immersive.
+- 3D split into `src/visuals/three/` (`renderer.js` ACES + half-res bloom, `cameraRig.js`, `soundObjects.js`, `worlds/stillLake.js`). Colour is the sound's own hue; shape depends on the stem name (pulse, ring, cloud, shard, default orb).
+- **Not done yet:** V0 timing in the debug view and before/after screenshots, `HUMAN` fps checks; V1 needs the real-hardware head tracking check first; V2 greyscale review; the rest of V3 (aurora, hills, other worlds, picker, cross-fade), V4–V7. Draw-call and CPU budgets not measured.

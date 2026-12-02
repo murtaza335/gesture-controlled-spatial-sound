@@ -1,64 +1,49 @@
 import { CONFIG } from '../config.js';
 import { sphericalToCartesian } from '../mapping/handToAudio.js';
-import { spectrumToColor } from './color.js';
-import { sourceHue } from './sourceColors.js';
+import { createRenderer } from './three/renderer.js';
+import { createCameraRig, SCALE } from './three/cameraRig.js';
+import { createSoundObject } from './three/soundObjects.js';
+import { buildStillLake, FLOOR_Y } from './three/worlds/stillLake.js';
 
-const SCALE = 0.9; // metres → scene units
 const BARS = 64;
 const damp = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
-const lerp = (a, b, t) => a + (b - a) * t;
-const smooth = (u) => u * u * (3 - 2 * u);
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const RAD = Math.PI / 180;
 
 /**
  * Three.js scene, same coordinates as the audio (listener at origin facing −Z).
  * Loaded lazily; resolves to null if WebGL is unavailable.
+ * render() takes the resolved `view` (mapping/viewPose.js) so the picture turns exactly as the ears do.
  */
 export async function createScene3d(canvas) {
   const THREE = await import('three');
-  let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  } catch (err) {
-    console.warn('WebGL unavailable', err);
-    return null;
-  }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, CONFIG.MAX_PIXEL_RATIO));
-  renderer.setClearColor(0x000000, 0);
+  const rend = await createRenderer(THREE, canvas);
+  if (!rend) return null;
+  const reduceMotion = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x0a0c12, 8, 18);
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 60);
-  camera.position.set(0, 2.3, 4.8);
-  const lookAt = new THREE.Vector3(0, 0.2, -1);
-  camera.lookAt(lookAt);
-
-  scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
+  const rig = createCameraRig(THREE, camera);
+  const world = buildStillLake(THREE, { reducedMotion: reduceMotion });
+  scene.background = world.background;
+  scene.add(world.group);
+  scene.add(new THREE.HemisphereLight(0x9bb8ff, 0x101830, 1.2));
   const key = new THREE.PointLight(0x9bb8ff, 18, 20);
   key.position.set(2, 4, 3);
   scene.add(key);
 
-  // floor
-  const grid = new THREE.GridHelper(14, 28, 0x34406a, 0x1b2238);
-  grid.position.y = -1.1;
-  grid.material.transparent = true;
-  grid.material.opacity = 0.7;
-  scene.add(grid);
+  // 2D overlay: labels, edge markers and the centre dot
+  const ui = document.createElement('div');
+  ui.className = 's3-ui';
+  const reticle = document.createElement('i');
+  reticle.className = 's3-reticle';
+  ui.append(reticle);
+  canvas.parentElement.append(ui);
 
-  // edge glows: point to sounds that are out of sight in the Inside view
-  const edge = { left: document.createElement('div'), right: document.createElement('div') };
-  edge.left.className = 'edge-glow left';
-  edge.right.className = 'edge-glow right';
-  canvas.parentElement.append(edge.left, edge.right);
-  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const tmpV = new THREE.Vector3();
-  const camTarget = new THREE.Vector3();
-  let insideT = 0; // 0 = outside view, 1 = inside view
-
-  // listener head
+  // listener head (outside view only)
   const head = new THREE.Group();
-  const skin = new THREE.MeshStandardMaterial({ color: 0xaab4d0, roughness: 0.5, metalness: 0.1 });
-  head.add(new THREE.Mesh(new THREE.SphereGeometry(0.25, 32, 24), skin));
+  head.position.y = 0;
+  head.add(new THREE.Mesh(new THREE.SphereGeometry(0.25, 32, 24), new THREE.MeshStandardMaterial({ color: 0xaab4d0, roughness: 0.5, metalness: 0.1 })));
   const nose = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 16), new THREE.MeshStandardMaterial({ color: 0xffc07a }));
   nose.rotation.x = -Math.PI / 2;
   nose.position.set(0, 0, -0.3);
@@ -70,187 +55,168 @@ export async function createScene3d(canvas) {
   }
   scene.add(head);
 
-  // frequency ring: instanced thin boxes
-  const ring = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(0.05, 1, 0.05),
-    new THREE.MeshBasicMaterial({ color: 0xffffff }),
-    BARS,
-  );
+  // frequency ring (outside view only): mirrored left/right so it is symmetrical, bass in front, treble behind
+  const ring = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 1, 0.05), new THREE.MeshBasicMaterial({ color: 0xffffff }), BARS);
   const col = new THREE.Color();
-  for (let i = 0; i < BARS; i++) ring.setColorAt(i, col.setHSL((25 + (185 * i) / BARS) / 360, 0.9, 0.58));
-  ring.position.y = -1.05; // sits on the floor grid
+  for (let i = 0; i < BARS; i++) {
+    const b = Math.min(i, BARS - i) / (BARS / 2);
+    ring.setColorAt(i, col.setHSL((25 + 185 * b) / 360, 0.9, 0.58, THREE.SRGBColorSpace));
+  }
+  ring.position.y = FLOOR_Y + 0.02;
   scene.add(ring);
   const dummy = new THREE.Object3D();
   const bars = new Float32Array(BARS);
   let freq = null;
 
-  // glow texture
-  const gc = document.createElement('canvas');
-  gc.width = gc.height = 128;
-  const g2 = gc.getContext('2d');
-  const grad = g2.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.35, 'rgba(255,255,255,0.35)');
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
-  g2.fillStyle = grad;
-  g2.fillRect(0, 0, 128, 128);
-  const glowTex = new THREE.CanvasTexture(gc);
-
-  // sources
-  const nodes = new Map(); // id → { group, sphere, glow, line, pos, freq }
-  function makeNode(s) {
-    const color = new THREE.Color().setHSL(sourceHue(s.id) / 360, 0.9, 0.58);
-    const group = new THREE.Group();
-    const sphere = new THREE.Mesh(
-      new THREE.SphereGeometry(0.12, 24, 18),
-      new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.9, roughness: 0.3 }),
-    );
-    const glow = new THREE.Sprite(
-      new THREE.SpriteMaterial({ map: glowTex, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }),
-    );
-    group.add(sphere, glow);
-    const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-    const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.28 }));
-    scene.add(group, line);
-    const p = sphericalToCartesian(s.az, s.el, s.dist);
-    group.position.set(p.x * SCALE, p.y * SCALE, p.z * SCALE);
-    return { group, sphere, glow, line, lineGeo, scale: 0, freq: null };
+  // sounds
+  const nodes = new Map(); // id → { obj, label, marker }
+  function addNode(s) {
+    const obj = createSoundObject(THREE, scene, s);
+    const label = document.createElement('span');
+    label.className = 's3-label';
+    label.textContent = s.name;
+    label.style.setProperty('--c', obj.css);
+    const marker = document.createElement('span');
+    marker.className = 's3-edge';
+    marker.style.setProperty('--c', obj.css);
+    marker.textContent = s.name;
+    ui.append(label, marker);
+    obj.setPixelScale(0.02 * rend.renderer.getDrawingBufferSize(new THREE.Vector2()).y);
+    return { obj, label, marker };
+  }
+  function removeNode(n) {
+    n.obj.dispose();
+    n.label.remove();
+    n.marker.remove();
   }
 
+  let W = 1;
+  let H = 1;
+  const size = new THREE.Vector2();
   function resize() {
     const r = canvas.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return;
-    renderer.setSize(r.width, r.height, false);
-    camera.aspect = r.width / r.height;
+    W = r.width;
+    H = r.height;
+    rend.setSize(W, H);
+    camera.aspect = W / H;
     camera.updateProjectionMatrix();
+    const px = 0.02 * rend.renderer.getDrawingBufferSize(size).y;
+    for (const n of nodes.values()) n.obj.setPixelScale(px);
+    world.setPixelScale(px * 0.4);
   }
   new ResizeObserver(resize).observe(canvas);
   resize();
 
+  const tmp = new THREE.Vector3();
+  const local = new THREE.Vector3();
+
   return {
     resize,
-    render(now, dt, st, analysers, sampleRate) {
+    render(now, dt, st, analysers, sampleRate, view) {
       const t = now / 1000;
-      // camera: outside (slow drift) ↔ inside (at the listener). Inside follows only part of the head turn,
-      // because the screen itself does not turn with the user.
-      const H = st.head;
-      const IN = CONFIG.HEAD.INSIDE;
-      insideT = damp(insideT, H?.inside ? 1 : 0, 4, dt);
-      const e = smooth(Math.min(1, insideT));
-      const hp = H?.enabled ? H.pose : null;
-      const follow = reduceMotion ? 0 : IN.FOLLOW;
-      const vy = (hp ? hp.yaw : 0) * follow * RAD;
-      const vp = (hp ? hp.pitch : 0) * follow * RAD;
-      const inPos = [hp && !reduceMotion ? hp.x * SCALE : 0, IN.EYE_Y + (hp && !reduceMotion ? hp.y * SCALE : 0), hp && !reduceMotion ? hp.z * SCALE : 0];
-      const inDir = [Math.sin(vy) * Math.cos(vp), Math.sin(vp), -Math.cos(vy) * Math.cos(vp)];
-      camera.position.set(lerp(Math.sin(t * 0.12) * 0.35, inPos[0], e), lerp(2.3, inPos[1], e), lerp(4.8, inPos[2], e));
-      camTarget.set(lerp(lookAt.x, inPos[0] + inDir[0] * 5, e), lerp(lookAt.y, inPos[1] + inDir[1] * 5, e), lerp(lookAt.z, inPos[2] + inDir[2] * 5, e));
-      camera.lookAt(camTarget);
-      const fov = lerp(IN.OUT_FOV, IN.FOV, e);
-      if (Math.abs(camera.fov - fov) > 0.01) {
-        camera.fov = fov;
-        camera.updateProjectionMatrix();
-      }
-      head.visible = e < 0.6;
-      camera.updateMatrixWorld();
+      const e = rig.update(t, view, camera.aspect, reduceMotion);
+      const inside = e > 0.5;
 
-      // the listener's head turns with the user (head-tracking add-on); sounds stay where they are
+      // the listener's head turns with the user; sounds stay where they are
+      head.visible = e < 0.6;
       head.rotation.order = 'YXZ';
-      head.rotation.set(hp ? (hp.pitch * Math.PI) / 180 : 0, hp ? (-hp.yaw * Math.PI) / 180 : 0, hp ? (-hp.roll * Math.PI) / 180 : 0);
+      const hp = st.head?.enabled ? st.head.pose : null;
+      head.rotation.set(hp ? hp.pitch * RAD : 0, hp ? -hp.yaw * RAD : 0, hp ? -hp.roll * RAD : 0);
 
       // frequency ring from the master analyser (log-spaced bands)
+      ring.visible = e < 0.5;
       const master = analysers.master;
-      if (master) {
+      if (master && ring.visible) {
         if (!freq) freq = new Uint8Array(master.frequencyBinCount);
         master.getByteFrequencyData(freq);
         const binHz = sampleRate / master.fftSize;
         const lo = Math.log(30);
         const hi = Math.log(16000);
+        const band = new Float32Array(BARS);
         for (let b = 0; b < BARS; b++) {
           const i0 = Math.floor(Math.exp(lo + ((hi - lo) * b) / BARS) / binHz);
           const i1 = Math.max(i0, Math.floor(Math.exp(lo + ((hi - lo) * (b + 1)) / BARS) / binHz));
           let m = 0;
           for (let i = i0; i <= Math.min(i1, freq.length - 1); i++) m = Math.max(m, freq[i]);
-          const v = m / 255;
-          bars[b] = v > bars[b] ? v : damp(bars[b], v, 8, dt);
+          band[b] = m / 255;
         }
+        for (let i = 0; i < BARS; i++) {
+          const v = band[Math.min(BARS - 1, Math.round((Math.min(i, BARS - i) / (BARS / 2)) * (BARS - 1)))];
+          bars[i] = v > bars[i] ? v : damp(bars[i], v, 8, dt);
+          const a = (i / BARS) * Math.PI * 2;
+          const h = 0.05 + bars[i] * 0.8;
+          dummy.position.set(Math.sin(a) * 1.1, h / 2, -Math.cos(a) * 1.1);
+          dummy.rotation.set(0, -a, 0);
+          dummy.scale.set(1, h, 1);
+          dummy.updateMatrix();
+          ring.setMatrixAt(i, dummy.matrix);
+        }
+        ring.instanceMatrix.needsUpdate = true;
       }
-      for (let i = 0; i < BARS; i++) {
-        const a = (i / BARS) * Math.PI * 2;
-        const h = 0.05 + bars[i] * 0.8;
-        dummy.position.set(Math.sin(a) * 1.1, h / 2, -Math.cos(a) * 1.1);
-        dummy.rotation.set(0, -a, 0);
-        dummy.scale.set(1, h, 1);
-        dummy.updateMatrix();
-        ring.setMatrixAt(i, dummy.matrix);
-      }
-      ring.instanceMatrix.needsUpdate = true;
 
-      // sources
+      // sounds
       const seen = new Set();
+      const lit = [];
       for (const s of st.sources) {
         seen.add(s.id);
         let n = nodes.get(s.id);
         if (!n) {
-          n = makeNode(s);
+          n = addNode(s);
           nodes.set(s.id, n);
         }
         const p = sphericalToCartesian(s.az, s.el, s.dist);
         const grabbed = st.grabbedSourceId === s.id;
-        const k = grabbed ? 30 : 12;
-        n.group.position.x = damp(n.group.position.x, p.x * SCALE, k, dt);
-        n.group.position.y = damp(n.group.position.y, p.y * SCALE, k, dt);
-        n.group.position.z = damp(n.group.position.z, p.z * SCALE, k, dt);
-
-        const an = analysers.perSource.get(s.id);
-        let c = { hue: 25, light: 45, energy: 0 };
-        if (an) {
-          if (!n.freq) n.freq = new Uint8Array(an.frequencyBinCount);
-          an.getByteFrequencyData(n.freq);
-          c = spectrumToColor(n.freq, sampleRate, an.fftSize);
-        }
-        n.glow.material.color.setHSL(c.hue / 360, 0.95, Math.min(0.75, c.light / 100));
-        const target = (grabbed ? 1.5 : st.focusedSourceId === s.id ? 1.2 : 1) * (1 + Math.min(1, c.energy * 3) * 0.35);
-        n.scale = damp(n.scale || 1, target, 14, dt);
-        n.sphere.scale.setScalar(n.scale);
-        n.glow.scale.setScalar(0.7 + n.scale * 0.9 + c.energy * 2);
-        n.glow.material.opacity = 0.5 + Math.min(0.5, c.energy * 2);
-        const facedNow = st.head?.enabled && st.head.attention && st.head.faced === s.id;
-        n.sphere.material.emissiveIntensity = grabbed ? 1.8 : (0.7 + c.energy * 2) * (facedNow ? 1.5 : 1);
-        if (facedNow) n.glow.scale.setScalar(n.glow.scale.x * 1.35);
-
-        const pos = n.lineGeo.attributes.position;
-        pos.setXYZ(1, n.group.position.x, n.group.position.y, n.group.position.z);
-        pos.needsUpdate = true;
-        n.line.material.opacity = grabbed ? 0.75 : 0.25;
+        n.obj.update({
+          t,
+          dt,
+          grabbed,
+          focused: st.focusedSourceId === s.id,
+          faced: !!(st.head?.enabled && st.head.attention && st.head.faced === s.id),
+          an: analysers.perSource.get(s.id) ?? null,
+          sampleRate,
+          camPos: camera.position,
+          target: { x: p.x * SCALE, y: p.y * SCALE, z: p.z * SCALE },
+        });
+        lit.push({ x: n.obj.pos.x, y: n.obj.pos.y, z: n.obj.pos.z, level: n.obj.level });
+        n.grabbed = grabbed;
       }
       for (const [id, n] of nodes) {
-        if (seen.has(id)) continue;
-        scene.remove(n.group, n.line);
-        n.lineGeo.dispose();
-        nodes.delete(id);
-      }
-
-      // edge glows: the loudest out-of-sight source on each side
-      const best = { left: null, right: null };
-      if (e > 0.5) {
-        for (const [id, n] of nodes) {
-          tmpV.copy(n.group.position).project(camera);
-          const behind = tmpV.z > 1;
-          if (!behind && Math.abs(tmpV.x) <= 1.02) continue; // in view
-          const local = n.group.position.clone().applyMatrix4(camera.matrixWorldInverse);
-          const side = local.x >= 0 ? 'right' : 'left';
-          const strength = Math.max(IN.EDGE_MIN, Math.min(1, 0.45 + (n.scale - 1) * 0.8));
-          if (!best[side] || strength > best[side].strength) best[side] = { strength, color: n.glow.material.color.getStyle() };
+        if (!seen.has(id)) {
+          removeNode(n);
+          nodes.delete(id);
         }
       }
-      for (const side of ['left', 'right']) {
-        const b = best[side];
-        edge[side].style.opacity = b ? String((b.strength * Math.min(1, (e - 0.5) * 2)).toFixed(2)) : '0';
-        if (b) edge[side].style.setProperty('--c', b.color);
+      world.update(t, camera.position, lit);
+
+      // labels, edge markers, centre dot
+      reticle.style.opacity = String(clamp01((e - 0.5) * 2) * 0.6);
+      for (const n of nodes.values()) {
+        tmp.copy(n.obj.pos).project(camera);
+        const inView = tmp.z < 1 && Math.abs(tmp.x) <= 1.02 && Math.abs(tmp.y) <= 1.02;
+        const px = (tmp.x * 0.5 + 0.5) * W;
+        const py = (-tmp.y * 0.5 + 0.5) * H;
+        let la = 0;
+        if (inView) {
+          la = n.grabbed ? 1 : inside ? clamp01(1 - Math.hypot(px - W / 2, py - H / 2) / CONFIG.VISUAL.LABEL_NEAR_PX) : 0.8;
+          n.label.style.transform = `translate(${px.toFixed(1)}px, ${(py - 34).toFixed(1)}px) translate(-50%, -100%)`;
+        }
+        n.label.style.opacity = la.toFixed(2);
+
+        let ma = 0;
+        if (!inView && inside) {
+          local.copy(n.obj.pos).applyMatrix4(camera.matrixWorldInverse);
+          const left = local.x < 0;
+          const flat = Math.hypot(local.x, local.z) || 1;
+          const vy = Math.max(-0.42, Math.min(0.42, (-local.y / flat) * 0.6));
+          n.marker.dataset.side = left ? 'left' : 'right';
+          n.marker.style.top = `${((0.5 + vy) * 100).toFixed(1)}%`;
+          ma = Math.max(CONFIG.HEAD.INSIDE.EDGE_MIN + 0.3, Math.min(1, 0.45 + n.obj.level * 0.9)) * clamp01((e - 0.5) * 2);
+        }
+        n.marker.style.opacity = ma.toFixed(2);
       }
 
-      renderer.render(scene, camera);
+      rend.render(scene, camera);
     },
   };
 }

@@ -35,6 +35,15 @@ export const CONFIG = {
   MAX_PIXEL_RATIO: 1.5,
   STORAGE_KEY: 'gsam.calibration',
   ASPECT: 4 / 3,
+  // 3D look (IMMERSIVE_PLAN.md V2)
+  VISUAL: {
+    EXPOSURE: 1.0,
+    BLOOM: { STRENGTH: 0.55, RADIUS: 0.5, THRESHOLD: 0.9 },
+    HALO_PARTICLES: 36, // per sound
+    HIT_RISE: 0.07, // level jump over its recent average that counts as a hit (draws an expanding ring)
+    HIT_COOLDOWN_S: 0.2,
+    LABEL_NEAR_PX: 170, // labels fade in when a sound is this close to the screen centre
+  },
   // Optional head-tracking add-on (see HEAD_TRACKING_PLAN.md)
   HEAD: {
     STORAGE_KEY: 'gsam.head',
@@ -59,7 +68,9 @@ export const CONFIG = {
     LEAN_MAX_M: 0.6,
     MIN_DIST: 0.25,
     NEAR_GAIN_MAX: 1.5,
-    INSIDE: { FOV: 80, OUT_FOV: 50, FOLLOW: 0.35, EYE_Y: 0.1, EDGE_MIN: 0.15 },
+    INSIDE: { OUT_FOV: 50, EYE_Y: 0.1, EDGE_MIN: 0.15 },
+    // Immersive look-around (IMMERSIVE_PLAN.md §3)
+    VIEW: { LOOK_GAIN: 1.5, LOOK_GAIN_PITCH: 0.6, DEAD_ZONE_DEG: 3, FOV: 60, MAX_HFOV: 90, MAX_PITCH: 70, DRAG_DEG_PX: 0.2, INSIDE_TC: 4 },
     INTRO: { STORAGE_KEY: 'gsam.headIntroSeen', LEFT_DEG: -20, RIGHT_DEG: 20, LEAN_M: 0.2, CENTRE_MS: 1500, SKIP_AFTER_MS: 15000, NO_FACE_MS: 6000 },
     ROOM: { SEND: 0.3, SECONDS: 1.2, DECAY: 3, IMMERSIVE: 0.6 },
     ATTENTION: { CONE_DEG: 18, EXIT_DEG: 25, DWELL_MS: 500, BOOST_DB: 3, DUCK_DB: -3, TC: 0.25, HOLD_AFTER_PANEL_MS: 3000 },

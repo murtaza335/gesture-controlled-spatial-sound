@@ -132,7 +132,8 @@ export class SoundSource {
   setSpatialMode(mode) {
     if (mode === this.mode) return;
     this.mode = mode;
-    this.sourceGain.disconnect();
+    // disconnect only the spatializer we are leaving, so the room send keeps running
+    this.sourceGain.disconnect(mode === 'hrtf' ? this.stereo : this.panner);
     this.sourceGain.connect(mode === 'hrtf' ? this.panner : this.stereo);
   }
 
