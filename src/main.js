@@ -24,6 +24,7 @@ import { createTaskRunner } from './study/taskRunner.js';
 import { createLocalizationTest } from './study/localizationTest.js';
 import { createStudyUI } from './ui/studyPanel.js';
 import { handToSpherical } from './mapping/handToAudio.js';
+import { enableHead, disableHead, requestInput } from './mapping/trackingMode.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
@@ -43,6 +44,23 @@ const debug = createDebug($('debug'));
 
 let tracker = null;
 let hasCamera = false;
+
+// Optional head-tracking add-on: loaded on demand, owns the camera while it is on.
+let headAddon = null;
+let headBusy = false;
+let headRestore = 'mouse';
+const headSim = new URLSearchParams(location.search).has('headsim'); // test without a camera: Q / E turn a fake head
+
+async function ensureCamera() {
+  if (videoEl.srcObject) return true;
+  try {
+    await startCamera(videoEl);
+    return true;
+  } catch (err) {
+    ui.toast(err.code ? err.message : 'Camera could not start.', { warn: true, ms: 6000 });
+    return false;
+  }
+}
 
 const actions = {
   focus: (id) => controller.focus(id),
@@ -66,6 +84,11 @@ const actions = {
       return;
     }
     controllerReset();
+    if (mode === 'camera' && headAddon?.enabled) {
+      // hand gestures and head tracking can't share the camera: the add-on steps aside
+      const r = requestInput({ headOn: true, mode });
+      if (r.turnHeadOff) headAddon.disable(performance.now());
+    }
     mouse.setEnabled(mode === 'mouse');
     store.set({ inputMode: mode });
     ui.els.camCard.classList.toggle('hidden', false);
@@ -94,6 +117,44 @@ const actions = {
     a11y.track(name);
     logger.log('track_change', { extra: { name } });
   },
+  async setHeadTracking(on) {
+    if (headBusy || !store.state.started || on === store.state.head.enabled) return;
+    if (on) {
+      if (store.state.study.running) {
+        ui.toast('Head tracking is off during study runs', { warn: true });
+        return;
+      }
+      headBusy = true;
+      try {
+        headAddon ??= (await import('./addons/headTracking.js')).createHeadTracking({ store, engine, ensureCamera, toast: (m, o) => ui.toast(m, o) });
+        store.set({ head: { ...store.state.head, simulate: headSim } });
+        if (!(await headAddon.enable({ simulate: headSim, videoEl }))) return;
+        const next = enableHead({ inputMode: store.state.inputMode });
+        headRestore = next.restore;
+        controllerReset();
+        mouse.setEnabled(true);
+        store.set({ inputMode: next.inputMode });
+        ui.els.camCard.classList.remove('hidden');
+        ui.toast('Head tracking on. Hand gestures are paused: use the mouse.', { ms: 3500 });
+      } catch (err) {
+        console.warn(err);
+        ui.toast('Head tracking could not be loaded.', { warn: true });
+      } finally {
+        headBusy = false;
+      }
+    } else {
+      headAddon.disable(performance.now());
+      const next = disableHead({ restore: headRestore, hasHandTracker: !!tracker });
+      actions.setInputMode(next.inputMode);
+      ui.toast('Head tracking off', { ms: 1600 });
+    }
+  },
+  toggleHead() {
+    return actions.setHeadTracking(!store.state.head.enabled);
+  },
+  recentreHead() {
+    if (store.state.head.enabled) headAddon.recentre();
+  },
   toast: (m, o) => ui.toast(m, o),
   sliderStart: () => runner.note('adjust'),
 
@@ -114,6 +175,7 @@ const actions = {
 
   // ----- study -----
   _beginStudy({ participantId, condition }, running) {
+    if (store.state.head.enabled) actions.setHeadTracking(false); // study conditions stay comparable
     store.set({ study: { participantId, condition, running } });
     logger.setContext({ participant: participantId, condition, task_id: '' });
     logger.start();
@@ -430,6 +492,7 @@ function loop(now) {
     else if (ev.type === 'adjustStart') runner.note('adjust');
   }
   controller.update(gests, frame, now);
+  headAddon?.update(now);
   runner.update(now);
   loc.tick(now);
   studyUI.tickTimer(now);
@@ -458,6 +521,7 @@ function loop(now) {
     latency: engine.latency,
     inputMode: st.inputMode,
     spatialMode: st.spatialMode,
+    head: { ...st.head, trackMs: headAddon?.stats?.trackMs, delegate: headAddon?.stats?.delegate ?? 'n/a' },
     gests,
     rawX: rawFrame.right ? palmCenter(rawFrame.right.lm).x : null,
     fltX: frame.right ? palmCenter(frame.right.lm).x : null,

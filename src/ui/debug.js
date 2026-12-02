@@ -97,6 +97,12 @@ export function createDebug(el) {
         `input        ${info.inputMode}   spatial ${info.spatialMode}`,
         `right hand   ${hand(info.gests?.right)}`,
         `left hand    ${hand(info.gests?.left)}`,
+        ...(info.head?.enabled
+          ? [
+              `head         ${info.head.status}   ${fmt(info.head.trackMs, 1)} ms/frame · ${info.head.delegate}`,
+              `head pose    yaw ${fmt(info.head.pose.yaw, 1)}  pitch ${fmt(info.head.pose.pitch, 1)}  roll ${fmt(info.head.pose.roll, 1)}`,
+            ]
+          : []),
       ].join('\n');
     },
   };

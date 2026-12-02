@@ -76,6 +76,15 @@ button, select, input { font: inherit; color: inherit; }
 .cam-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); transition: background 0.3s, box-shadow 0.3s; }
 .cam-card.tracking .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
 
+/* head tracking group */
+.head-row { align-items: center; justify-content: space-between; margin-top: 8px; }
+.head-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.head-status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); transition: background 0.3s, box-shadow 0.3s; }
+.head-status[data-state='tracking'] .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.head-status[data-state='holding'] .dot, .head-status[data-state='centring'] .dot { background: #ffc766; }
+.head-status[data-state='lost'] .dot { background: #ff7a7a; }
+.head-note { margin-top: 8px; font-size: 12px; line-height: 1.4; }
+
 /* pinch ring follows the right-hand cursor */
 .pinch-ring { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; pointer-events: none; opacity: 0; transform: scale(1.6); transition: opacity 0.2s, transform 0.25s var(--spring); left: 0; top: 0; will-change: transform, left, top; }
 .pinch-ring svg { width: 100%; height: 100%; fill: none; stroke: var(--accent); stroke-width: 2; }

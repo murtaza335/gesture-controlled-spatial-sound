@@ -132,6 +132,18 @@
           </div>
         </div>
 
+        <div class="group" id="headGroup">
+          <div class="group-label">Head tracking <span class="muted">optional</span></div>
+          <div class="toggles">
+            <button class="toggle" id="tglHead" aria-pressed="false" title="Keep sounds fixed in the room when you turn your head (T)"><span class="knob"></span><span>Sounds stay in the room</span><kbd>T</kbd></button>
+          </div>
+          <div class="row head-row">
+            <button class="btn" id="btnHeadCentre" disabled title="Look at the screen, then recentre (Z)">Recentre <kbd>Z</kbd></button>
+            <span class="head-status" id="headStatus"><i class="dot"></i><span>Off</span></span>
+          </div>
+          <div class="muted head-note">Uses the camera to follow your head. Hand gestures pause while it is on; use the mouse.</div>
+        </div>
+
         <details class="group study" id="studyGroup">
           <summary class="group-label">Study tools</summary>
           <input id="studyId" class="select" placeholder="Participant ID" autocomplete="off" />
@@ -202,6 +214,8 @@
               <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Move focused sound 10°</td></tr>
               <tr><td><kbd>S</kbd></td><td>HRTF / stereo</td></tr>
               <tr><td><kbd>M</kbd></td><td>Mouse / camera input</td></tr>
+              <tr><td><kbd>T</kbd></td><td>Head tracking on / off (optional)</td></tr>
+              <tr><td><kbd>Z</kbd></td><td>Recentre head</td></tr>
               <tr><td><kbd>D</kbd></td><td>Debug panel</td></tr>
               <tr><td><kbd>H</kbd> <kbd>?</kbd></td><td>This help</td></tr>
             </table>

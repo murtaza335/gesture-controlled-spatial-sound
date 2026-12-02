@@ -106,6 +106,17 @@ export function createUI({ store, actions }) {
     const b = e.target.closest('.seg-btn');
     if (b) actions.setQuality(b.dataset.mode);
   });
+  // ---------- head tracking (optional add-on) ----------
+  const HEAD_TEXT = { off: 'Off', tracking: 'Tracking', holding: 'Looking for your face…', centring: 'Centring…', lost: 'Face lost' };
+  $('tglHead').addEventListener('click', () => actions.toggleHead());
+  $('btnHeadCentre').addEventListener('click', () => actions.recentreHead());
+  function renderHead(h) {
+    $('tglHead').classList.toggle('on', h.enabled);
+    $('tglHead').setAttribute('aria-pressed', String(h.enabled));
+    $('btnHeadCentre').disabled = !h.enabled;
+    $('headStatus').dataset.state = h.status;
+    $('headStatus').lastElementChild.textContent = h.enabled && h.simulate && h.status === 'tracking' ? 'Simulated (Q / E)' : HEAD_TEXT[h.status] ?? h.status;
+  }
   $('btnSwapA').addEventListener('click', () => actions.swapView());
   $('btnSwapB').addEventListener('click', () => actions.swapView());
   els.btnPlay.addEventListener('click', () => actions.togglePlay());
@@ -264,6 +275,7 @@ export function createUI({ store, actions }) {
       els.camLabel.textContent = s.inputMode === 'camera' ? 'Camera' : 'Mouse mode';
       pop(els.pillInput);
     }
+    if ('head' in patch) renderHead(s.head);
     if ('playing' in patch) els.btnPlay.classList.toggle('paused', !s.playing);
     if ('view' in patch) $('main').dataset.view = s.view;
     if ('quality' in patch) {
