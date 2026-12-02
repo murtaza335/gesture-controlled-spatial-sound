@@ -165,6 +165,8 @@ export function createUI({ store, actions }) {
   $('btnSwapB').addEventListener('click', () => actions.swapView());
   els.btnPlay.addEventListener('click', () => actions.togglePlay());
   els.trackSelect.addEventListener('change', () => actions.setTrack(Number(els.trackSelect.value)));
+  $('btnPrev').addEventListener('click', () => actions.changeTrack(-1));
+  $('btnNext').addEventListener('click', () => actions.changeTrack(1));
 
   // ---------- upload / drag & drop ----------
   $('btnUpload').addEventListener('click', () => els.fileInput.click());
