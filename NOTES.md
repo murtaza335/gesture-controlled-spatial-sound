@@ -39,7 +39,15 @@
 - Sounds keep room coordinates; `SoundSource._applyPosition` converts them to head-relative ones, so HRTF, stereo and one-shots share one path. The `AudioListener` is not used.
 - It recentres automatically each time it is switched on (the neutral pose is also saved in `localStorage` key `gsam.head`), and with `Z`. While centring (~0.8 s) sounds rest straight ahead.
 - Test without a camera with the URL flag `?headsim` (instead of the debug checkbox in the plan): `Q` / `E` turn a fake head.
-- Head position (leaning) is read but not used yet: x, y, z are forced to 0.
-- Study runs force it off. The plan's optional "head tracking in this run" checkbox is not built.
+- Study runs force it off. The plan's optional "head tracking in this run" checkbox and the head-tracked localization condition are not built.
 - **Needs a human:** axis signs (`matrixToPose`), face tracking ms and fps on real hardware, how the delay feels, tuning `CONFIG.HEAD`.
-- Not built yet: H4 (lean, look to listen), H5 (room ambience, inside view, immersive mode), H6 (first-run introduction), H7 extras.
+
+## Head tracking add-on (H4–H6)
+- **Lean:** head position × `LEAN_GAIN` (clamped to `LEAN_MAX_M`) feeds the room→head conversion. Position (not angles) re-centres slowly while facing the screen. HRTF is flat below 1 m, so `nearGain` adds 1/d relative to the room distance (no jump when the add-on turns on). Simulated head: hold `W`.
+- **Look to listen (`L`):** `src/mapping/attention.js`. Cone 18°, exit 25°, dwell 500 ms, +3 / −3 dB with a 250 ms ramp (`attentionGain` node after each source's analyser, so the visual levels aren't ducked). It pauses while grabbing, adjusting, in a study run, and for 3 s after a panel click; it only changes focus after the dwell.
+- **Room ambience:** each source sends `ROOM.SEND × amount` from before its panner into one shared convolver (1.2 s noise impulse); the return is not panned. Default 0. Immersive mode sets 0.6 if the slider was at 0. The send level is a first guess and needs ears.
+- **Inside view:** camera at the listener, 80° FOV, follows 35% of yaw/pitch, none with `prefers-reduced-motion`; it eases between outside and inside. Edge glows use the colour of the loudest out-of-sight source on each side. Choosing Inside also swaps the 3D view to the large slot.
+- **Immersive (`I`):** needs head tracking (turns it on, and off again on exit if it started it). The mouse can't move sounds while the 2D map is hidden. Full screen is requested but optional: if refused it is still immersive.
+- **Introduction:** shown once (`gsam.headIntroSeen`) after the first `T` / panel switch-on, not in immersive mode. It mutes all but the first stem and puts one straight ahead, and restores positions and volumes from the store afterwards.
+- Not built: head-tracked localization condition, the study checkbox, a Web Worker for face tracking (only needed if H1 timing on real hardware is poor).
+- **Needs a human:** everything above that is about how it sounds or feels: near gain, room level, dwell and boost, camera follow amount, comfort.

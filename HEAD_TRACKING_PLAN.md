@@ -1,5 +1,7 @@
 # Plan: Head tracking and immersive mode (optional add-on)
 
+> **Status (2026-12-02):** H1–H6 are built and committed; H7's study forcing-off and docs are done. Not built: the study checkbox, the head-tracked localization condition, and the Web Worker fallback. Everything that depends on how it sounds or feels still needs a person with a camera and wired headphones. Differences from this plan are in `NOTES.md`: `?headsim` URL flag instead of a debug checkbox; Room slider defaults to 0 with `SEND` 0.3; the introduction runs only from the switch, not from immersive mode.
+
 **Head tracking is an optional add-on with an on/off switch. While it is on, the camera is used only for the head, and hand tracking is paused.** Sounds are then moved with the mouse, keyboard and side panel. Switching it off brings hand gestures back exactly as before.
 
 Today every sound is fixed to the listener's head: turn left, and the whole mix turns with you. This plan uses the existing webcam to track the head, so that sounds **stay where they are in the room**. It then builds on that with leaning towards sounds, "look at a sound to bring it forward", room ambience, a view from inside the scene, and a short first-run introduction.

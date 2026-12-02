@@ -58,11 +58,17 @@ Click **Start without camera**. Move the mouse over the stage (the cursor is you
 |---|---|
 | Turn on / off | Side panel → Head tracking, or `T` |
 | Recentre ("I'm looking at the screen") | `Z` or the Recentre button |
-| Try it without a camera | Open `http://localhost:5173/?headsim`, press `T`, then hold `Q` / `E` to turn a fake head |
+| Look to listen | `L`: face a sound for half a second and it comes forward while the others dip a little |
+| Lean in | Move your head towards the screen and sounds get closer |
+| Room ambience | Side panel → Room ambience slider: a soft echo that surrounds you and stays still |
+| Inside view | Side panel → 3D camera → Inside, or Enter immersive mode |
+| Immersive mode | `I`: full screen, inside view, room ambience and look to listen. Press `I` or Esc to leave; everything is put back |
+| Introduction | Shown the first time you turn head tracking on. Replay from the panel |
+| Try it without a camera | Open `http://localhost:5173/?headsim`, press `T`, then hold `Q` / `E` to turn a fake head and `W` to lean |
 
 With it on, sounds **stay where they are in the room** when you turn your head: turn left and a sound in front moves to your right ear. It works in both 3D · HRTF and Stereo. The 2D map shows a **YOU** marker for where you face and the 3D head turns with you.
 
-It is an add-on: while on, the camera follows your head **only**, hand gestures pause, and you move sounds with the mouse. Turning it off brings gestures back. Choosing Camera input also turns it off. It is off every time the app starts, the face model only downloads when you first switch it on, and it is forced off during study runs. Use wired headphones, and turn off any head tracking built into your headphones. Plan: [HEAD_TRACKING_PLAN.md](HEAD_TRACKING_PLAN.md).
+In immersive mode the mouse can't drag sounds (the 2D map is hidden); use the arrow keys or leave with `I`. It is an add-on: while on, the camera follows your head **only**, hand gestures pause, and you move sounds with the mouse. Turning it off brings gestures back. Choosing Camera input also turns it off. It is off every time the app starts, the face model only downloads when you first switch it on, and it is forced off during study runs. Use wired headphones, and turn off any head tracking built into your headphones. Plan: [HEAD_TRACKING_PLAN.md](HEAD_TRACKING_PLAN.md).
 
 See [TESTING.md](TESTING.md) for the full test and study walkthrough.
 

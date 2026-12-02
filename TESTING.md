@@ -146,3 +146,14 @@ Automated: `npm test` covers the pose maths, the filter and the camera-ownership
 - [ ] `D` shows the face tracking ms and the delegate. Note fps with it on and off.
 - [ ] Choose Camera input while on: head tracking turns off.
 - [ ] Start a study run while on: head tracking turns off.
+
+### Lean, look to listen, room, inside view, immersive mode, introduction
+Without a camera use `/?headsim` (`Q` / `E` turn, `W` leans).
+
+- [ ] **Lean:** move towards the screen; a sound at 1.5 m gets closer and a little louder. Lean back: it recedes. No distortion with all sounds close (if there is, lower `NEAR_GAIN_MAX`).
+- [ ] **Look to listen (`L`):** face a sound for half a second: a ring fills, the sound comes forward by about 3 dB and the others dip. Look away clearly (25°) and it relaxes. Drag a sound, or click the side panel, and focus does not change by surprise for a few seconds.
+- [ ] **Room ambience:** at 60% the sounds feel less "in the head". The room does not move when you turn. At 0% the sound is exactly as before.
+- [ ] **Inside view:** you are in the middle of the ring. Turning moves the picture by about a third of your turn. Sounds out of sight glow at the matching edge.
+- [ ] **Immersive (`I`):** the panel disappears, full screen, status dot shows face tracking. `I` or Esc puts back view, room, look to listen, and turns head tracking off if immersive mode had turned it on.
+- [ ] **Introduction:** appears once; each step moves on only when you really turn / lean; Skip works; Replay works; afterwards your sounds are where they were.
+- [ ] Nobody reports discomfort after 5 minutes of immersive use. Show it to 3–5 people who haven't seen it and ask where the sound was when they turned.
