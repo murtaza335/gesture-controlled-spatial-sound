@@ -15,6 +15,7 @@ export const engine = {
   tracks: [],
   sources: new Map(),
   spatialMode: 'hrtf',
+  roomAmount: 0, // 0 = no room ambience
   pose: null, // head pose; null = neutral (sounds move with the head)
   analysers: { master: null, perSource: new Map() },
 
@@ -27,6 +28,11 @@ export const engine = {
     this.analysers.master = master;
     this.sourcesBus.connect(this.masterGain).connect(master).connect(ctx.destination);
     this.impulse = makeImpulse(ctx);
+    // Room ambience: every source sends a little here BEFORE its panner; the surround echo comes back un-panned,
+    // so it stays still around the listener while sounds and the head move.
+    this.roomBus = new GainNode(ctx);
+    this.roomConvolver = new ConvolverNode(ctx, { buffer: makeImpulse(ctx, { seconds: CONFIG.HEAD.ROOM.SECONDS, decay: CONFIG.HEAD.ROOM.DECAY }) });
+    this.roomBus.connect(this.roomConvolver).connect(this.sourcesBus);
     await ctx.resume();
     this.tracks = await Promise.all([buildDemoBand(), buildRainAndBells(), buildTestNoise()]);
   },
@@ -91,6 +97,12 @@ export const engine = {
   /** dB per source id (a Map), or null to switch look-to-listen off. */
   setAttention(dbById) {
     for (const [id, s] of this.sources) s.setAttentionDb(dbById?.get(id) ?? 0);
+  },
+
+  /** Room ambience amount 0..1 (0 = off). */
+  setRoom(v) {
+    this.roomAmount = v;
+    for (const s of this.sources.values()) s.setRoomSend(v);
   },
 
   setMasterGain(v) {

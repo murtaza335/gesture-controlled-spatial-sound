@@ -110,6 +110,7 @@ export function createUI({ store, actions }) {
   const HEAD_TEXT = { off: 'Off', tracking: 'Tracking', holding: 'Looking for your face…', centring: 'Centring…', lost: 'Face lost' };
   $('tglHead').addEventListener('click', () => actions.toggleHead());
   $('btnHeadCentre').addEventListener('click', () => actions.recentreHead());
+  $('roomAmount').addEventListener('input', (e) => actions.setRoom(Number(e.target.value)));
   $('tglAttention').addEventListener('click', () => actions.toggleAttention());
   function renderHead(h) {
     $('tglHead').classList.toggle('on', h.enabled);
@@ -280,6 +281,11 @@ export function createUI({ store, actions }) {
       pop(els.pillInput);
     }
     if ('head' in patch) renderHead(s.head);
+    if ('room' in patch) {
+      $('roomAmount').value = String(s.room);
+      $('roomAmount').style.setProperty('--fill', `${s.room * 100}%`);
+      $('roomOut').textContent = s.room === 0 ? 'off' : `${Math.round(s.room * 100)}%`;
+    }
     if ('playing' in patch) els.btnPlay.classList.toggle('paused', !s.playing);
     if ('view' in patch) $('main').dataset.view = s.view;
     if ('quality' in patch) {

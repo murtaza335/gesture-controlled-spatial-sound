@@ -32,6 +32,7 @@ export class SoundSource {
     this.convolver = new ConvolverNode(ctx, { buffer: engine.impulse });
     this.wet = new GainNode(ctx);
     this.sourceGain = new GainNode(ctx, { gain: 0 });
+    this.roomSend = new GainNode(ctx, { gain: engine.roomAmount * CONFIG.HEAD.ROOM.SEND }); // constant, whatever the distance
 
     this.panner = new PannerNode(ctx, {
       panningModel: 'HRTF',
@@ -56,6 +57,7 @@ export class SoundSource {
     this.panner.connect(this.nearGain).connect(this.analyser);
     this.analyser.connect(this.attentionGain).connect(engine.sourcesBus);
     this.sourceGain.connect(this.panner);
+    this.sourceGain.connect(this.roomSend).connect(engine.roomBus);
 
     this.src.start(startAt);
     // Fade in so track start never clicks.
@@ -106,6 +108,10 @@ export class SoundSource {
     this._set(this.attentionGain.gain, 'att', Math.pow(10, db / 20), CONFIG.HEAD.ATTENTION.TC);
   }
 
+  setRoomSend(amount) {
+    this._set(this.roomSend.gain, 'room', amount * CONFIG.HEAD.ROOM.SEND, CONFIG.AUDIO_RAMP_TC_PARAM);
+  }
+
   setParam(key, v) {
     const tc = CONFIG.AUDIO_RAMP_TC_PARAM;
     switch (key) {
@@ -149,6 +155,8 @@ export class SoundSource {
       try { this.src.stop(); } catch { /* already stopped */ }
       this.analyser.disconnect();
       this.attentionGain.disconnect();
+      this.sourceGain.disconnect();
+      this.roomSend.disconnect();
       this.src.disconnect();
     }, fadeSec * 1000 + 100);
   }

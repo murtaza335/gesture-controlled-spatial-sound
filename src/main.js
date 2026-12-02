@@ -163,6 +163,10 @@ const actions = {
   toggleHead() {
     return actions.setHeadTracking(!store.state.head.enabled);
   },
+  setRoom(v) {
+    engine.setRoom(v);
+    store.set({ room: v });
+  },
   toggleAttention() {
     if (!store.state.head.enabled) {
       ui.toast('Turn on head tracking first (T)', { warn: true });
