@@ -4,6 +4,7 @@ import { makeImpulse } from './impulse.js';
 import { buildDemoBand, buildRainAndBells, buildTestNoise } from './demoTracks.js';
 import { defaultParams } from './params.js';
 import { sphericalToCartesian } from '../mapping/handToAudio.js';
+import { worldToHead, isNeutral } from '../mapping/headPose.js';
 
 /**
  * The only audio surface other modules use.
@@ -14,6 +15,7 @@ export const engine = {
   tracks: [],
   sources: new Map(),
   spatialMode: 'hrtf',
+  pose: null, // head pose; null = neutral (sounds move with the head)
   analysers: { master: null, perSource: new Map() },
 
   async init() {
@@ -75,6 +77,17 @@ export const engine = {
     for (const s of this.sources.values()) s.setSpatialMode(mode);
   },
 
+  /** Head pose from the head-tracking add-on (null = off). Sounds stay fixed in the room. */
+  setListenerPose(pose) {
+    this.pose = isNeutral(pose) ? null : pose;
+    for (const s of this.sources.values()) s.applyPose(this.pose);
+  },
+
+  /** Room az/el/dist → head-relative cartesian, for sounds that describe a place in the room (e.g. the cursor). */
+  roomToHead(az, el, dist) {
+    return worldToHead(sphericalToCartesian(az, el, dist), this.pose);
+  },
+
   setMasterGain(v) {
     this.masterGain?.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
   },
@@ -96,12 +109,12 @@ export const engine = {
   },
 
   /** Plays a buffer once at a position, using the current spatial mode. Resolves when it ends. */
-  playOneShot(buffer, az, el = 0, dist = 1.5) {
+  playOneShot(buffer, az, el = 0, dist = 1.5, { frame = 'head' } = {}) {
     const ctx = this.ctx;
     const src = new AudioBufferSourceNode(ctx, { buffer });
     let node;
     if (this.spatialMode === 'hrtf') {
-      const p = sphericalToCartesian(az, el, dist);
+      const p = frame === 'room' ? this.roomToHead(az, el, dist) : sphericalToCartesian(az, el, dist);
       node = new PannerNode(ctx, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: 1, positionX: p.x, positionY: p.y, positionZ: p.z });
     } else {
       node = new StereoPannerNode(ctx, { pan: Math.sin((az * Math.PI) / 180) });

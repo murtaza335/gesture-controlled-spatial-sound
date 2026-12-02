@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.js';
 import { PARAMS } from './params.js';
 import { expMap, sphericalToCartesian, clamp } from '../mapping/handToAudio.js';
+import { worldToHead, stereoPan, isNeutral } from '../mapping/headPose.js';
 
 const EPS = 1e-4;
 
@@ -17,6 +18,7 @@ export class SoundSource {
     this.az = 0;
     this.el = 0;
     this.dist = 1;
+    this.pose = engine.pose ?? null; // head pose (room → head); null = sounds move with the head, as before
 
     this.src = ctx.createBufferSource();
     this.src.buffer = buffer;
@@ -64,13 +66,24 @@ export class SoundSource {
     param.setTargetAtTime(target, now, tc);
   }
 
-  /** Smooth position update (degrees / metres). Never sets `.value` directly. */
+  /** Smooth position update (degrees / metres). The values are ROOM coordinates; the head pose is applied here. */
   setPosition(az, el, dist) {
     this.az = az;
     this.el = el;
     this.dist = dist;
-    const tc = CONFIG.AUDIO_RAMP_TC_POS;
-    const p = sphericalToCartesian(az, el, dist);
+    this._applyPosition(CONFIG.AUDIO_RAMP_TC_POS);
+  }
+
+  /** New head pose (or null). Re-aims the sound at the ears without moving it in the room. */
+  applyPose(pose) {
+    this.pose = isNeutral(pose) ? null : pose;
+    this._applyPosition(CONFIG.HEAD.RAMP_TC);
+  }
+
+  /** Never sets `.value` directly: every change is a short ramp. */
+  _applyPosition(tc) {
+    const room = sphericalToCartesian(this.az, this.el, this.dist);
+    const p = worldToHead(room, this.pose);
     if (this.panner.positionX) {
       this._set(this.panner.positionX, 'px', p.x, tc);
       this._set(this.panner.positionY, 'py', p.y, tc);
@@ -78,8 +91,9 @@ export class SoundSource {
     } else {
       this.panner.setPosition(p.x, p.y, p.z);
     }
-    this._set(this.stereo.pan, 'pan', Math.sin((az * Math.PI) / 180), tc);
-    this._set(this.distGain.gain, 'dg', clamp(1 / dist, 0, 1.5), tc);
+    this._set(this.stereo.pan, 'pan', stereoPan(p), tc);
+    const d = Math.max(Math.hypot(p.x, p.y, p.z), CONFIG.HEAD.MIN_DIST);
+    this._set(this.distGain.gain, 'dg', clamp(1 / d, 0, 1.5), tc);
   }
 
   setParam(key, v) {

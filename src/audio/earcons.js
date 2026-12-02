@@ -1,5 +1,3 @@
-import { sphericalToCartesian } from '../mapping/handToAudio.js';
-
 /** Short non-speech audio cues for accessibility mode. Played through the master bus (not spatialized, except pointAt). */
 export function createEarcons(engine) {
   function out() {
@@ -34,7 +32,7 @@ export function createEarcons(engine) {
     pointAt(az) {
       const ctx = engine.ctx;
       if (!ctx) return;
-      const p = sphericalToCartesian(az, 0, 1.5);
+      const p = engine.roomToHead(az, 0, 1.5); // the cursor lives in the room, so keep it there when the head turns
       const panner = new PannerNode(ctx, { panningModel: 'HRTF', distanceModel: 'inverse', positionX: p.x, positionY: p.y, positionZ: p.z });
       panner.connect(out());
       blip(520, 0, 0.07, { gain: 0.14, dest: panner });
