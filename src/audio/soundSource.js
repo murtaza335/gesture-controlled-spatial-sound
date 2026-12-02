@@ -1,7 +1,7 @@
 import { CONFIG } from '../config.js';
 import { PARAMS } from './params.js';
 import { expMap, sphericalToCartesian, clamp } from '../mapping/handToAudio.js';
-import { worldToHead, stereoPan, isNeutral } from '../mapping/headPose.js';
+import { worldToHead, stereoPan, isNeutral, nearGain } from '../mapping/headPose.js';
 
 const EPS = 1e-4;
 
@@ -43,6 +43,7 @@ export class SoundSource {
     });
     this.stereo = new StereoPannerNode(ctx);
     this.distGain = new GainNode(ctx);
+    this.nearGain = new GainNode(ctx); // leaning in: extra loudness below 1 m (HRTF path only)
 
     this.analyser = new AnalyserNode(ctx, { fftSize: CONFIG.SOURCE_ANALYSER_FFT, smoothingTimeConstant: 0.6 });
     this._buf = new Uint8Array(this.analyser.fftSize);
@@ -51,7 +52,7 @@ export class SoundSource {
     this.lowpass.connect(this.dry).connect(this.sourceGain);
     this.lowpass.connect(this.convolver).connect(this.wet).connect(this.sourceGain);
     this.stereo.connect(this.distGain).connect(this.analyser);
-    this.panner.connect(this.analyser);
+    this.panner.connect(this.nearGain).connect(this.analyser);
     this.analyser.connect(engine.sourcesBus);
     this.sourceGain.connect(this.panner);
 
@@ -94,6 +95,9 @@ export class SoundSource {
     this._set(this.stereo.pan, 'pan', stereoPan(p), tc);
     const d = Math.max(Math.hypot(p.x, p.y, p.z), CONFIG.HEAD.MIN_DIST);
     this._set(this.distGain.gain, 'dg', clamp(1 / d, 0, 1.5), tc);
+    const h = CONFIG.HEAD;
+    const near = this.pose ? nearGain(Math.hypot(p.x, p.y, p.z), this.dist, { min: h.NEAR_GAIN_MIN, max: h.NEAR_GAIN_MAX, minDist: h.MIN_DIST }) : 1;
+    this._set(this.nearGain.gain, 'near', near, tc);
   }
 
   setParam(key, v) {

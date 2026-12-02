@@ -41,16 +41,17 @@ export function createHeadTracking({ store, engine, ensureCamera, toast }) {
   let recentreAcc = null; // { start, samples }
   let lastEdgeToast = -Infinity;
 
-  const sim = { on: false, yaw: 0, left: false, right: false };
+  const sim = { on: false, yaw: 0, left: false, right: false, lean: 0, leaning: false };
   const onKey = (down) => (e) => {
     if (!enabled || !sim.on || e.target?.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if (k === 'q') sim.left = down;
     if (k === 'e') sim.right = down;
+    if (k === 'w') sim.leaning = down;
   };
   window.addEventListener('keydown', onKey(true));
   window.addEventListener('keyup', onKey(false));
-  window.addEventListener('blur', () => { sim.left = sim.right = false; });
+  window.addEventListener('blur', () => { sim.left = sim.right = sim.leaning = false; });
 
   const head = () => store.state.head;
   function setStatus(status) {
@@ -106,7 +107,7 @@ export function createHeadTracking({ store, engine, ensureCamera, toast }) {
       if (!enabled) return;
       enabled = false;
       recentreAcc = null;
-      sim.left = sim.right = false;
+      sim.left = sim.right = sim.leaning = false;
       easeOut = { from: { ...lastPose }, start: now };
       lastStatus = 'off';
       store.set({ head: { ...head(), enabled: false, status: 'off' } });
@@ -145,7 +146,8 @@ export function createHeadTracking({ store, engine, ensureCamera, toast }) {
       let pose;
       if (sim.on) {
         sim.yaw = Math.max(-90, Math.min(90, sim.yaw + ((sim.right ? 1 : 0) - (sim.left ? 1 : 0)) * cfg.SIM_TURN_DEG_S * dt));
-        pose = { ...makeNeutral(), yaw: sim.yaw };
+        sim.lean += ((sim.leaning ? 1 : 0) - sim.lean) * Math.min(1, dt * 6);
+        pose = { ...makeNeutral(), yaw: sim.yaw, z: -sim.lean * cfg.LEAN_SIM_M };
         status = 'tracking';
       } else {
         const s = tracker.getSample(now);
@@ -155,13 +157,22 @@ export function createHeadTracking({ store, engine, ensureCamera, toast }) {
           pose = makeNeutral();
           status = 'tracking';
         } else {
-          if (s.fresh && s.pose) filter.push(now, subtractNeutral(s.pose, neutral));
+          if (s.fresh && s.pose) {
+            filter.push(now, subtractNeutral(s.pose, neutral));
+            // sitting position drifts over minutes: re-centre position (not angles) slowly while facing the screen
+            if (Math.abs(filter.poseAt(now).pose.yaw) < 10) {
+              const k = Math.min(1, dt / cfg.POS_RECENTRE_TC_S);
+              for (const a of ['x', 'y', 'z']) neutral[a] += (s.pose[a] - neutral[a]) * k;
+            }
+          }
           ({ pose, status } = filter.poseAt(now));
         }
       }
 
-      // Head movement (leaning) is not used yet: only the three angles drive the audio.
-      pose = { ...pose, x: 0, y: 0, z: 0 };
+      // Leaning: head movement in metres, amplified a little and kept within a comfortable range.
+      // The simulated head already moves by the final amount.
+      const lean = (v) => Math.max(-cfg.LEAN_MAX_M, Math.min(cfg.LEAN_MAX_M, sim.on ? v : v * cfg.LEAN_GAIN));
+      pose = { ...pose, x: lean(pose.x), y: lean(pose.y), z: lean(pose.z) };
       lastPose = pose;
       Object.assign(h.pose, pose);
       engine.setListenerPose(pose);

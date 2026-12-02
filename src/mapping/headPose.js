@@ -91,6 +91,16 @@ export function stereoPan(p) {
   return h < 1e-6 ? 0 : p.x / h;
 }
 
+/**
+ * Extra loudness for sounds closer than 1 m. The HRTF panner stops getting louder below 1 m, so when the head
+ * leans in we add 1/d ourselves. It is relative to the room distance, so a sound that was already close
+ * doesn't jump when head tracking turns on. Returns 1 when nothing moved.
+ */
+export function nearGain(dHead, dRoom, { min, max, minDist }) {
+  const f = (d) => Math.max(1, 1 / Math.max(d, minDist));
+  return Math.min(max, Math.max(min, f(dHead) / f(dRoom)));
+}
+
 /** True when the pose is (nearly) neutral, so callers can skip the maths. */
 export function isNeutral(p, eps = 1e-4) {
   return !p || (Math.abs(p.yaw) < eps && Math.abs(p.pitch) < eps && Math.abs(p.roll) < eps && Math.abs(p.x) < eps && Math.abs(p.y) < eps && Math.abs(p.z) < eps);

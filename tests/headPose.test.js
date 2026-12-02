@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { matrixToPose, subtractNeutral, worldToHead, stereoPan, makeNeutral, headBasis } from '../src/mapping/headPose.js';
+import { matrixToPose, subtractNeutral, worldToHead, stereoPan, makeNeutral, headBasis, nearGain } from '../src/mapping/headPose.js';
 import { sphericalToCartesian } from '../src/mapping/handToAudio.js';
 
 const DEG = Math.PI / 180;
@@ -120,5 +120,24 @@ describe('stereoPan', () => {
   });
   it('is 0 when the source is straight above', () => {
     expect(stereoPan({ x: 0, y: 1, z: 0 })).toBe(0);
+  });
+});
+
+describe('nearGain', () => {
+  const o = { min: 0.3, max: 1.5, minDist: 0.25 };
+  it('is 1 when nothing moved', () => {
+    expect(nearGain(1.5, 1.5, o)).toBe(1);
+    expect(nearGain(0.5, 0.5, o)).toBe(1);
+  });
+  it('is 1 for any distance beyond 1 m (the panner handles that)', () => {
+    expect(nearGain(3, 1.2, o)).toBe(1);
+  });
+  it('boosts when leaning in below 1 m, up to the cap', () => {
+    near(nearGain(0.8, 1.5, o), 1.25);
+    expect(nearGain(0.3, 1.5, o)).toBe(1.5);
+  });
+  it('reduces when leaning away from a sound that was already close, down to the floor', () => {
+    near(nearGain(0.9, 0.5, o), 0.5 / 0.9);
+    expect(nearGain(5, 0.25, o)).toBe(0.3);
   });
 });

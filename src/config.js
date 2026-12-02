@@ -58,6 +58,9 @@ export const CONFIG = {
     LEAN_GAIN: 2.5,
     LEAN_MAX_M: 0.6,
     MIN_DIST: 0.25,
+    NEAR_GAIN_MAX: 1.5,
+    NEAR_GAIN_MIN: 0.3,
+    LEAN_SIM_M: 0.25, // how far the simulated head leans (hold W)
     SIM_TURN_DEG_S: 60,
     OFF_EASE_MS: 200,
   },
