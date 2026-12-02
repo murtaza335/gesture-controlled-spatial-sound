@@ -49,6 +49,7 @@ let hasCamera = false;
 let headAddon = null;
 let headBusy = false;
 let headRestore = 'mouse';
+let lastPanelUse = -Infinity; // look to listen stays quiet for a while after panel use
 const headSim = new URLSearchParams(location.search).has('headsim'); // test without a camera: Q / E turn a fake head
 
 async function ensureCamera() {
@@ -63,7 +64,10 @@ async function ensureCamera() {
 }
 
 const actions = {
-  focus: (id) => controller.focus(id),
+  focus: (id) => {
+    lastPanelUse = performance.now();
+    controller.focus(id);
+  },
   async togglePlay() {
     const playing = await engine.togglePlay();
     store.set({ playing });
@@ -126,7 +130,14 @@ const actions = {
       }
       headBusy = true;
       try {
-        headAddon ??= (await import('./addons/headTracking.js')).createHeadTracking({ store, engine, ensureCamera, toast: (m, o) => ui.toast(m, o) });
+        headAddon ??= (await import('./addons/headTracking.js')).createHeadTracking({
+          store,
+          engine,
+          ensureCamera,
+          toast: (m, o) => ui.toast(m, o),
+          isBusy: (now) => controller.grabbing || controller.adjusting || store.state.study.running || now - lastPanelUse < CONFIG.HEAD.ATTENTION.HOLD_AFTER_PANEL_MS,
+          focusSource: (id) => controller.focus(id),
+        });
         store.set({ head: { ...store.state.head, simulate: headSim } });
         if (!(await headAddon.enable({ simulate: headSim, videoEl }))) return;
         const next = enableHead({ inputMode: store.state.inputMode });
@@ -152,11 +163,23 @@ const actions = {
   toggleHead() {
     return actions.setHeadTracking(!store.state.head.enabled);
   },
+  toggleAttention() {
+    if (!store.state.head.enabled) {
+      ui.toast('Turn on head tracking first (T)', { warn: true });
+      return;
+    }
+    const on = !store.state.head.attention;
+    headAddon.setAttention(on);
+    ui.toast(on ? 'Look to listen on: face a sound to bring it forward' : 'Look to listen off', { ms: 2200 });
+  },
   recentreHead() {
     if (store.state.head.enabled) headAddon.recentre();
   },
   toast: (m, o) => ui.toast(m, o),
-  sliderStart: () => runner.note('adjust'),
+  sliderStart: () => {
+    lastPanelUse = performance.now();
+    runner.note('adjust');
+  },
 
   // ----- accessibility -----
   toggleA11y() {

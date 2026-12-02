@@ -43,6 +43,7 @@ export class SoundSource {
     });
     this.stereo = new StereoPannerNode(ctx);
     this.distGain = new GainNode(ctx);
+    this.attentionGain = new GainNode(ctx); // look to listen: faced sound up, others down
     this.nearGain = new GainNode(ctx); // leaning in: extra loudness below 1 m (HRTF path only)
 
     this.analyser = new AnalyserNode(ctx, { fftSize: CONFIG.SOURCE_ANALYSER_FFT, smoothingTimeConstant: 0.6 });
@@ -53,7 +54,7 @@ export class SoundSource {
     this.lowpass.connect(this.convolver).connect(this.wet).connect(this.sourceGain);
     this.stereo.connect(this.distGain).connect(this.analyser);
     this.panner.connect(this.nearGain).connect(this.analyser);
-    this.analyser.connect(engine.sourcesBus);
+    this.analyser.connect(this.attentionGain).connect(engine.sourcesBus);
     this.sourceGain.connect(this.panner);
 
     this.src.start(startAt);
@@ -100,6 +101,11 @@ export class SoundSource {
     this._set(this.nearGain.gain, 'near', near, tc);
   }
 
+  /** Look-to-listen level in dB (0 = off). Slow ramp so it never sounds like a switch. */
+  setAttentionDb(db) {
+    this._set(this.attentionGain.gain, 'att', Math.pow(10, db / 20), CONFIG.HEAD.ATTENTION.TC);
+  }
+
   setParam(key, v) {
     const tc = CONFIG.AUDIO_RAMP_TC_PARAM;
     switch (key) {
@@ -142,6 +148,7 @@ export class SoundSource {
     setTimeout(() => {
       try { this.src.stop(); } catch { /* already stopped */ }
       this.analyser.disconnect();
+      this.attentionGain.disconnect();
       this.src.disconnect();
     }, fadeSec * 1000 + 100);
   }

@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.js';
 import { createHeadFilter } from '../filters/headFilter.js';
 import { makeNeutral, subtractNeutral, lerpPose } from '../mapping/headPose.js';
+import { createAttention, attentionGains } from '../mapping/attention.js';
 
 const AXES = ['yaw', 'pitch', 'roll', 'x', 'y', 'z'];
 
@@ -27,9 +28,11 @@ function saveNeutral(n) {
  *
  * `ensureCamera()` must resolve to true once the <video> is playing.
  */
-export function createHeadTracking({ store, engine, ensureCamera, toast }) {
+export function createHeadTracking({ store, engine, ensureCamera, toast, isBusy = () => false, focusSource = () => {} }) {
   const cfg = CONFIG.HEAD;
   const filter = createHeadFilter(cfg);
+  const attention = createAttention(cfg.ATTENTION);
+  let attentionWasOn = false;
   let neutral = loadNeutral();
   let tracker = null;
   let loading = null;
@@ -110,7 +113,21 @@ export function createHeadTracking({ store, engine, ensureCamera, toast }) {
       sim.left = sim.right = sim.leaning = false;
       easeOut = { from: { ...lastPose }, start: now };
       lastStatus = 'off';
-      store.set({ head: { ...head(), enabled: false, status: 'off' } });
+      store.set({ head: { ...head(), enabled: false, status: 'off', faced: null, candidate: null, dwell: 0 } });
+      attention.reset();
+      engine.setAttention(null);
+      attentionWasOn = false;
+    },
+
+    /** Look to listen on / off (only does anything while head tracking is on). */
+    setAttention(on) {
+      store.set({ head: { ...head(), attention: on } });
+      if (!on) {
+        attention.reset();
+        engine.setAttention(null);
+        Object.assign(head(), { faced: null, candidate: null, dwell: 0 });
+        attentionWasOn = false;
+      }
     },
 
     /** Average the head over RECENTRE_HOLD_MS and treat it as "looking at the screen". */
@@ -178,10 +195,30 @@ export function createHeadTracking({ store, engine, ensureCamera, toast }) {
       engine.setListenerPose(pose);
       setStatus(recentreAcc ? 'centring' : status);
 
+      this._attention(now, pose, h);
+
       if (Math.abs(pose.yaw) > cfg.RANGE_WARN_DEG && now - lastEdgeToast > 8000) {
         lastEdgeToast = now;
         toast('Near the edge of head-tracking range', { ms: 2200 });
       }
+    },
+
+    /** Look to listen: choose the faced source, set levels, and (after the dwell) make it the focused one. */
+    _attention(now, pose, h) {
+      if (!h.attention) return;
+      const sources = store.state.sources;
+      const busy = isBusy(now);
+      const r = attention.update(now, pose, sources, busy || h.status !== 'tracking');
+      if (r.faced !== h.faced) {
+        engine.setAttention(attentionGains(r.faced, sources, cfg.ATTENTION));
+        if (r.faced !== null && r.faced !== store.state.focusedSourceId) focusSource(r.faced);
+      } else if (!attentionWasOn) {
+        engine.setAttention(attentionGains(r.faced, sources, cfg.ATTENTION));
+      }
+      attentionWasOn = true;
+      h.faced = r.faced;
+      h.candidate = r.candidate;
+      h.dwell = r.progress;
     },
 
     _collect(now, raw) {

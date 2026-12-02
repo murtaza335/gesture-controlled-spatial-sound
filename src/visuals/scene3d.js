@@ -183,7 +183,9 @@ export async function createScene3d(canvas) {
         n.sphere.scale.setScalar(n.scale);
         n.glow.scale.setScalar(0.7 + n.scale * 0.9 + c.energy * 2);
         n.glow.material.opacity = 0.5 + Math.min(0.5, c.energy * 2);
-        n.sphere.material.emissiveIntensity = grabbed ? 1.8 : 0.7 + c.energy * 2;
+        const facedNow = st.head?.enabled && st.head.attention && st.head.faced === s.id;
+        n.sphere.material.emissiveIntensity = grabbed ? 1.8 : (0.7 + c.energy * 2) * (facedNow ? 1.5 : 1);
+        if (facedNow) n.glow.scale.setScalar(n.glow.scale.x * 1.35);
 
         const pos = n.lineGeo.attributes.position;
         pos.setXYZ(1, n.group.position.x, n.group.position.y, n.group.position.z);

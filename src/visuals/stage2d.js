@@ -264,6 +264,26 @@ export function createStage(canvas) {
           ctx.stroke();
         }
 
+        // look to listen: a ring fills while you face the sound, then it glows once chosen
+        if (st.head?.enabled && st.head.attention) {
+          if (st.head.candidate === s.id && st.head.dwell > 0) {
+            ctx.strokeStyle = 'rgba(255,199,102,0.95)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, r + 14, -Math.PI / 2, -Math.PI / 2 + st.head.dwell * Math.PI * 2);
+            ctx.stroke();
+          } else if (st.head.faced === s.id) {
+            ctx.strokeStyle = 'rgba(255,199,102,0.8)';
+            ctx.shadowColor = 'rgba(255,199,102,0.9)';
+            ctx.shadowBlur = 14;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, r + 14, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+          }
+        }
+
         // label
         ctx.textAlign = 'center';
         ctx.font = `600 ${focused ? 13 : 12}px Inter, system-ui, sans-serif`;

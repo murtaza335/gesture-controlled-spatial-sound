@@ -40,5 +40,5 @@ export const store = createStore({
   view: 'stage', // which view is large: 'stage' (2D map) or '3d'
   hint: '',
   // optional head-tracking add-on; `pose` is mutated every frame, like `cursor`
-  head: { enabled: false, simulate: false, status: 'off', pose: { yaw: 0, pitch: 0, roll: 0, x: 0, y: 0, z: 0 } },
+  head: { enabled: false, simulate: false, status: 'off', attention: false, faced: null, candidate: null, dwell: 0, pose: { yaw: 0, pitch: 0, roll: 0, x: 0, y: 0, z: 0 } },
 });

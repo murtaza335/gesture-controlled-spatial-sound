@@ -137,6 +137,9 @@
           <div class="toggles">
             <button class="toggle" id="tglHead" aria-pressed="false" title="Keep sounds fixed in the room when you turn your head (T)"><span class="knob"></span><span>Sounds stay in the room</span><kbd>T</kbd></button>
           </div>
+          <div class="toggles head-attn">
+            <button class="toggle" id="tglAttention" aria-pressed="false" disabled title="Face a sound to bring it forward (L)"><span class="knob"></span><span>Look to listen</span><kbd>L</kbd></button>
+          </div>
           <div class="row head-row">
             <button class="btn" id="btnHeadCentre" disabled title="Look at the screen, then recentre (Z)">Recentre <kbd>Z</kbd></button>
             <span class="head-status" id="headStatus"><i class="dot"></i><span>Off</span></span>
@@ -216,6 +219,8 @@
               <tr><td><kbd>M</kbd></td><td>Mouse / camera input</td></tr>
               <tr><td><kbd>T</kbd></td><td>Head tracking on / off (optional)</td></tr>
               <tr><td><kbd>Z</kbd></td><td>Recentre head</td></tr>
+              <tr><td><kbd>L</kbd></td><td>Look to listen (with head tracking)</td></tr>
+              <tr><td><kbd>W</kbd></td><td>Simulated lean (<code>?headsim</code> only)</td></tr>
               <tr><td><kbd>D</kbd></td><td>Debug panel</td></tr>
               <tr><td><kbd>H</kbd> <kbd>?</kbd></td><td>This help</td></tr>
             </table>

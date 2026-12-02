@@ -88,6 +88,11 @@ export const engine = {
     return worldToHead(sphericalToCartesian(az, el, dist), this.pose);
   },
 
+  /** dB per source id (a Map), or null to switch look-to-listen off. */
+  setAttention(dbById) {
+    for (const [id, s] of this.sources) s.setAttentionDb(dbById?.get(id) ?? 0);
+  },
+
   setMasterGain(v) {
     this.masterGain?.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
   },

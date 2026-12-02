@@ -110,10 +110,14 @@ export function createUI({ store, actions }) {
   const HEAD_TEXT = { off: 'Off', tracking: 'Tracking', holding: 'Looking for your face…', centring: 'Centring…', lost: 'Face lost' };
   $('tglHead').addEventListener('click', () => actions.toggleHead());
   $('btnHeadCentre').addEventListener('click', () => actions.recentreHead());
+  $('tglAttention').addEventListener('click', () => actions.toggleAttention());
   function renderHead(h) {
     $('tglHead').classList.toggle('on', h.enabled);
     $('tglHead').setAttribute('aria-pressed', String(h.enabled));
     $('btnHeadCentre').disabled = !h.enabled;
+    $('tglAttention').disabled = !h.enabled;
+    $('tglAttention').classList.toggle('on', h.enabled && h.attention);
+    $('tglAttention').setAttribute('aria-pressed', String(h.enabled && h.attention));
     $('headStatus').dataset.state = h.status;
     $('headStatus').lastElementChild.textContent = h.enabled && h.simulate && h.status === 'tracking' ? 'Simulated (Q / E)' : HEAD_TEXT[h.status] ?? h.status;
   }
