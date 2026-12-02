@@ -7,5 +7,6 @@ export function resetExperience({ state, actions }) {
   if (state.head?.inside) actions.setInside(false);
   if (state.world !== 'dj') actions.setWorld('dj');
   if (state.room !== 0) actions.setRoom(0);
+  if (state.outputMode && state.outputMode !== 'orbs') actions.setOutput('orbs');
   actions.setTrack(state.trackIndex); // reloads the track: sounds return to their original positions
 }

@@ -21,6 +21,7 @@ export const store = createStore({
   started: false,
   inputMode: 'mouse', // 'camera' | 'mouse'
   spatialMode: 'hrtf', // 'hrtf' | 'stereo'
+  outputMode: 'orbs', // 'orbs' | 'speakers' (club speakers: DJ Space world and 3D mode only)
   trackIndex: 0,
   tracks: [],
   sources: [], // { id, name, az, el, dist, params }

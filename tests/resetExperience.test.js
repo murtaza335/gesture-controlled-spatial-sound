@@ -12,6 +12,7 @@ function fakeActions() {
     setInside: rec('setInside'),
     setWorld: rec('setWorld'),
     setRoom: rec('setRoom'),
+    setOutput: rec('setOutput'),
     setTrack: rec('setTrack'),
   };
 }
@@ -19,12 +20,13 @@ function fakeActions() {
 describe('resetExperience', () => {
   it('undoes immersive, inside, world and room, and reloads the track', () => {
     const actions = fakeActions();
-    resetExperience({ state: { immersive: true, head: { inside: true }, world: 'lake', room: 0.6, trackIndex: 2 }, actions });
+    resetExperience({ state: { immersive: true, head: { inside: true }, world: 'lake', room: 0.6, outputMode: 'speakers', trackIndex: 2 }, actions });
     expect(actions.calls).toEqual([
       ['setImmersive', false],
       ['setInside', false],
       ['setWorld', 'dj'],
       ['setRoom', 0],
+      ['setOutput', 'orbs'],
       ['setTrack', 2],
     ]);
   });

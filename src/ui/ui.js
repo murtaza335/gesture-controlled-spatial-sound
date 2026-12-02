@@ -23,6 +23,7 @@ export function createUI({ store, actions }) {
     trackSelect: $('trackSelect'),
     btnPlay: $('btnPlay'),
     spatialSeg: $('spatialSeg'),
+    outputSeg: $('outputSeg'),
     inputSeg: $('inputSeg'),
     toneSeg: $('toneSeg'),
     toneTarget: $('toneTarget'),
@@ -93,6 +94,10 @@ export function createUI({ store, actions }) {
   els.spatialSeg.addEventListener('click', (e) => {
     const b = e.target.closest('.seg-btn');
     if (b) actions.setSpatialMode(b.dataset.mode);
+  });
+  els.outputSeg.addEventListener('click', (e) => {
+    const b = e.target.closest('.seg-btn');
+    if (b) actions.setOutput(b.dataset.mode);
   });
   els.inputSeg.addEventListener('click', (e) => {
     const b = e.target.closest('.seg-btn');
@@ -333,6 +338,7 @@ export function createUI({ store, actions }) {
     if ('sources' in patch) renderSources();
     if ('tracks' in patch || 'trackIndex' in patch) renderTracks();
     if ('hint' in patch || 'hintActive' in patch) setHint(s.hint, s.hintActive);
+    if ('outputMode' in patch) setSeg(els.outputSeg, s.outputMode);
     if ('spatialMode' in patch) {
       setSeg(els.spatialSeg, s.spatialMode);
       els.pillSpatial.textContent = s.spatialMode === 'hrtf' ? '3D · HRTF' : 'Stereo';

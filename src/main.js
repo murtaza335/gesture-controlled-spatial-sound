@@ -154,6 +154,21 @@ const actions = {
     store.set({ spatialMode: mode });
     ui.toast(mode === 'hrtf' ? '3D binaural (HRTF)' : 'Plain stereo', { ms: 1400 });
   },
+  /** Orbs (each sound from its own spot) or Speakers (the club's six speakers). Speakers need the club world and 3D sound. */
+  setOutput(mode) {
+    if (mode === store.state.outputMode) return;
+    if (mode === 'speakers') {
+      if (store.state.study.running) { ui.toast('Speakers are off during study runs', { warn: true }); store.set({ outputMode: 'orbs' }); return; }
+      if (store.state.world !== 'dj') { ui.toast('Speakers are only in the club (press N to change world)', { warn: true }); store.set({ outputMode: 'orbs' }); return; }
+      if (store.state.spatialMode !== 'hrtf') { ui.toast('Speakers need 3D sound, not plain stereo', { warn: true }); store.set({ outputMode: 'orbs' }); return; }
+    }
+    engine.setOutput(mode);
+    store.set({ outputMode: mode });
+    ui.toast(mode === 'speakers' ? 'Speakers: sound comes from the club speakers' : 'Orbs: each sound comes from its own spot', { ms: 1800 });
+  },
+  toggleOutput() {
+    actions.setOutput(store.state.outputMode === 'orbs' ? 'speakers' : 'orbs');
+  },
   toggleSpatial() {
     actions.setSpatialMode(store.state.spatialMode === 'hrtf' ? 'stereo' : 'hrtf');
   },
@@ -315,6 +330,7 @@ const actions = {
     if (w === store.state.world) return;
     store.set({ world: w });
     engine.setWorld(w); // the room's sound follows the picture
+    if (w !== 'dj' && store.state.outputMode === 'speakers') actions.setOutput('orbs'); // the speakers are in the club
     ui.toast(w === 'dj' ? 'DJ Space' : 'Still Lake', { ms: 1400 });
   },
   cycleWorld() {
@@ -800,7 +816,7 @@ function loop(now) {
     cpu.drawCalls = s3.drawCalls;
     cpu.triangles = s3.triangles;
   }
-  cpu.panners = st.spatialMode === 'hrtf' ? st.sources.length : 0;
+  cpu.panners = st.spatialMode === 'hrtf' ? (st.outputMode === 'speakers' ? 6 : st.sources.length) + 6 : 0; // + 6 wall echoes
   stageCapture.draw(); // no-op unless a stage-only recording is running (WebGL is readable only right after render)
   debug.update(now, {
     renderFps,
@@ -822,4 +838,5 @@ if (savedCal) ui.setCalibState('calibrated');
 
 // Reflect initial state in the UI before Start.
 ui.setSeg(ui.els.spatialSeg, 'hrtf');
+ui.setSeg(ui.els.outputSeg, 'orbs');
 ui.setSeg(ui.els.inputSeg, 'mouse');

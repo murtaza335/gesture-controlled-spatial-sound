@@ -7,6 +7,9 @@ import { defaultParams } from './params.js';
 import { sphericalToCartesian } from '../mapping/handToAudio.js';
 import { worldToHead, isNeutral } from '../mapping/headPose.js';
 import { buildRoomNodes } from './room.js';
+import { SPEAKER_LAYOUT } from './speakerLayout.js';
+
+const SPEAKER_DIST = 3; // metres from the listener
 
 /**
  * The only audio surface other modules use.
@@ -18,6 +21,8 @@ export const engine = {
   sources: new Map(),
   followers: new Map(), // id → path follower, for stems that move by themselves
   spatialMode: 'hrtf',
+  outputMode: 'orbs', // 'orbs' | 'speakers' (club speakers; HRTF mode only)
+  masterLevel: 0.8,
   roomAmount: 0, // 0 = no room ambience
   pose: null, // head pose; null = neutral (sounds move with the head)
   analysers: { master: null, perSource: new Map() },
@@ -37,6 +42,14 @@ export const engine = {
     // Room ambience: every source sends a little here BEFORE its panner; the surround echo comes back un-panned,
     // so it stays still around the listener while sounds and the head move.
     this.roomBus = new GainNode(ctx);
+    // The club's six speakers: one HRTF panner each, shared by all sounds, turning with the head.
+    this.speakerBuses = SPEAKER_LAYOUT.map(() => new GainNode(ctx));
+    this.speakerPanners = this.speakerBuses.map((bus) => {
+      const p = new PannerNode(ctx, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: 1 });
+      bus.connect(p).connect(this.sourcesBus);
+      return p;
+    });
+    this._aimSpeakers();
     // wall echoes (turn with the head) + a long tail, per world; see room.js
     this.room = buildRoomNodes(ctx, { input: this.roomBus, output: this.sourcesBus });
     this.room.setRoom('dj');
@@ -70,6 +83,7 @@ export const engine = {
     return track.stems.map((stem, id) => {
       const src = new SoundSource(this, { id, name: stem.name, buffer: stem.buffer, startAt });
       src.setSpatialMode(this.spatialMode);
+      src.setOutput(this.outputMode);
       src.setPosition(stem.az, stem.el, stem.dist);
       for (const [k, v] of Object.entries(defaultParams())) src.setParam(k, v);
       this.sources.set(id, src);
@@ -109,6 +123,35 @@ export const engine = {
     this.followers.get(id)?.drop(pos, nowMs / 1000);
   },
 
+  /** Re-aims the six speaker panners at the speakers' room positions (they turn with the head). */
+  _aimSpeakers() {
+    if (!this.speakerPanners) return;
+    const t = this.ctx.currentTime;
+    SPEAKER_LAYOUT.forEach((sp, i) => {
+      const p = worldToHead(sphericalToCartesian(sp.az, 0, SPEAKER_DIST), this.pose && { ...this.pose, x: 0, y: 0, z: 0 });
+      const n = this.speakerPanners[i];
+      n.positionX.setTargetAtTime(p.x, t, 0.015);
+      n.positionY.setTargetAtTime(p.y, t, 0.015);
+      n.positionZ.setTargetAtTime(p.z, t, 0.015);
+    });
+  },
+
+  /** 'orbs' (each sound comes from its own spot) or 'speakers' (the club's six speakers). Dips for ~100 ms, so no click. */
+  setOutput(mode) {
+    if (mode === this.outputMode) return;
+    this.outputMode = mode;
+    const g = this.masterGain.gain;
+    const t = this.ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(0, t, 0.012);
+    setTimeout(() => {
+      for (const s of this.sources.values()) s.setOutput(mode);
+      const t2 = this.ctx.currentTime;
+      g.cancelScheduledValues(t2);
+      g.setTargetAtTime(this.masterLevel, t2, 0.012);
+    }, 60);
+  },
+
   setSourcePosition(id, az, el, dist) {
     this.sources.get(id)?.setPosition(az, el, dist);
   },
@@ -126,6 +169,7 @@ export const engine = {
   setListenerPose(pose) {
     this.pose = isNeutral(pose) ? null : pose;
     this.room?.setPose(this.pose);
+    this._aimSpeakers();
     for (const s of this.sources.values()) s.applyPose(this.pose);
   },
 
@@ -160,6 +204,7 @@ export const engine = {
   },
 
   setMasterGain(v) {
+    this.masterLevel = v;
     this.masterGain?.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
   },
 

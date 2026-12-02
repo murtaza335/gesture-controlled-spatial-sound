@@ -3,6 +3,7 @@ import { PARAMS } from './params.js';
 import { expMap, sphericalToCartesian, clamp } from '../mapping/handToAudio.js';
 import { worldToHead, stereoPan, isNeutral, nearGain } from '../mapping/headPose.js';
 import { roomSendScale } from './room.js';
+import { speakerGains } from './speakerLayout.js';
 
 const EPS = 1e-4;
 
@@ -14,7 +15,9 @@ export class SoundSource {
     this.ctx = ctx;
     this.id = id;
     this.name = name;
-    this.mode = 'hrtf';
+    this.mode = 'hrtf'; // spatial mode: 'hrtf' | 'stereo'
+    this.output = 'orbs'; // 'orbs' (sound comes from its own spot) | 'speakers' (club speakers, HRTF mode only)
+    this.routed = 'hrtf'; // 'hrtf' | 'stereo' | 'spk': which path is connected right now
     this.last = {};
     this.az = 0;
     this.el = 0;
@@ -48,6 +51,12 @@ export class SoundSource {
     this.distGain = new GainNode(ctx);
     this.attentionGain = new GainNode(ctx); // look to listen: faced sound up, others down
     this.nearGain = new GainNode(ctx); // leaning in: extra loudness below 1 m (HRTF path only)
+
+    // Speakers path: level by the sound's own distance, then 6 gains into the shared speaker buses.
+    // The analyser and attention gain come BEFORE the 6 gains, because the shared speakers can't tell sounds apart.
+    this.spkLevel = new GainNode(ctx);
+    this.spkGains = engine.speakerBuses ? engine.speakerBuses.map((bus) => new GainNode(ctx, { gain: 0 })) : [];
+    this.spkGains.forEach((g, i) => g.connect(engine.speakerBuses[i]));
 
     this.analyser = new AnalyserNode(ctx, { fftSize: CONFIG.SOURCE_ANALYSER_FFT, smoothingTimeConstant: 0.6 });
     this._buf = new Uint8Array(this.analyser.fftSize);
@@ -100,10 +109,18 @@ export class SoundSource {
     this._set(this.stereo.pan, 'pan', stereoPan(p), tc);
     const d = Math.max(Math.hypot(p.x, p.y, p.z), CONFIG.HEAD.MIN_DIST);
     this._set(this.distGain.gain, 'dg', clamp(1 / d, 0, 1.5), tc);
+    this._applySpeakers(tc);
     const h = CONFIG.HEAD;
     const near = this.pose ? nearGain(Math.hypot(p.x, p.y, p.z), this.dist, { min: h.NEAR_GAIN_MIN, max: h.NEAR_GAIN_MAX, minDist: h.MIN_DIST }) : 1;
     this._set(this.nearGain.gain, 'near', near, tc);
     this._applyRoomSend(tc);
+  }
+
+  /** Speakers path: loudness from the sound's own distance, direction from the room azimuth between the two nearest speakers. */
+  _applySpeakers(tc) {
+    if (!this.spkGains.length) return;
+    this._set(this.spkLevel.gain, 'spkLevel', clamp(1 / Math.max(this.dist, CONFIG.HEAD.MIN_DIST), 0, 1.5), tc);
+    speakerGains(this.az).forEach((g, i) => this._set(this.spkGains[i].gain, `spk${i}`, g, tc));
   }
 
   /** Look-to-listen level in dB (0 = off). Slow ramp so it never sounds like a switch. */
@@ -140,9 +157,39 @@ export class SoundSource {
   setSpatialMode(mode) {
     if (mode === this.mode) return;
     this.mode = mode;
-    // disconnect only the spatializer we are leaving, so the room send keeps running
-    this.sourceGain.disconnect(mode === 'hrtf' ? this.stereo : this.panner);
-    this.sourceGain.connect(mode === 'hrtf' ? this.panner : this.stereo);
+    this._route();
+  }
+
+  /** 'orbs' or 'speakers'. Speakers only apply in HRTF mode; plain stereo ignores them. */
+  setOutput(output) {
+    if (output === this.output) return;
+    this.output = output;
+    this._route();
+  }
+
+  /** Connects only the path in use, so the room send keeps running. */
+  _route() {
+    const want = this.mode === 'hrtf' && this.output === 'speakers' && this.spkGains.length ? 'spk' : this.mode;
+    if (want === this.routed) return;
+    const node = { hrtf: this.panner, stereo: this.stereo, spk: this.spkLevel };
+    this.sourceGain.disconnect(node[this.routed]);
+    this.sourceGain.connect(node[want]);
+    if (this.routed === 'spk') {
+      this.spkLevel.disconnect(this.analyser);
+      this.spkLevel.disconnect(this.attentionGain);
+      this.attentionGain.disconnect();
+      this.analyser.connect(this.attentionGain);
+      this.attentionGain.connect(this.engine.sourcesBus);
+    }
+    if (want === 'spk') {
+      this.analyser.disconnect(this.attentionGain); // the meter is a side tap now
+      this.attentionGain.disconnect();
+      this.spkLevel.connect(this.analyser);
+      this.spkLevel.connect(this.attentionGain);
+      for (const g of this.spkGains) this.attentionGain.connect(g);
+      this._applySpeakers(CONFIG.AUDIO_RAMP_TC_POS);
+    }
+    this.routed = want;
   }
 
   /** RMS level 0..1 for visual pulsing. */
@@ -165,6 +212,8 @@ export class SoundSource {
       this.analyser.disconnect();
       this.attentionGain.disconnect();
       this.sourceGain.disconnect();
+      this.spkLevel.disconnect();
+      for (const g of this.spkGains) g.disconnect();
       this.roomSend.disconnect();
       this.src.disconnect();
     }, fadeSec * 1000 + 100);

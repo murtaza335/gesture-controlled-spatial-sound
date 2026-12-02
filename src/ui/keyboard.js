@@ -25,6 +25,7 @@ export function installKeyboard(actions) {
       case 'l': actions.toggleAttention(); break;
       case 'i': actions.toggleImmersive(); break;
       case 'n': actions.cycleWorld(); break;
+      case 'o': actions.toggleOutput(); break;
       case 'r': actions.toggleRecord(); break;
       case ',': actions.showSettings(); break;
       case 'd': actions.toggleDebug(); break;
