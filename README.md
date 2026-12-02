@@ -16,6 +16,12 @@ The hand model is committed at `public/models/hand_landmarker.task`. If it is mi
 
 Camera access needs `localhost` or HTTPS.
 
+## Where things are
+- **Top toolbar** (always visible): track arrows and list, **+ Add file**, **Play / Pause**, **Sound: 3D | Stereo**, **Control with: Hands | Mouse**, **Record**, **Settings**, **Help**.
+- **Right panel**: the sounds list and the tone sliders for the picked sound (what you use while mixing).
+- **Bottom bar**: one instruction line that changes with what you are doing and with mouse or hands, plus tips (mouse) or gesture badges (camera).
+- **Settings** (`,`): tabs for Display, Accessibility, Head tracking, Calibration, Recording and Study. The stage stays visible while it is open. Plan and reasoning: [UI_PLAN.md](UI_PLAN.md).
+
 ## Use (MVP)
 
 | Action | How |
@@ -34,6 +40,7 @@ Camera access needs `localhost` or HTTPS.
 | HRTF ↔ stereo | `S` |
 | Camera ↔ mouse mode | `M` |
 | Record a demo (start / stop) | `R` |
+| Settings | `,` |
 | Debug stats | `D` |
 
 ### Mouse mode (no camera)

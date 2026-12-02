@@ -176,3 +176,15 @@ Wired headphones. Automatic tests cover the pure helpers (`tests/recorder.test.j
 - [ ] 10-minute cap: a warning at 9 minutes, auto-stop and save at 10 (set `CONFIG.RECORD.MAX_MINUTES` to 1 to try quickly).
 - [ ] A 30 s clip uploaded to YouTube (unlisted) keeps stereo (check with the headphone swap).
 - [ ] Firefox: WebM records and plays.
+
+### Interface (UI_PLAN.md)
+Automatic: `tests/contrast.test.js` (text ≥ 4.5:1, control edges and focus ring ≥ 3:1, no font under 12 px) and `tests/hintText.test.js`. The rest is by hand.
+
+- [ ] Give the app to someone who has never seen it, say only "make the drums come from the left". Note how long it takes and where they look first. Target: under 30 s without help.
+- [ ] Ask them to find: pause, switch to stereo, add their own file, make the bass louder, turn on head tracking. Each should take one or two clicks (head tracking: Settings → Head tracking).
+- [ ] Tab through the whole page with the keyboard: every control gets a clearly visible focus outline, and the order is toolbar → sounds → tone sliders. `,` opens Settings, `Esc` closes it and returns focus to the Settings button.
+- [ ] Mouse mode never mentions "pinch" or "hand" in the bottom line; Hands mode never says "drag".
+- [ ] Check at 1280×720 and at 1024 wide: the toolbar wraps without hiding anything, and the Sounds + Tone panel fits without scrolling at 1280×720.
+- [ ] Browser zoom 200%: still usable. Windows high-contrast or a bright room: buttons are still easy to spot.
+- [ ] The welcome tip appears once (clear `gsam.tipSeen` in local storage to see it again).
+- [ ] Study mode and recording still work with the controls in their new places (Study tools: Settings → Study; recording options: Settings → Recording).
