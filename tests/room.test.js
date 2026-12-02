@@ -80,3 +80,15 @@ describe('renderTail', () => {
     expect(rms(sr * 0.9, sr)).toBeLessThan(rms(0, sr * 0.1) * 0.2);
   });
 });
+
+import { roomSendScale } from '../src/audio/room.js';
+
+describe('roomSendScale', () => {
+  it('near sounds are drier than far ones, within bounds', () => {
+    expect(roomSendScale(0.5)).toBeCloseTo(0.4, 9);
+    expect(roomSendScale(5)).toBeCloseTo(2.5, 9);
+    expect(roomSendScale(1)).toBeLessThan(roomSendScale(3));
+    expect(roomSendScale(0)).toBeCloseTo(0.4, 9);
+    expect(roomSendScale(99)).toBeCloseTo(2.5, 9);
+  });
+});

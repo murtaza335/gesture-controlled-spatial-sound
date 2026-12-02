@@ -5,6 +5,7 @@ import { buildDemoBand, buildRainAndBells, buildTestNoise } from './demoTracks.j
 import { defaultParams } from './params.js';
 import { sphericalToCartesian } from '../mapping/handToAudio.js';
 import { worldToHead, isNeutral } from '../mapping/headPose.js';
+import { buildRoomNodes } from './room.js';
 
 /**
  * The only audio surface other modules use.
@@ -26,13 +27,17 @@ export const engine = {
     this.masterGain = new GainNode(ctx, { gain: 0.8 });
     const master = new AnalyserNode(ctx, { fftSize: CONFIG.ANALYSER_FFT, smoothingTimeConstant: 0.8 });
     this.analysers.master = master;
-    this.sourcesBus.connect(this.masterGain).connect(master).connect(ctx.destination);
+    // Safety limiter: neutral (ratio 1, threshold 0) until setLimiter(true); it is a compressor, not a true peak
+    // limiter, so setLimiter also leaves 3 dB of headroom before it.
+    this.limiter = new DynamicsCompressorNode(ctx, { threshold: 0, knee: 0, ratio: 1, attack: 0.002, release: 0.1 });
+    this.sourcesBus.connect(this.limiter).connect(this.masterGain).connect(master).connect(ctx.destination);
     this.impulse = makeImpulse(ctx);
     // Room ambience: every source sends a little here BEFORE its panner; the surround echo comes back un-panned,
     // so it stays still around the listener while sounds and the head move.
     this.roomBus = new GainNode(ctx);
-    this.roomConvolver = new ConvolverNode(ctx, { buffer: makeImpulse(ctx, { seconds: CONFIG.HEAD.ROOM.SECONDS, decay: CONFIG.HEAD.ROOM.DECAY }) });
-    this.roomBus.connect(this.roomConvolver).connect(this.sourcesBus);
+    // wall echoes (turn with the head) + a long tail, per world; see room.js
+    this.room = buildRoomNodes(ctx, { input: this.roomBus, output: this.sourcesBus });
+    this.room.setRoom('dj');
     await ctx.resume();
     this.tracks = await Promise.all([buildDemoBand(), buildRainAndBells(), buildTestNoise()]);
   },
@@ -86,6 +91,7 @@ export const engine = {
   /** Head pose from the head-tracking add-on (null = off). Sounds stay fixed in the room. */
   setListenerPose(pose) {
     this.pose = isNeutral(pose) ? null : pose;
+    this.room?.setPose(this.pose);
     for (const s of this.sources.values()) s.applyPose(this.pose);
   },
 
@@ -97,6 +103,20 @@ export const engine = {
   /** dB per source id (a Map), or null to switch look-to-listen off. */
   setAttention(dbById) {
     for (const [id, s] of this.sources) s.setAttentionDb(dbById?.get(id) ?? 0);
+  },
+
+  /** Which room the sound lives in: 'dj' (club) or 'lake'. Fades over about a second. */
+  setWorld(name) {
+    this.room?.setRoom(name);
+  },
+
+  /** Safety limiter on (immersive) or off. Leaves 3 dB of headroom while on. */
+  setLimiter(on) {
+    if (!this.limiter) return;
+    const t = this.ctx.currentTime;
+    this.limiter.threshold.setTargetAtTime(on ? -3 : 0, t, 0.05);
+    this.limiter.ratio.setTargetAtTime(on ? 20 : 1, t, 0.05);
+    this.sourcesBus.gain.setTargetAtTime(on ? 0.708 : 1, t, 0.05);
   },
 
   /** Room ambience amount 0..1 (0 = off). */

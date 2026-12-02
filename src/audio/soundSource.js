@@ -2,6 +2,7 @@ import { CONFIG } from '../config.js';
 import { PARAMS } from './params.js';
 import { expMap, sphericalToCartesian, clamp } from '../mapping/handToAudio.js';
 import { worldToHead, stereoPan, isNeutral, nearGain } from '../mapping/headPose.js';
+import { roomSendScale } from './room.js';
 
 const EPS = 1e-4;
 
@@ -32,7 +33,8 @@ export class SoundSource {
     this.convolver = new ConvolverNode(ctx, { buffer: engine.impulse });
     this.wet = new GainNode(ctx);
     this.sourceGain = new GainNode(ctx, { gain: 0 });
-    this.roomSend = new GainNode(ctx, { gain: engine.roomAmount * CONFIG.HEAD.ROOM.SEND }); // constant, whatever the distance
+    this.roomAmount = engine.roomAmount;
+    this.roomSend = new GainNode(ctx, { gain: 0 }); // near sounds are drier, far ones roomier (roomSendScale)
 
     this.panner = new PannerNode(ctx, {
       panningModel: 'HRTF',
@@ -101,6 +103,7 @@ export class SoundSource {
     const h = CONFIG.HEAD;
     const near = this.pose ? nearGain(Math.hypot(p.x, p.y, p.z), this.dist, { min: h.NEAR_GAIN_MIN, max: h.NEAR_GAIN_MAX, minDist: h.MIN_DIST }) : 1;
     this._set(this.nearGain.gain, 'near', near, tc);
+    this._applyRoomSend(tc);
   }
 
   /** Look-to-listen level in dB (0 = off). Slow ramp so it never sounds like a switch. */
@@ -109,7 +112,12 @@ export class SoundSource {
   }
 
   setRoomSend(amount) {
-    this._set(this.roomSend.gain, 'room', amount * CONFIG.HEAD.ROOM.SEND, CONFIG.AUDIO_RAMP_TC_PARAM);
+    this.roomAmount = amount;
+    this._applyRoomSend(CONFIG.AUDIO_RAMP_TC_PARAM);
+  }
+
+  _applyRoomSend(tc) {
+    this._set(this.roomSend.gain, 'room', this.roomAmount * CONFIG.HEAD.ROOM.SEND * roomSendScale(this.dist), tc);
   }
 
   setParam(key, v) {

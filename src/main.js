@@ -281,6 +281,7 @@ const actions = {
       if (store.state.room === 0) actions.setRoom(CONFIG.HEAD.ROOM.IMMERSIVE);
       appEl.classList.add('immersive');
       store.set({ immersive: true });
+      engine.setLimiter(true);
       const hud = $('immHud');
       hud.classList.remove('show');
       void hud.offsetWidth;
@@ -295,6 +296,7 @@ const actions = {
       const p = immersivePrev;
       appEl.classList.remove('immersive');
       store.set({ immersive: false });
+      engine.setLimiter(false);
       if (immersiveFs && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
       immersiveFs = false;
       if (p) {
@@ -312,6 +314,7 @@ const actions = {
   setWorld(w) {
     if (w === store.state.world) return;
     store.set({ world: w });
+    engine.setWorld(w); // the room's sound follows the picture
     ui.toast(w === 'dj' ? 'DJ Space' : 'Still Lake', { ms: 1400 });
   },
   cycleWorld() {
