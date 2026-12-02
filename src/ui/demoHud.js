@@ -31,7 +31,7 @@ export function createDemoHud({ store, mount, lastChange }) {
   let manual = false;
   let bannerUntil = 0;
   let bannerText = '';
-  let seenChangeT = 0;
+  let lastT = 0;
   const last = { name: '', pos: '', setLabel: '', setVal: '', bannerShown: false, setShown: false, bold: null };
 
   let prevSpatial = store.state.spatialMode;
@@ -55,6 +55,16 @@ export function createDemoHud({ store, mount, lastChange }) {
   }
 
   return {
+    /** Current label text, for drawing the HUD onto a canvas (stage-only recording). */
+    snapshot() {
+      return {
+        name: last.name,
+        pos: last.pos,
+        grabbed: !!last.bold,
+        banner: last.bannerShown ? bannerText : '',
+        setting: last.setShown ? { label: last.setLabel, value: last.setVal, t: lastT } : null,
+      };
+    },
     setManual(on) {
       manual = on;
     },
@@ -82,7 +92,8 @@ export function createDemoHud({ store, mount, lastChange }) {
         const line = settingLine(ch.key, ch.value);
         text(el.setLabel, 'setLabel', line.label);
         text(el.setVal, 'setVal', line.text);
-        el.bar.style.transform = `scaleX(${Math.min(1, Math.max(0, line.t)).toFixed(3)})`;
+        lastT = Math.min(1, Math.max(0, line.t));
+        el.bar.style.transform = `scaleX(${lastT.toFixed(3)})`;
       }
       if (last.setShown !== !!showSet) {
         last.setShown = !!showSet;

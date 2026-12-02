@@ -34,8 +34,14 @@ export function formatLabel() {
   return m ? (m.startsWith('video/mp4') ? 'MP4' : 'WebM') : null;
 }
 
+/** True when the browser can show the "share this tab" picker. */
+export function hasTabCapture() {
+  return !!navigator.mediaDevices?.getDisplayMedia;
+}
+
+/** Recording works if MediaRecorder exists; without tab capture the stage-only fallback is used. */
 export function isRecordingSupported() {
-  return typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getDisplayMedia;
+  return typeof MediaRecorder !== 'undefined' && typeof HTMLCanvasElement !== 'undefined' && (hasTabCapture() || 'captureStream' in HTMLCanvasElement.prototype);
 }
 
 /**
@@ -80,17 +86,20 @@ export function createRecorder({ engine, onTick = () => {}, onStop = () => {}, o
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
-  async function start({ withMic = false, micGain = 1 } = {}) {
+  async function start({ withMic = false, micGain = 1, videoSource = null } = {}) {
     if (state !== 'idle') return;
     mime = pickMimeType((t) => MediaRecorder.isTypeSupported(t));
     state = 'starting';
     try {
-      videoStream = await navigator.mediaDevices.getDisplayMedia({
-        video: { cursor: 'always', frameRate: R.FPS },
-        audio: false,
-        preferCurrentTab: true,
-        selfBrowserSurface: 'include',
-      });
+      // `videoSource` is a function returning a ready MediaStream (the stage-only fallback); otherwise ask for the tab.
+      videoStream = videoSource
+        ? videoSource()
+        : await navigator.mediaDevices.getDisplayMedia({
+            video: { cursor: 'always', frameRate: R.FPS },
+            audio: false,
+            preferCurrentTab: true,
+            selfBrowserSurface: 'include',
+          });
       tap = engine.getRecordStream();
       if (withMic) {
         micStream = await navigator.mediaDevices.getUserMedia({

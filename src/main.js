@@ -16,7 +16,8 @@ import { createScene3d } from './visuals/scene3d.js';
 import { createCalibration, loadCalibration, saveCalibration, clearCalibration } from './gestures/calibration.js';
 import { createUI } from './ui/ui.js';
 import { createDemoHud } from './ui/demoHud.js';
-import { createRecorder, formatElapsed, formatLabel, isRecordingSupported } from './record/recorder.js';
+import { createRecorder, formatElapsed, formatLabel, isRecordingSupported, hasTabCapture } from './record/recorder.js';
+import { createStageCapture } from './record/stageCapture.js';
 import { createDebug } from './ui/debug.js';
 import { installKeyboard } from './ui/keyboard.js';
 import { createEarcons } from './audio/earcons.js';
@@ -97,13 +98,22 @@ const actions = {
       ui.toast("This browser can't record the tab. Try Chrome or Firefox.", { warn: true });
       return;
     }
+    const useFallback = !hasTabCapture() || fallbackOffered;
+    fallbackOffered = false;
+    if (useFallback) ui.toast('Recording the stage only (no tab picker)', { ms: 2500 });
     store.set({ recording: { phase: 'picking', count: CONFIG.RECORD.COUNTDOWN_S, time: '00:00' } });
     try {
-      await recorder.start(ui.recordOptions());
+      await recorder.start({ ...ui.recordOptions(), ...(useFallback ? { videoSource: () => stageCapture.start() } : {}) });
     } catch (err) {
+      stageCapture.stop();
       store.set({ recording: { phase: 'idle', count: 0, time: '00:00' } });
       const denied = err?.name === 'NotAllowedError' || err?.name === 'AbortError';
-      ui.toast(denied ? "Recording needs screen-capture permission. Pick 'This tab'." : `Couldn't start recording: ${err?.message ?? err}`, { warn: true, ms: 5000 });
+      if (denied && !useFallback) {
+        fallbackOffered = true;
+        ui.toast("Recording needs screen-capture permission. Pick 'This tab', or press R again to record the stage only.", { warn: true, ms: 7000 });
+      } else {
+        ui.toast(`Couldn't start recording: ${err?.message ?? err}`, { warn: true, ms: 5000 });
+      }
       return;
     }
     // Footage is already rolling, so the countdown becomes the video's title card.
@@ -455,6 +465,8 @@ const actions = {
 
 const ui = createUI({ store, actions });
 let countdownTimer = null;
+let fallbackOffered = false;
+let stageCapture; // created once the demo HUD exists, below
 const recorder = createRecorder({
   engine,
   onTick: (ms) => {
@@ -463,6 +475,7 @@ const recorder = createRecorder({
   },
   onWarn: () => ui.toast(`Recording stops automatically at ${CONFIG.RECORD.MAX_MINUTES} minutes`, { warn: true, ms: 5000 }),
   onStop: ({ filename, reason }) => {
+    stageCapture.stop();
     clearInterval(countdownTimer);
     countdownTimer = null;
     store.set({ recording: { phase: 'idle', count: 0, time: '00:00' } });
@@ -482,6 +495,13 @@ const a11y = createAccessibility({ store, earcons: createEarcons(engine) });
 const controller = createController({ store, engine, stage, ui, actions, a11y, logger });
 const studyUI = createStudyUI({ store, logger, actions });
 const demoHud = createDemoHud({ store, mount: $('main'), lastChange: () => controller.lastChange });
+stageCapture = createStageCapture({
+  store,
+  hud: demoHud,
+  video: videoEl,
+  canvases: { stage: $('stage'), scene: $('scene3d'), spectrum: $('spectrum'), overlay: $('overlay') },
+  getTime: () => store.state.recording.time,
+});
 $('tglHud').addEventListener('click', () => {
   demoHud.setManual(!demoHud.manual);
   $('tglHud').classList.toggle('on', demoHud.manual);
@@ -754,6 +774,7 @@ function loop(now) {
   demoHud.update(now);
   if (draw2d) scope.render(engine.analysers.master, engine.ctx.sampleRate);
   if (scene3 && st.quality === 'high') scene3.render(now, dt, st, engine.analysers, engine.ctx.sampleRate, view);
+  stageCapture.draw(); // no-op unless a stage-only recording is running (WebGL is readable only right after render)
   debug.update(now, {
     renderFps,
     trackFps: tracker?.stats.trackFps,
