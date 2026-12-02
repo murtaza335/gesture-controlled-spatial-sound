@@ -248,3 +248,158 @@ export async function buildDemoBand() {
     ],
   };
 }
+
+// ----- Night Garden (EXPERIENCE_PLAN X1) -----
+const GARDEN_LEN = 16;
+
+/** Short 4–5 kHz pulse trains in bursts. `rate` = bursts per second, `pitch` = Hz. */
+function crickets(rate, pitch) {
+  return (ctx) => {
+    for (let t = 0.2; t < GARDEN_LEN - 0.5; t += 1 / rate + Math.random() * 0.15) {
+      for (let k = 0; k < 4; k++) {
+        const o = ctx.createOscillator();
+        o.frequency.value = pitch * (1 + (Math.random() - 0.5) * 0.02);
+        const g = ctx.createGain();
+        env(g, t + k * 0.035, 0.5, 0.004, 0.022);
+        o.connect(g).connect(ctx.destination);
+        o.start(t + k * 0.035);
+        o.stop(t + k * 0.035 + 0.04);
+      }
+    }
+  };
+}
+
+/** A stream: low rushing noise with slow swells, plus small rising bubbles at random. */
+function water(ctx) {
+  const s = ctx.createBufferSource();
+  s.buffer = pinkBuffer(ctx, GARDEN_LEN);
+  const lp = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 900 });
+  const g = ctx.createGain();
+  g.gain.value = 0.5;
+  const lfo = ctx.createOscillator();
+  lfo.frequency.value = 0.3;
+  const lg = ctx.createGain();
+  lg.gain.value = 0.15;
+  lfo.connect(lg).connect(g.gain);
+  s.connect(lp).connect(g).connect(ctx.destination);
+  s.start(0);
+  lfo.start(0);
+  for (let i = 0; i < 45; i++) {
+    const t = Math.random() * (GARDEN_LEN - 0.2);
+    const o = ctx.createOscillator();
+    const f = 350 + Math.random() * 400;
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.exponentialRampToValueAtTime(f * 2, t + 0.07);
+    const bg = ctx.createGain();
+    env(bg, t, 0.12 + Math.random() * 0.1, 0.005, 0.07);
+    o.connect(bg).connect(ctx.destination);
+    o.start(t);
+    o.stop(t + 0.1);
+  }
+}
+
+/** Gusts of band-passed noise: rise slowly, fall slowly. */
+function leaves(ctx) {
+  const noise = noiseBuffer(ctx, 3);
+  for (let t = 0.5; t < GARDEN_LEN - 3; t += 2.2 + Math.random() * 1.5) {
+    const s = ctx.createBufferSource();
+    s.buffer = noise;
+    s.loop = true;
+    const bp = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 2500 + Math.random() * 1500, Q: 0.7 });
+    const g = ctx.createGain();
+    env(g, t, 0.35, 0.9, 1.6);
+    s.connect(bp).connect(g).connect(ctx.destination);
+    s.start(t);
+    s.stop(t + 2.6);
+  }
+}
+
+/** Wind chimes: the bell recipe with a sharper strike and higher notes. */
+function chimes(ctx) {
+  for (let t = 0.6; t < GARDEN_LEN - 3; t += 1.6 + Math.random() * 1.2) {
+    const f0 = midi(PENTATONIC[Math.floor(Math.random() * PENTATONIC.length)] + 12);
+    for (const [k, amp] of [[1, 1], [2.76, 0.5], [5.4, 0.25]]) {
+      const o = ctx.createOscillator();
+      o.frequency.value = f0 * k;
+      const g = ctx.createGain();
+      env(g, t, 0.3 * amp, 0.0008, 2.2 / k);
+      o.connect(g).connect(ctx.destination);
+      o.start(t);
+      o.stop(t + 2.6);
+    }
+  }
+}
+
+/** Two soft hoots, plus breath noise reaching up to 8 kHz so the ear can tell it is behind you. */
+function owl(ctx) {
+  const noise = noiseBuffer(ctx, 1);
+  for (const t0 of [1.2, 8.7]) {
+    for (const dt of [0, 0.7]) {
+      const t = t0 + dt;
+      const o = ctx.createOscillator();
+      o.frequency.setValueAtTime(400, t);
+      o.frequency.exponentialRampToValueAtTime(330, t + 0.45);
+      const g = ctx.createGain();
+      env(g, t, 0.7, 0.08, 0.4);
+      o.connect(g).connect(ctx.destination);
+      o.start(t);
+      o.stop(t + 0.6);
+      const n = ctx.createBufferSource();
+      n.buffer = noise;
+      const bp = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 5000, Q: 0.35 });
+      const ng = ctx.createGain();
+      env(ng, t, 0.22, 0.06, 0.35);
+      n.connect(bp).connect(ng).connect(ctx.destination);
+      n.start(t, 0, 0.5);
+    }
+  }
+}
+
+/** A steady buzz: a sawtooth (rich in harmonics above 4 kHz) with a small wobble. */
+function bee(ctx) {
+  const o = ctx.createOscillator();
+  o.type = 'sawtooth';
+  o.frequency.value = 210;
+  const vib = ctx.createOscillator();
+  vib.frequency.value = 5;
+  const vg = ctx.createGain();
+  vg.gain.value = 6;
+  vib.connect(vg).connect(o.frequency);
+  const lp = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 9000 });
+  const g = ctx.createGain();
+  g.gain.value = 0.4;
+  const trem = ctx.createOscillator();
+  trem.frequency.value = 24;
+  const tg = ctx.createGain();
+  tg.gain.value = 0.12;
+  trem.connect(tg).connect(g.gain);
+  o.connect(lp).connect(g).connect(ctx.destination);
+  o.start(0);
+  vib.start(0);
+  trem.start(0);
+}
+
+/** Seven stems all round the listener. `path` makes a stem move by itself (see paths.js). */
+export async function buildNightGarden() {
+  const [c1, c2, w, l, ch, ow, bz] = await Promise.all([
+    render(crickets(3.2, 4300), GARDEN_LEN),
+    render(crickets(2.6, 4800), GARDEN_LEN),
+    render(water, GARDEN_LEN),
+    render(leaves, GARDEN_LEN),
+    render(chimes, GARDEN_LEN),
+    render(owl, GARDEN_LEN),
+    render(bee, GARDEN_LEN),
+  ]);
+  return {
+    name: 'Night Garden',
+    stems: [
+      { name: 'Crickets (front left)', buffer: c1, az: -35, el: 0, dist: 3 },
+      { name: 'Crickets (back right)', buffer: c2, az: 145, el: 0, dist: 3 },
+      { name: 'Water', buffer: w, az: 70, el: -20, dist: 2.5 },
+      { name: 'Leaves', buffer: l, az: 30, el: 5, dist: 2.5, path: { type: 'wander', params: {} } },
+      { name: 'Chimes', buffer: ch, az: -20, el: 40, dist: 2 },
+      { name: 'Owl', buffer: ow, az: 180, el: 5, dist: 2.5 },
+      { name: 'Bee', buffer: bz, az: 0, el: 5, dist: 1.2, path: { type: 'orbit', params: { speed: 55 } } },
+    ],
+  };
+}

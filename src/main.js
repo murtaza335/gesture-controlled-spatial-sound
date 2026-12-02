@@ -755,6 +755,7 @@ function loop(now) {
   }
   const tAudio0 = performance.now();
   controller.update(gests, frame, now);
+  engine.updatePaths(store.state.sources, now); // sounds that move by themselves
   headAddon?.update(now);
 
   // one answer for both the picture and the ears

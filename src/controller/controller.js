@@ -66,6 +66,7 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
     if (!s) return;
     Object.assign(s, clampPosition(patch, currentRange()));
     engine.setSourcePosition(s.id, s.az, s.el, s.dist);
+    engine.pathDrop(s.id, { az: s.az, el: s.el, dist: s.dist }, performance.now()); // a moving sound continues from here
   }
 
   function selectParam(key) {
@@ -91,6 +92,7 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
       dEl: source.el - cursor.el,
       ratio: source.dist / cursor.dist,
     };
+    engine.pathGrab(source.id); // a moving sound stops while held
     store.set({ grabbedSourceId: source.id, focusedSourceId: source.id });
     stage.burst(source.id, true);
     a11y?.grab();
@@ -101,6 +103,7 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
     if (!grab) return;
     const s = sourceById(grab.id);
     logger?.log('release', { source_id: grab.id, az: s?.az, el: s?.el, dist: s?.dist });
+    if (s) engine.pathDrop(s.id, { az: s.az, el: s.el, dist: s.dist }, performance.now());
     a11y?.release();
     stage.burst(grab.id, false);
     grab = null;

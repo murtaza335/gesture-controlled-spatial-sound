@@ -1,7 +1,8 @@
 import { CONFIG } from '../config.js';
 import { SoundSource } from './soundSource.js';
 import { makeImpulse } from './impulse.js';
-import { buildDemoBand, buildRainAndBells, buildTestNoise } from './demoTracks.js';
+import { buildDemoBand, buildRainAndBells, buildTestNoise, buildNightGarden } from './demoTracks.js';
+import { createPathFollower } from './paths.js';
 import { defaultParams } from './params.js';
 import { sphericalToCartesian } from '../mapping/handToAudio.js';
 import { worldToHead, isNeutral } from '../mapping/headPose.js';
@@ -15,6 +16,7 @@ export const engine = {
   ctx: null,
   tracks: [],
   sources: new Map(),
+  followers: new Map(), // id → path follower, for stems that move by themselves
   spatialMode: 'hrtf',
   roomAmount: 0, // 0 = no room ambience
   pose: null, // head pose; null = neutral (sounds move with the head)
@@ -39,7 +41,7 @@ export const engine = {
     this.room = buildRoomNodes(ctx, { input: this.roomBus, output: this.sourcesBus });
     this.room.setRoom('dj');
     await ctx.resume();
-    this.tracks = await Promise.all([buildDemoBand(), buildRainAndBells(), buildTestNoise()]);
+    this.tracks = await Promise.all([buildDemoBand(), buildRainAndBells(), buildTestNoise(), buildNightGarden()]);
   },
 
   /** Decodes a user file and appends it as a one-stem track. Rejects if it can't be decoded. */
@@ -62,6 +64,7 @@ export const engine = {
     for (const s of this.sources.values()) s.stop(0.2);
     this.sources.clear();
     this.analysers.perSource.clear();
+    this.followers.clear();
     const track = this.tracks[index];
     const startAt = this.ctx.currentTime + 0.05;
     return track.stems.map((stem, id) => {
@@ -71,8 +74,39 @@ export const engine = {
       for (const [k, v] of Object.entries(defaultParams())) src.setParam(k, v);
       this.sources.set(id, src);
       this.analysers.perSource.set(id, src.analyser);
+      if (stem.path) {
+        this.followers.set(id, createPathFollower({ type: stem.path.type, params: { ...stem.path.params, centre: { az: stem.az, el: stem.el, dist: stem.dist } } }));
+      }
       return { id, name: stem.name, az: stem.az, el: stem.el, dist: stem.dist, params: defaultParams() };
     });
+  },
+
+  /**
+   * Moves the stems that have a path. `list` is the store's sources (their az/el/dist are updated in place).
+   * A grabbed sound is paused by pathGrab, so this skips it.
+   */
+  updatePaths(list, nowMs) {
+    if (!this.followers.size) return;
+    const t = nowMs / 1000;
+    for (const s of list) {
+      const f = this.followers.get(s.id);
+      if (!f || f.paused) continue;
+      const p = f.position(t);
+      s.az = p.az;
+      s.el = p.el;
+      s.dist = p.dist;
+      this.sources.get(s.id)?.setPosition(p.az, p.el, p.dist);
+    }
+  },
+
+  /** A moving sound stops while it is held. */
+  pathGrab(id) {
+    this.followers.get(id)?.grab();
+  },
+
+  /** Where it was dropped becomes the new centre of its path, so it never jumps. */
+  pathDrop(id, pos, nowMs) {
+    this.followers.get(id)?.drop(pos, nowMs / 1000);
   },
 
   setSourcePosition(id, az, el, dist) {
