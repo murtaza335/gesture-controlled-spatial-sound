@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.js';
 import { handToSpherical, clamp } from '../mapping/handToAudio.js';
 import { PARAMS, PARAM_KEYS } from '../audio/params.js';
+import { hintFor } from '../ui/hintText.js';
 
 const PARAM_BY_FINGERS = Object.fromEntries(PARAM_KEYS.filter((k) => PARAMS[k].fingers).map((k) => [PARAMS[k].fingers, k]));
 
@@ -246,17 +247,14 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
         if (hoverId !== null) a11y?.hover(sourceById(hoverId)?.name ?? '');
       }
 
-      if (adj) {
-        setHint(`Adjusting ${PARAMS[adj.key].label} — move your left hand up / down`, true);
-      } else if (grab) {
-        setHint(`Moving ${sourceById(grab.id)?.name ?? 'sound'} — release to drop`, true);
-      } else if (!cursor) {
-        setHint(st.inputMode === 'camera' ? 'Show your right hand to the camera' : 'Move the mouse over the stage');
-      } else if (hoverId !== null) {
-        setHint(`Pinch to grab ${sourceById(hoverId)?.name}`, true);
-      } else {
-        setHint('Move closer to a sound, then pinch');
-      }
+      const h = hintFor({
+        mode: st.inputMode,
+        adjusting: adj ? PARAMS[adj.key].label : null,
+        grabbed: grab ? sourceById(grab.id)?.name ?? 'sound' : null,
+        hasCursor: !!cursor,
+        hover: hoverId !== null ? sourceById(hoverId)?.name ?? 'sound' : null,
+      });
+      setHint(h.text, h.active);
     },
   };
 }

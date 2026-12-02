@@ -343,6 +343,8 @@ export function createUI({ store, actions }) {
       setSeg(els.inputSeg, s.inputMode);
       els.pillInput.textContent = s.inputMode === 'camera' ? 'Camera' : 'Mouse';
       els.camLabel.textContent = s.inputMode === 'camera' ? 'Camera' : 'Mouse mode';
+      $('mouseTips').hidden = s.inputMode !== 'mouse';
+      $('gestureRow').hidden = s.inputMode === 'mouse';
       pop(els.pillInput);
     }
     if ('head' in patch) renderHead(s.head);
