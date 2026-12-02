@@ -127,6 +127,10 @@ export async function createScene3d(canvas) {
   new ResizeObserver(resize).observe(canvas);
   resize();
 
+  const info = rend.renderer.info;
+  info.autoReset = false;
+  const stats = { ms: 0, drawCalls: 0, triangles: 0 };
+
   const tmp = new THREE.Vector3();
   const local = new THREE.Vector3();
 
@@ -263,7 +267,14 @@ export async function createScene3d(canvas) {
         n.marker.style.opacity = ma.toFixed(2);
       }
 
+      const t0 = performance.now();
+      info.reset(); // the composer draws in several passes; count the whole frame
       rend.render(scene, camera);
+      stats.ms = performance.now() - t0;
+      stats.drawCalls = info.render.calls;
+      stats.triangles = info.render.triangles;
     },
+    /** Last frame's 3D cost, for the debug panel (D). */
+    stats,
   };
 }

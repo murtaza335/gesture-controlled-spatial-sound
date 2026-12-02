@@ -41,6 +41,9 @@ const videoEl = $('video');
 const stage = createStage($('stage'));
 const overlay = createOverlay($('overlay'));
 const mouse = createMouseSimulator($('stage'), () => stage.plotRect());
+// per-frame cost figures for the debug panel (D); smoothed so the readout is steady
+const cpu = { audioMs: 0, draw2dMs: 0, draw3dMs: 0, drawCalls: 0, triangles: 0, panners: 0 };
+const ease = (cur, v) => cur + (v - cur) * 0.1;
 const DEFAULT_MAP = { ...CONFIG.MAP };
 const calibration = createCalibration();
 const savedCal = loadCalibration(CONFIG.STORAGE_KEY);
@@ -747,6 +750,7 @@ function loop(now) {
     if (ev.type === 'grabStart') runner.note('grab');
     else if (ev.type === 'adjustStart') runner.note('adjust');
   }
+  const tAudio0 = performance.now();
   controller.update(gests, frame, now);
   headAddon?.update(now);
 
@@ -763,9 +767,11 @@ function loop(now) {
 
   // visuals
   for (const s of store.state.sources) levels.set(s.id, engine.level(s.id));
+  cpu.audioMs = ease(cpu.audioMs, performance.now() - tAudio0);
   const st = store.state;
   // the 2D map, camera overlay and scope are hidden in immersive mode: don't spend frame time drawing them
   const draw2d = !(st.immersive && scene3 && st.quality === 'high');
+  const t2d0 = performance.now();
   if (draw2d) {
     stage.render(now, dt, {
       sources: st.sources,
@@ -782,10 +788,19 @@ function loop(now) {
   ui.frame(levels, !!(frame.right || frame.left), { gests, now, flash: controller.flash, bump: controller.bump });
   demoHud.update(now);
   if (draw2d) scope.render(engine.analysers.master, engine.ctx.sampleRate);
+  cpu.draw2dMs = ease(cpu.draw2dMs, draw2d ? performance.now() - t2d0 : 0);
   if (scene3 && st.quality === 'high') scene3.render(now, dt, st, engine.analysers, engine.ctx.sampleRate, view);
+  if (scene3) {
+    const s3 = scene3.stats;
+    cpu.draw3dMs = ease(cpu.draw3dMs, st.quality === 'high' ? s3.ms : 0);
+    cpu.drawCalls = s3.drawCalls;
+    cpu.triangles = s3.triangles;
+  }
+  cpu.panners = st.spatialMode === 'hrtf' ? st.sources.length : 0;
   stageCapture.draw(); // no-op unless a stage-only recording is running (WebGL is readable only right after render)
   debug.update(now, {
     renderFps,
+    cpu,
     trackFps: tracker?.stats.trackFps,
     trackMs: tracker?.stats.trackMs,
     delegate: tracker?.stats.delegate ?? 'n/a',
