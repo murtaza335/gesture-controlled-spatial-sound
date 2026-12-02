@@ -215,7 +215,7 @@ Dev A finishes this list before handing over. Dev B reads it before writing any 
 
 Choose: ☐ A  ☐ B  ☐ C  ☐ D
 
-- [ ] `STRETCH` **A. Head tracking**: sounds stay fixed in the room when you turn your head (§9 Phase 6 A)
+- [x] `STRETCH` **A. Head tracking**: sounds stay fixed in the room when you turn your head (§9 Phase 6 A). Built as an optional add-on, see [HEAD_TRACKING_PLAN.md](HEAD_TRACKING_PLAN.md) (core H1–H3 done; human check pending)
 - [ ] `STRETCH` **B. Pitch-only shifting** with Tone.js (§9 Phase 6 B)
 - [ ] `STRETCH` **C. "Find the sound" audio game**, playable with the screen off (§9 Phase 6 C)
 - [ ] `STRETCH` **D. Rear orbit mode**: place sounds behind your head (§9 Phase 6 D)

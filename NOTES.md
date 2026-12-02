@@ -33,3 +33,13 @@
 
 ## Tuned values
 - `HANDEDNESS_SWAP` flipped from `true` to `false` (hands were reported swapped on the first real camera test).
+
+## Head tracking add-on (core, H1–H3)
+- Optional add-on in `src/addons/headTracking.js`, loaded with a dynamic import on first `T`. Off at every start. While on, only `FaceLandmarker` runs and the app is in mouse input; off restores the previous input mode (`src/mapping/trackingMode.js`).
+- Sounds keep room coordinates; `SoundSource._applyPosition` converts them to head-relative ones, so HRTF, stereo and one-shots share one path. The `AudioListener` is not used.
+- It recentres automatically each time it is switched on (the neutral pose is also saved in `localStorage` key `gsam.head`), and with `Z`. While centring (~0.8 s) sounds rest straight ahead.
+- Test without a camera with the URL flag `?headsim` (instead of the debug checkbox in the plan): `Q` / `E` turn a fake head.
+- Head position (leaning) is read but not used yet: x, y, z are forced to 0.
+- Study runs force it off. The plan's optional "head tracking in this run" checkbox is not built.
+- **Needs a human:** axis signs (`matrixToPose`), face tracking ms and fps on real hardware, how the delay feels, tuning `CONFIG.HEAD`.
+- Not built yet: H4 (lean, look to listen), H5 (room ambience, inside view, immersive mode), H6 (first-run introduction), H7 extras.

@@ -53,6 +53,17 @@ Click **Start without camera**. Move the mouse over the stage (the cursor is you
 | Screen off (eyes-free / blindfolded) | `X` |
 | Study tools | Side panel → Study tools: participant ID, condition (gesture / slider), Run tasks (T1–T5), Localization, Front/back, SUS form, Export CSV |
 
+### Head tracking (optional)
+| Action | How |
+|---|---|
+| Turn on / off | Side panel → Head tracking, or `T` |
+| Recentre ("I'm looking at the screen") | `Z` or the Recentre button |
+| Try it without a camera | Open `http://localhost:5173/?headsim`, press `T`, then hold `Q` / `E` to turn a fake head |
+
+With it on, sounds **stay where they are in the room** when you turn your head: turn left and a sound in front moves to your right ear. It works in both 3D · HRTF and Stereo. The 2D map shows a **YOU** marker for where you face and the 3D head turns with you.
+
+It is an add-on: while on, the camera follows your head **only**, hand gestures pause, and you move sounds with the mouse. Turning it off brings gestures back. Choosing Camera input also turns it off. It is off every time the app starts, the face model only downloads when you first switch it on, and it is forced off during study runs. Use wired headphones, and turn off any head tracking built into your headphones. Plan: [HEAD_TRACKING_PLAN.md](HEAD_TRACKING_PLAN.md).
+
 See [TESTING.md](TESTING.md) for the full test and study walkthrough.
 
 ## Troubleshooting
@@ -61,4 +72,6 @@ See [TESTING.md](TESTING.md) for the full test and study walkthrough.
 - **Camera blocked** — allow it in the address bar and press Start again.
 - **No sound** — check system volume; audio starts on the Start click.
 - **Left/right hands swapped** — flip `HANDEDNESS_SWAP` in `src/config.js`.
+- **Head tracking: wrong direction** — the signs live in `matrixToPose` in `src/mapping/headPose.js`; fix them there only.
+- **Head tracking: face lost often** — face the camera with light on your face; it holds the last pose for 2 s, then eases back to straight ahead.
 - **Low fps** — press `D` to see the delegate (GPU/CPU) and tracking time.

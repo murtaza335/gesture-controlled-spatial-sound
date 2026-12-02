@@ -130,3 +130,19 @@ Send me: step number, what you saw/heard vs. expected, browser, GPU/CPU delegate
 - [ ] Moving a sound has no clicks, and delay feels under ~0.1 s
 - [ ] `S` makes an audible difference
 - [ ] No accidental grabs
+
+
+## Head tracking (optional add-on) — needs a camera and wired headphones
+Automated: `npm test` covers the pose maths, the filter and the camera-ownership rules. Without a camera, open `/?headsim`, start without camera, press `T`, hold `Q` / `E`.
+
+- [ ] Switch on with `T`. The camera card shows you. Status turns **Tracking** after a moment (Centring… first).
+- [ ] Turn your head left: a sound in front moves to the **right** ear. Right: to the left ear. If it is the other way round, fix the sign in `matrixToPose`.
+- [ ] Sound at +40°: turn to face it, and it is centred. Look up: the 3D head looks up. Tilt towards the right shoulder: it rolls the same way.
+- [ ] `T` with your head turned: clear change, no click.
+- [ ] While on, waving and pinching at the camera does nothing. Off: gestures work at once and the sound is as before.
+- [ ] Press `S`: Plain stereo also follows your head.
+- [ ] Cover your face with a hand for 1 s: no jump. Look away for 5 s and return: it blends back in.
+- [ ] Slow, medium, fast turns: note the speed where the delay is noticeable.
+- [ ] `D` shows the face tracking ms and the delegate. Note fps with it on and off.
+- [ ] Choose Camera input while on: head tracking turns off.
+- [ ] Start a study run while on: head tracking turns off.
