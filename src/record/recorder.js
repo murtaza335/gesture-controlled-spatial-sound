@@ -122,6 +122,10 @@ export function createRecorder({ engine, onTick = () => {}, onStop = () => {}, o
       const reason = stopReason;
       chunks = [];
       cleanup();
+      if (reason === 'cancel') {
+        onStop({ filename: null, blob: null, reason });
+        return;
+      }
       download(blob, filename);
       onStop({ filename, blob, reason });
     };
@@ -148,9 +152,12 @@ export function createRecorder({ engine, onTick = () => {}, onStop = () => {}, o
     rec.stop();
   }
 
+  /** Stops and throws the footage away (used when the countdown is cancelled). */
+  const cancel = () => stop('cancel');
+
   function setMicGain(v) {
     micNodes?.gain.gain.setTargetAtTime(v, tap.ctx.currentTime, 0.05);
   }
 
-  return { start, stop, setMicGain, get state() { return state; } };
+  return { start, stop, cancel, setMicGain, get state() { return state; } };
 }

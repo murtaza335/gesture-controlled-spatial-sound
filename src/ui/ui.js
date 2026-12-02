@@ -134,6 +134,33 @@ export function createUI({ store, actions }) {
     $('immHud').dataset.state = h.status;
     $('headStatus').lastElementChild.textContent = h.enabled && h.simulate && h.status === 'tracking' ? 'Simulated (Q / E)' : HEAD_TEXT[h.status] ?? h.status;
   }
+  // ---------- recording ----------
+  $('btnRecord').addEventListener('click', () => actions.toggleRecord());
+  $('recInd').addEventListener('click', () => actions.toggleRecord());
+  $('recMic').addEventListener('change', (e) => {
+    $('recMicGainRow').hidden = !e.target.checked;
+  });
+  $('recMicGain').addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    e.target.style.setProperty('--fill', `${(v / 2) * 100}%`);
+    $('recMicOut').textContent = `${Math.round(v * 100)}%`;
+    actions.setMicGain(v);
+  });
+  function renderRecording(r, studyRunning, supported, format) {
+    const btn = $('btnRecord');
+    btn.classList.toggle('on', r.phase !== 'idle');
+    $('btnRecordText').textContent = { idle: 'Record', picking: "Pick 'This tab'…", countdown: 'Cancel', recording: 'Stop recording' }[r.phase];
+    btn.disabled = (studyRunning && r.phase === 'idle') || !supported || r.phase === 'picking';
+    btn.title = !supported
+      ? 'This browser can\'t record the tab'
+      : studyRunning ? 'Recording is off during study runs' : 'Record the tab with the app\'s own 3D audio (R)';
+    $('recFormat').textContent = format ? `${format} · R` : 'R';
+    $('recMic').disabled = r.phase !== 'idle';
+    $('recCount').hidden = r.phase !== 'countdown';
+    if (r.phase === 'countdown') $('recCountNum').textContent = String(r.count);
+    $('recInd').hidden = r.phase !== 'recording';
+    if (r.phase === 'recording') $('recTime').textContent = r.time;
+  }
   $('btnSwapA').addEventListener('click', () => actions.swapView());
   $('btnSwapB').addEventListener('click', () => actions.swapView());
   els.btnPlay.addEventListener('click', () => actions.togglePlay());
@@ -332,6 +359,8 @@ export function createUI({ store, actions }) {
     showHelp,
     showCalibration,
     setCalibState,
+    renderRecording,
+    recordOptions: () => ({ withMic: $('recMic').checked, micGain: Number($('recMicGain').value) }),
     els,
     /** Called each animation frame (cheap, only writes on change). */
     frame(levels, tracking, { gests, now, flash, bump }) {

@@ -15,6 +15,7 @@ import { createScope } from './visuals/scope.js';
 import { createScene3d } from './visuals/scene3d.js';
 import { createCalibration, loadCalibration, saveCalibration, clearCalibration } from './gestures/calibration.js';
 import { createUI } from './ui/ui.js';
+import { createRecorder, formatElapsed, formatLabel, isRecordingSupported } from './record/recorder.js';
 import { createDebug } from './ui/debug.js';
 import { installKeyboard } from './ui/keyboard.js';
 import { createEarcons } from './audio/earcons.js';
@@ -81,6 +82,53 @@ const actions = {
     lastPanelUse = performance.now();
     controller.focus(id);
   },
+  // ----- demo recording (RECORDING_PLAN.md) -----
+  async toggleRecord() {
+    const phase = store.state.recording.phase;
+    if (phase === 'picking') return;
+    if (phase === 'countdown') return actions.cancelCountdown();
+    if (phase === 'recording') return recorder.stop();
+    if (store.state.study.running || document.querySelector('.sus-row')) {
+      ui.toast('Recording is off during study runs', { warn: true });
+      return;
+    }
+    if (!isRecordingSupported()) {
+      ui.toast("This browser can't record the tab. Try Chrome or Firefox.", { warn: true });
+      return;
+    }
+    store.set({ recording: { phase: 'picking', count: CONFIG.RECORD.COUNTDOWN_S, time: '00:00' } });
+    try {
+      await recorder.start(ui.recordOptions());
+    } catch (err) {
+      store.set({ recording: { phase: 'idle', count: 0, time: '00:00' } });
+      const denied = err?.name === 'NotAllowedError' || err?.name === 'AbortError';
+      ui.toast(denied ? "Recording needs screen-capture permission. Pick 'This tab'." : `Couldn't start recording: ${err?.message ?? err}`, { warn: true, ms: 5000 });
+      return;
+    }
+    // Footage is already rolling, so the countdown becomes the video's title card.
+    let count = CONFIG.RECORD.COUNTDOWN_S;
+    store.set({ recording: { phase: 'countdown', count, time: '00:00' } });
+    countdownTimer = setInterval(() => {
+      count -= 1;
+      if (count > 0) {
+        store.set({ recording: { ...store.state.recording, count } });
+      } else {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+        if (recorder.state === 'recording') {
+          store.set({ recording: { ...store.state.recording, phase: 'recording' } });
+          ui.toast('Recording. Press R to stop', { ms: 2000 });
+        }
+      }
+    }, 1000);
+  },
+  cancelCountdown() {
+    if (store.state.recording.phase !== 'countdown') return;
+    clearInterval(countdownTimer);
+    countdownTimer = null;
+    recorder.cancel();
+  },
+  setMicGain: (v) => recorder.setMicGain(v),
   async togglePlay() {
     const playing = await engine.togglePlay();
     store.set({ playing });
@@ -405,6 +453,28 @@ const actions = {
 };
 
 const ui = createUI({ store, actions });
+let countdownTimer = null;
+const recorder = createRecorder({
+  engine,
+  onTick: (ms) => {
+    const time = formatElapsed(ms);
+    if (store.state.recording.time !== time) store.set({ recording: { ...store.state.recording, time } });
+  },
+  onWarn: () => ui.toast(`Recording stops automatically at ${CONFIG.RECORD.MAX_MINUTES} minutes`, { warn: true, ms: 5000 }),
+  onStop: ({ filename, reason }) => {
+    clearInterval(countdownTimer);
+    countdownTimer = null;
+    store.set({ recording: { phase: 'idle', count: 0, time: '00:00' } });
+    if (reason === 'cancel') ui.toast('Recording cancelled', { ms: 1600 });
+    else if (reason === 'error') ui.toast('The recorder hit an error. Saved what it had.', { warn: true, ms: 5000 });
+    else ui.toast(`Saved ${filename}${reason === 'limit' ? ' (10 minute limit reached)' : ''}`, { ms: 5000 });
+  },
+});
+const recFormat = formatLabel();
+const recSupported = isRecordingSupported();
+const refreshRecording = () => ui.renderRecording(store.state.recording, !!store.state.study.running, recSupported, recFormat);
+store.subscribe((_s, patch) => ('recording' in patch || 'study' in patch) && refreshRecording());
+refreshRecording();
 const logger = createLogger();
 const headIntro = createHeadIntro({ store, engine, speak: (t) => a11y.speak(t), mount: $('main') });
 const a11y = createAccessibility({ store, earcons: createEarcons(engine) });

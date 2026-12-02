@@ -377,3 +377,22 @@ kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); borde
   .app { grid-template-columns: 1fr 250px; }
   .cam-card { width: 180px; height: 135px; }
 }
+
+/* recording (RECORDING_PLAN.md R2) */
+.rec-btn { display: flex; align-items: center; gap: 8px; width: 100%; justify-content: center; }
+.rec-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.rec-dot { width: 10px; height: 10px; border-radius: 50%; background: #ff5a5a; display: inline-block; }
+.rec-btn.on { border-color: rgba(255, 90, 90, 0.6); background: rgba(255, 90, 90, 0.14); }
+.rec-btn.on .rec-dot { border-radius: 2px; }
+.check { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; cursor: pointer; }
+.rec-mic-gain { margin-top: 6px; }
+.rec-note { margin-top: 8px; font-size: 12px; line-height: 1.4; }
+.rec-ind { position: absolute; left: 16px; top: 14px; z-index: 7; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; border: 1px solid rgba(255, 90, 90, 0.5); background: rgba(10, 12, 18, 0.7); backdrop-filter: blur(8px); color: var(--text); font: 600 13px Inter, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }
+.rec-ind[hidden], .rec-count[hidden], .rec-mic-gain[hidden] { display: none; }
+.rec-ind .rec-dot { animation: rec-pulse 1.2s ease-in-out infinite; }
+@keyframes rec-pulse { 50% { opacity: 0.35; } }
+.rec-count { position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(8, 10, 16, 0.72); text-align: center; }
+.rec-count-num { font: 800 140px/1 Inter, sans-serif; color: #fff; }
+.rec-count-line { font: 700 30px Inter, sans-serif; color: #fff; }
+.rec-count-sub { font-size: 13px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .rec-ind .rec-dot { animation: none; } }

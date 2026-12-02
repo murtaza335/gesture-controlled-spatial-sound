@@ -33,6 +33,7 @@ Camera access needs `localhost` or HTTPS.
 | Play / pause | `Space` or the button |
 | HRTF ↔ stereo | `S` |
 | Camera ↔ mouse mode | `M` |
+| Record a demo (start / stop) | `R` |
 | Debug stats | `D` |
 
 ### Mouse mode (no camera)

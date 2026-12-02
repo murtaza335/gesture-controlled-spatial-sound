@@ -29,6 +29,12 @@
         <div class="stage-legend" aria-hidden="true">
           <span>◀ Left</span><span>Front</span><span>Right ▶</span>
         </div>
+        <button class="rec-ind" id="recInd" hidden title="Stop recording (R)"><i class="rec-dot"></i><span id="recTime">00:00</span></button>
+        <div class="rec-count" id="recCount" hidden aria-live="assertive">
+          <div class="rec-count-num" id="recCountNum">3</div>
+          <div class="rec-count-line">🎧 Best with headphones</div>
+          <div class="rec-count-sub">Esc to cancel</div>
+        </div>
         <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
         <div class="calib" id="calib" hidden>
           <div class="calib-ring" id="calibRing"><span id="calibStep">1/6</span></div>
@@ -179,6 +185,14 @@
           <div class="muted" id="logCount">0 events logged</div>
         </details>
 
+        <div class="group" id="recordGroup">
+          <div class="group-label">Record demo <span class="muted" id="recFormat">R</span></div>
+          <button class="btn rec-btn" id="btnRecord" title="Record the tab with the app's own 3D audio (R)"><i class="rec-dot"></i><span id="btnRecordText">Record</span> <kbd>R</kbd></button>
+          <label class="check"><input type="checkbox" id="recMic"><span>Include my microphone</span></label>
+          <div class="sl rec-mic-gain" id="recMicGainRow" hidden><label for="recMicGain">Mic level</label><input id="recMicGain" type="range" min="0" max="2" step="0.05" value="1"><output id="recMicOut">100%</output></div>
+          <div class="muted rec-note" id="recNote">Best heard on headphones. Spoken cues aren't recorded; earcons are.</div>
+        </div>
+
         <div class="group">
           <div class="group-label">Calibration <span class="muted" id="calibState">default range</span></div>
           <div class="row">
@@ -236,6 +250,7 @@
               <tr><td><kbd>I</kbd></td><td>Immersive mode (full screen, with head tracking)</td></tr>
               <tr><td><kbd>L</kbd></td><td>Look to listen (with head tracking)</td></tr>
               <tr><td><kbd>W</kbd></td><td>Simulated lean (<code>?headsim</code> only)</td></tr>
+              <tr><td><kbd>R</kbd></td><td>Start / stop recording a demo</td></tr>
               <tr><td><kbd>D</kbd></td><td>Debug panel</td></tr>
               <tr><td><kbd>H</kbd> <kbd>?</kbd></td><td>This help</td></tr>
             </table>
