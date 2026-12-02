@@ -5,6 +5,7 @@ import { createCameraRig, SCALE } from './three/cameraRig.js';
 import { createSoundObject } from './three/soundObjects.js';
 import { buildStillLake, FLOOR_Y } from './three/worlds/stillLake.js';
 import { buildDjSpace } from './three/worlds/djSpace.js';
+import { createFlashLimiter } from './flashLimiter.js';
 
 const BARS = 64;
 const damp = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
@@ -132,6 +133,7 @@ export async function createScene3d(canvas) {
   // What the music is doing right now, shared by every world: smoothed bass / mid / high, the wave shape,
   // log-spaced bands, and when the last bass hit landed.
   const audio = { bass: 0, mid: 0, high: 0, hit: 0, hitAge: 99, wave: null, bands: new Float32Array(BARS) };
+  const flashLimiter = createFlashLimiter({ reduced: reduceMotion });
   let bassAvg = 0;
   let lastHitT = -99;
   function analyse(master, t, dt, sampleRate) {
@@ -161,7 +163,8 @@ export async function createScene3d(canvas) {
     audio.mid = rise(mean(16, 45), audio.mid);
     audio.high = rise(mean(45, BARS), audio.high);
     // a hit = bass jumps well above its recent average
-    if (bass - bassAvg > 0.07 && bass > 0.35 && t - lastHitT > 0.22) lastHitT = t;
+    // (the flash limiter caps big flashes at 3 per second and blocks them under reduced motion)
+    if (bass - bassAvg > 0.07 && bass > 0.35 && t - lastHitT > 0.22 && flashLimiter.accept(t)) lastHitT = t;
     bassAvg = damp(bassAvg, bass, 4, dt);
     audio.hitAge = t - lastHitT;
     audio.hit = audio.hitAge < 0.05 ? 1 : Math.max(0, 1 - audio.hitAge / 0.4);
