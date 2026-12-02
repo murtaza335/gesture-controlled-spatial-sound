@@ -635,6 +635,12 @@ async function start(useCamera) {
     appEl.classList.add('ready');
     startEl.classList.add('leaving');
     setTimeout(() => startEl.remove(), 800);
+    try {
+      if (!localStorage.getItem(CONFIG.UI.TIP_KEY)) {
+        localStorage.setItem(CONFIG.UI.TIP_KEY, '1');
+        setTimeout(() => ui.toast(mode === 'camera' ? 'Welcome! Pinch a sound and move your hand to place it around your head. Press ? for help.' : 'Welcome! Drag a sound to place it around your head. Press ? for help.', { ms: CONFIG.UI.TIP_MS }), 1500);
+      }
+    } catch { /* storage blocked: skip the tip */ }
     if (cameraNote) setTimeout(() => ui.toast(cameraNote, { warn: true, ms: 6000 }), 700);
     requestAnimationFrame(loop);
   } catch (err) {

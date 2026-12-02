@@ -44,6 +44,7 @@ export const CONFIG = {
     HIT_COOLDOWN_S: 0.2,
     LABEL_NEAR_PX: 170, // labels fade in when a sound is this close to the screen centre
   },
+  UI: { TIP_KEY: 'gsam.tipSeen', TIP_MS: 9000 }, // first-run welcome tip (UI_PLAN.md step 5)
   // Built-in demo recording (see RECORDING_PLAN.md)
   RECORD: {
     MAX_MINUTES: 10,

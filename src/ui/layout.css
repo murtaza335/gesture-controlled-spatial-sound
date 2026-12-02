@@ -456,3 +456,10 @@ kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); borde
 .mouse-tips { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; color: var(--muted); font-size: 13px; }
 .mouse-tips[hidden], .gestures[hidden] { display: none; }
 .mouse-tips kbd { margin-right: 4px; }
+
+/* quick start + keyboard focus (UI_PLAN.md step 5) */
+.quick { margin: 0 0 6px; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
+.quick li::marker { color: var(--accent); font-weight: 800; }
+.quick-more { margin: 0 0 8px; font-size: 13px; }
+.toolbar :focus-visible, .dr-tab:focus-visible, .seg-btn:focus-visible { outline-offset: 3px; }
+.seg-btn:focus-visible { box-shadow: none; }
