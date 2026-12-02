@@ -35,4 +35,30 @@ export const CONFIG = {
   MAX_PIXEL_RATIO: 1.5,
   STORAGE_KEY: 'gsam.calibration',
   ASPECT: 4 / 3,
+  // Optional head-tracking add-on (see HEAD_TRACKING_PLAN.md)
+  HEAD: {
+    STORAGE_KEY: 'gsam.head',
+    MODEL: 'models/face_landmarker.task',
+    SMOOTH_ROT: { minCutoff: 1.5, beta: 0.05, dCutoff: 1.0 }, // degrees
+    SMOOTH_POS: { minCutoff: 0.8, beta: 0.5, dCutoff: 1.0 }, // metres
+    LOOKAHEAD_MS: 40,
+    MAX_PREDICT_MS: 80,
+    PREDICT_SPEED: [10, 40], // deg/s: prediction fades in across this range
+    RAMP_TC: 0.015,
+    HOLD_LOST_MS: 2000,
+    EASE_NEUTRAL_MS: 1500,
+    REACQUIRE_MS: 200,
+    TRACKING_FRESH_MS: 150, // a sample older than this means the face was missed
+    MAX_JUMP_DEG: 35,
+    MAX_JUMP_FRAMES: 3,
+    RANGE_WARN_DEG: 45,
+    RECENTRE_HOLD_MS: 800,
+    RECENTRE_MAX_MOVE_DEG: 4,
+    POS_RECENTRE_TC_S: 60,
+    LEAN_GAIN: 2.5,
+    LEAN_MAX_M: 0.6,
+    MIN_DIST: 0.25,
+    SIM_TURN_DEG_S: 60,
+    OFF_EASE_MS: 200,
+  },
 };
