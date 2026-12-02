@@ -39,6 +39,7 @@ export const store = createStore({
   quality: 'high', // 'high' = 3D scene on, 'low' = 2D only
   view: 'stage', // which view is large: 'stage' (2D map) or '3d'
   hint: '',
+  immersive: false,
   room: 0, // room ambience amount 0..1
   // optional head-tracking add-on; `pose` is mutated every frame, like `cursor`
   head: { enabled: false, simulate: false, status: 'off', attention: false, inside: false, faced: null, candidate: null, dwell: 0, pose: { yaw: 0, pitch: 0, roll: 0, x: 0, y: 0, z: 0 } },

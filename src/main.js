@@ -49,6 +49,8 @@ let hasCamera = false;
 let headAddon = null;
 let headBusy = false;
 let headRestore = 'mouse';
+let immersivePrev = null; // what to restore when leaving immersive mode
+let immersiveFs = false;
 let lastPanelUse = -Infinity; // look to listen stays quiet for a while after panel use
 const headSim = new URLSearchParams(location.search).has('headsim'); // test without a camera: Q / E turn a fake head
 
@@ -154,6 +156,7 @@ const actions = {
         headBusy = false;
       }
     } else {
+      if (store.state.immersive) await actions.setImmersive(false); // immersive mode needs head tracking
       headAddon.disable(performance.now());
       const next = disableHead({ restore: headRestore, hasHandTracker: !!tracker });
       actions.setInputMode(next.inputMode);
@@ -175,6 +178,51 @@ const actions = {
       return;
     }
     store.set({ head: { ...store.state.head, inside: on }, view: on ? '3d' : store.state.view });
+  },
+  async setImmersive(on) {
+    if (on === store.state.immersive) return;
+    if (on) {
+      if (store.state.study.running) {
+        ui.toast('Immersive mode is off during study runs', { warn: true });
+        return;
+      }
+      const headWasOn = store.state.head.enabled;
+      if (!headWasOn) await actions.setHeadTracking(true);
+      if (!store.state.head.enabled) return; // camera refused or model failed: the reason was already shown
+      const h = store.state.head;
+      immersivePrev = { view: store.state.view, inside: h.inside, attention: h.attention, room: store.state.room, headWasOn };
+      actions.setInside(true);
+      if (!h.attention) headAddon.setAttention(true);
+      if (store.state.room === 0) actions.setRoom(CONFIG.HEAD.ROOM.IMMERSIVE);
+      appEl.classList.add('immersive');
+      store.set({ immersive: true });
+      const hud = $('immHud');
+      hud.classList.remove('show');
+      void hud.offsetWidth;
+      hud.classList.add('show');
+      try {
+        await document.documentElement.requestFullscreen?.();
+        immersiveFs = !!document.fullscreenElement;
+      } catch {
+        immersiveFs = false; // still immersive, just not full screen
+      }
+    } else {
+      const p = immersivePrev;
+      appEl.classList.remove('immersive');
+      store.set({ immersive: false });
+      if (immersiveFs && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+      immersiveFs = false;
+      if (p) {
+        if (store.state.head.enabled) headAddon.setAttention(p.attention);
+        store.set({ head: { ...store.state.head, inside: p.inside }, view: p.view });
+        actions.setRoom(p.room);
+      }
+      immersivePrev = null;
+      if (p && !p.headWasOn && store.state.head.enabled) await actions.setHeadTracking(false); // we turned it on, so we turn it off
+    }
+  },
+  toggleImmersive() {
+    return actions.setImmersive(!store.state.immersive);
   },
   setRoom(v) {
     engine.setRoom(v);
@@ -381,6 +429,10 @@ let lowFpsStreak = 0;
 function controllerReset() {
   if (controller.grabbing) controller.grabEnd();
 }
+
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && immersiveFs && store.state.immersive) actions.setImmersive(false);
+});
 
 // ---------- start ----------
 async function start(useCamera) {

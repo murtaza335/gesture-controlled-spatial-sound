@@ -110,6 +110,7 @@ export function createUI({ store, actions }) {
   const HEAD_TEXT = { off: 'Off', tracking: 'Tracking', holding: 'Looking for your face…', centring: 'Centring…', lost: 'Face lost' };
   $('tglHead').addEventListener('click', () => actions.toggleHead());
   $('btnHeadCentre').addEventListener('click', () => actions.recentreHead());
+  $('btnImmersive').addEventListener('click', () => actions.toggleImmersive());
   $('camSeg').addEventListener('click', (e) => {
     const b = e.target.closest('.seg-btn');
     if (b) actions.setInside(b.dataset.mode === 'inside');
@@ -125,6 +126,7 @@ export function createUI({ store, actions }) {
     $('tglAttention').classList.toggle('on', h.enabled && h.attention);
     $('tglAttention').setAttribute('aria-pressed', String(h.enabled && h.attention));
     $('headStatus').dataset.state = h.status;
+    $('immHud').dataset.state = h.status;
     $('headStatus').lastElementChild.textContent = h.enabled && h.simulate && h.status === 'tracking' ? 'Simulated (Q / E)' : HEAD_TEXT[h.status] ?? h.status;
   }
   $('btnSwapA').addEventListener('click', () => actions.swapView());

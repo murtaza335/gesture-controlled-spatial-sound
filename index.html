@@ -25,6 +25,7 @@
           <div class="cam-badge"><span class="dot"></span><span id="camLabel">Mouse mode</span></div>
         </div>
 
+        <div class="imm-hud" id="immHud" aria-live="polite"><i class="dot"></i><span>Immersive: turn your head. Press I to exit.</span></div>
         <div class="stage-legend" aria-hidden="true">
           <span>◀ Left</span><span>Front</span><span>Right ▶</span>
         </div>
@@ -144,6 +145,7 @@
             <button class="btn" id="btnHeadCentre" disabled title="Look at the screen, then recentre (Z)">Recentre <kbd>Z</kbd></button>
             <span class="head-status" id="headStatus"><i class="dot"></i><span>Off</span></span>
           </div>
+          <button class="btn head-imm" id="btnImmersive" title="Full screen, inside view, room ambience and look to listen (I)">Enter immersive mode <kbd>I</kbd></button>
           <div class="seg head-cam" id="camSeg" role="group" aria-label="3D camera">
             <button class="seg-btn active" data-mode="outside" title="Watch the scene from outside">Outside</button>
             <button class="seg-btn" data-mode="inside" title="Stand in the middle of the sounds">Inside</button>
@@ -225,6 +227,7 @@
               <tr><td><kbd>M</kbd></td><td>Mouse / camera input</td></tr>
               <tr><td><kbd>T</kbd></td><td>Head tracking on / off (optional)</td></tr>
               <tr><td><kbd>Z</kbd></td><td>Recentre head</td></tr>
+              <tr><td><kbd>I</kbd></td><td>Immersive mode (full screen, with head tracking)</td></tr>
               <tr><td><kbd>L</kbd></td><td>Look to listen (with head tracking)</td></tr>
               <tr><td><kbd>W</kbd></td><td>Simulated lean (<code>?headsim</code> only)</td></tr>
               <tr><td><kbd>D</kbd></td><td>Debug panel</td></tr>
