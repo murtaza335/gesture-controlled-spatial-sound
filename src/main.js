@@ -25,6 +25,7 @@ import { createLocalizationTest } from './study/localizationTest.js';
 import { createStudyUI } from './ui/studyPanel.js';
 import { handToSpherical } from './mapping/handToAudio.js';
 import { enableHead, disableHead, requestInput } from './mapping/trackingMode.js';
+import { createHeadIntro, introSeen } from './ui/headIntro.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
@@ -163,8 +164,18 @@ const actions = {
       ui.toast('Head tracking off', { ms: 1600 });
     }
   },
-  toggleHead() {
-    return actions.setHeadTracking(!store.state.head.enabled);
+  async toggleHead() {
+    const turningOn = !store.state.head.enabled;
+    await actions.setHeadTracking(turningOn);
+    // first time: a short guided introduction
+    if (turningOn && store.state.head.enabled && !introSeen() && !store.state.immersive) headIntro.start();
+  },
+  async replayIntro() {
+    if (!store.state.head.enabled) await actions.setHeadTracking(true);
+    if (store.state.head.enabled) headIntro.start();
+  },
+  stopIntro() {
+    headIntro.stop();
   },
   setInside(on) {
     if (on && store.state.quality === 'low') {
@@ -374,6 +385,7 @@ const actions = {
 
 const ui = createUI({ store, actions });
 const logger = createLogger();
+const headIntro = createHeadIntro({ store, engine, speak: (t) => a11y.speak(t), mount: $('main') });
 const a11y = createAccessibility({ store, earcons: createEarcons(engine) });
 const controller = createController({ store, engine, stage, ui, actions, a11y, logger });
 const studyUI = createStudyUI({ store, logger, actions });
@@ -585,6 +597,7 @@ function loop(now) {
   }
   controller.update(gests, frame, now);
   headAddon?.update(now);
+  headIntro.update(now);
   runner.update(now);
   loc.tick(now);
   studyUI.tickTimer(now);

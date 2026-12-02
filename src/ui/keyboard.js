@@ -36,6 +36,7 @@ export function installKeyboard(actions) {
         actions.giveUp();
         break;
       case 'escape':
+        actions.stopIntro();
         if (st.immersive) actions.setImmersive(false);
         actions.cancelCalibration();
         actions.cancelStudy();

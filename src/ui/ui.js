@@ -110,6 +110,7 @@ export function createUI({ store, actions }) {
   const HEAD_TEXT = { off: 'Off', tracking: 'Tracking', holding: 'Looking for your face…', centring: 'Centring…', lost: 'Face lost' };
   $('tglHead').addEventListener('click', () => actions.toggleHead());
   $('btnHeadCentre').addEventListener('click', () => actions.recentreHead());
+  $('btnIntro').addEventListener('click', () => actions.replayIntro());
   $('btnImmersive').addEventListener('click', () => actions.toggleImmersive());
   $('camSeg').addEventListener('click', (e) => {
     const b = e.target.closest('.seg-btn');

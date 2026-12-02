@@ -86,6 +86,19 @@ button, select, input { font: inherit; color: inherit; }
 .edge-glow { position: absolute; top: 0; bottom: 0; width: 110px; pointer-events: none; opacity: 0; z-index: 2; transition: opacity 0.25s; }
 .edge-glow.left { left: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--c, #7aa2ff) 60%, transparent), transparent); }
 .edge-glow.right { right: 0; background: linear-gradient(270deg, color-mix(in srgb, var(--c, #7aa2ff) 60%, transparent), transparent); }
+.head-intro { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 7; width: min(440px, calc(100% - 32px)); padding: 16px 18px; border-radius: 18px; background: rgba(16, 19, 28, 0.88); backdrop-filter: blur(14px); border: 1px solid var(--line); box-shadow: 0 16px 50px rgba(0, 0, 0, 0.55); transition: border-color 0.3s, box-shadow 0.3s; }
+.head-intro[hidden] { display: none; }
+.head-intro.got { border-color: var(--ok); box-shadow: 0 0 30px rgba(94, 224, 160, 0.3); }
+.hi-count { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.hi-title { font-size: 18px; font-weight: 700; margin-top: 2px; }
+.hi-text { margin-top: 6px; font-size: 15px; }
+.hi-note, .hi-warn { margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+.hi-warn { color: #ffc766; }
+.hi-bar { margin-top: 12px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.hi-bar i { display: block; height: 100%; background: var(--accent); transition: width 0.4s var(--ease); }
+.hi-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.hi-actions [hidden] { display: none; }
+.head-intro-btn { width: 100%; margin-top: 10px; }
 .head-imm { width: 100%; margin-top: 10px; }
 .imm-hud { position: absolute; right: 16px; top: 14px; z-index: 6; display: none; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; background: rgba(10, 12, 18, 0.55); backdrop-filter: blur(8px); font-size: 12px; color: var(--muted); pointer-events: none; }
 .imm-hud .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
