@@ -506,6 +506,7 @@ function loop(now) {
     grabbedId: st.grabbedSourceId,
     hoverId: st.hoverSourceId,
     cursor: st.cursor.right,
+    head: st.head,
     pinching: gests.right.state === 'pinching',
     levels,
   });

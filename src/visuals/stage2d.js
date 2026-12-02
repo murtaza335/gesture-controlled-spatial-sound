@@ -111,6 +111,27 @@ export function createStage(canvas) {
         ctx.fillText(`${el > 0 ? '+' : ''}${el}°`, p.x - 8, y + 4);
       }
 
+      // --- facing marker (head-tracking add-on): where the user is looking, sounds stay put ---
+      const hd = st.head;
+      cur.face = damp(cur.face ?? 0, hd?.enabled ? 1 : 0, 8, dt);
+      if (cur.face > 0.02) {
+        const yaw = Math.max(AZ_MIN, Math.min(AZ_MAX, hd.pose.yaw));
+        const fx = toPx(yaw, 0).x;
+        const half = (30 / (AZ_MAX - AZ_MIN)) * p.w; // ±30° field of view
+        ctx.fillStyle = `rgba(255,199,102,${0.07 * cur.face})`;
+        ctx.fillRect(fx - half, p.y, half * 2, p.h);
+        ctx.fillStyle = `rgba(255,199,102,${0.95 * cur.face})`;
+        ctx.beginPath();
+        ctx.moveTo(fx, p.y + 2);
+        ctx.lineTo(fx - 8, p.y - 10);
+        ctx.lineTo(fx + 8, p.y - 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.font = '600 10px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('YOU', fx, p.y - 14);
+      }
+
       // --- cursor smoothing ---
       const c = st.cursor;
       if (c) {

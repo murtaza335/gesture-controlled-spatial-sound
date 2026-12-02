@@ -121,6 +121,11 @@ export async function createScene3d(canvas) {
       camera.position.x = Math.sin(t * 0.12) * 0.35;
       camera.lookAt(lookAt);
 
+      // the listener's head turns with the user (head-tracking add-on); sounds stay where they are
+      const hp = st.head?.enabled ? st.head.pose : null;
+      head.rotation.order = 'YXZ';
+      head.rotation.set(hp ? (hp.pitch * Math.PI) / 180 : 0, hp ? (-hp.yaw * Math.PI) / 180 : 0, hp ? (-hp.roll * Math.PI) / 180 : 0);
+
       // frequency ring from the master analyser (log-spaced bands)
       const master = analysers.master;
       if (master) {
