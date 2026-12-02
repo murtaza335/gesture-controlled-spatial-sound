@@ -24,6 +24,10 @@ import { createEarcons } from './audio/earcons.js';
 import { createAccessibility } from './ui/accessibility.js';
 import { createLogger } from './study/logger.js';
 import { resetExperience } from './state/resetExperience.js';
+import { createEntryCard } from './ui/entryCard.js';
+import { needsCamera } from './mapping/entryMode.js';
+import { screenToRay, pickSound, pointOnSphere } from './mapping/picking.js';
+import { fovFor } from './mapping/viewPose.js';
 import { createTaskRunner } from './study/taskRunner.js';
 import { createLocalizationTest } from './study/localizationTest.js';
 import { createStudyUI } from './ui/studyPanel.js';
@@ -279,7 +283,8 @@ const actions = {
     }
     store.set({ head: { ...store.state.head, inside: on }, view: on ? '3d' : store.state.view });
   },
-  async setImmersive(on) {
+  /** mode: 'head' (turn your head) | 'hands' (grab with hands) | 'mouse' (no camera). Head and Hands fall back to mouse. */
+  async setImmersive(on, mode = 'head') {
     if (on === store.state.immersive) return;
     if (on) {
       if (store.state.study.running) {
@@ -287,17 +292,26 @@ const actions = {
         return;
       }
       const headWasOn = store.state.head.enabled;
-      if (!headWasOn) await actions.setHeadTracking(true);
-      if (!store.state.head.enabled) return; // camera refused or model failed: the reason was already shown
+      let entry = mode;
+      if (entry === 'head' && !headWasOn) await actions.setHeadTracking(true);
+      if (entry === 'head' && !store.state.head.enabled) {
+        entry = 'mouse'; // camera refused or model failed (the reason was already shown): offer mouse only instead of refusing
+        ui.toast('No head tracking: using mouse only', { warn: true, ms: 3000 });
+      }
+      if (entry === 'hands' && store.state.inputMode !== 'camera') {
+        await actions.setInputMode('camera');
+        if (store.state.inputMode !== 'camera') entry = 'mouse';
+      }
       const h = store.state.head;
       immersivePrev = { view: store.state.view, inside: h.inside, attention: h.attention, room: store.state.room, headWasOn };
       actions.setInside(true);
-      if (!h.attention) headAddon.setAttention(true);
+      if (h.enabled && !h.attention) headAddon.setAttention(true);
       if (store.state.room === 0) actions.setRoom(CONFIG.HEAD.ROOM.IMMERSIVE);
       appEl.classList.add('immersive');
       store.set({ immersive: true });
       engine.setLimiter(true);
       const hud = $('immHud');
+      hud.querySelector('span').textContent = entry === 'head' ? 'Immersive: turn your head, or drag a sound with the mouse. Press I to exit.' : entry === 'hands' ? 'Immersive: grab sounds with your hands, drag empty space to look. Press I to exit.' : 'Immersive: drag a sound to move it, drag empty space to look, wheel = distance. Press I to exit.';
       hud.classList.remove('show');
       void hud.offsetWidth;
       hud.classList.add('show');
@@ -323,8 +337,11 @@ const actions = {
       if (p && !p.headWasOn && store.state.head.enabled) await actions.setHeadTracking(false); // we turned it on, so we turn it off
     }
   },
-  toggleImmersive() {
-    return actions.setImmersive(!store.state.immersive);
+  async toggleImmersive() {
+    if (store.state.immersive) return actions.setImmersive(false);
+    if (store.state.study.running) return actions.setImmersive(true); // shows the study message
+    const mode = await entryCard.ask();
+    if (mode) return actions.setImmersive(true, mode);
   },
   setWorld(w) {
     if (w === store.state.world) return;
@@ -489,6 +506,7 @@ const actions = {
 };
 
 const ui = createUI({ store, actions });
+const entryCard = createEntryCard();
 let countdownTimer = null;
 let fallbackOffered = false;
 let stageCapture; // created once the demo HUD exists, below
@@ -587,19 +605,65 @@ let lowFpsStreak = 0;
   const V = CONFIG.HEAD.VIEW;
   let drag = null;
   el.style.touchAction = 'none';
+  // 3D picking: the pointer's ray into the room (inside view only)
+  const rayAt = (e) => {
+    const r = el.getBoundingClientRect();
+    const aspect = r.width / Math.max(1, r.height);
+    return screenToRay({
+      ndcX: ((e.clientX - r.left) / r.width) * 2 - 1,
+      ndcY: 1 - ((e.clientY - r.top) / r.height) * 2,
+      camera: view.camera,
+      fov: fovFor(aspect, CONFIG.HEAD.VIEW),
+      aspect,
+    });
+  };
+  let grabbed3d = false;
   el.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || !store.state.head.inside) return;
+    const hit = pickSound(rayAt(e), store.state.sources);
+    if (hit && controller.grab3d(hit.id)) {
+      grabbed3d = true;
+      el.setPointerCapture(e.pointerId);
+      el.style.cursor = 'grabbing';
+      return;
+    }
     drag = { x: e.clientX, y: e.clientY };
     el.setPointerCapture(e.pointerId);
   });
   el.addEventListener('pointermove', (e) => {
-    if (!drag) return;
+    if (grabbed3d) {
+      const s = store.state.sources.find((x) => x.id === controller.grabbedId);
+      const p = s && pointOnSphere(rayAt(e), s.dist);
+      if (p) controller.move3d({ az: p.az, el: p.el });
+      return;
+    }
+    if (!drag) {
+      // the cursor says what a press will do: grab a sound, or look around
+      if (store.state.head.inside) el.style.cursor = pickSound(rayAt(e), store.state.sources) ? 'grab' : 'move';
+      return;
+    }
     look.yaw -= (e.clientX - drag.x) * V.DRAG_DEG_PX;
     look.yaw = ((look.yaw + 540) % 360) - 180;
     look.pitch = Math.max(-V.MAX_PITCH, Math.min(V.MAX_PITCH, look.pitch + (e.clientY - drag.y) * V.DRAG_DEG_PX));
     drag = { x: e.clientX, y: e.clientY };
   });
-  const end = () => { drag = null; };
+  const end = () => {
+    drag = null;
+    if (grabbed3d) {
+      grabbed3d = false;
+      controller.grabEnd();
+      el.style.cursor = 'grab';
+    }
+  };
+  // wheel: distance of the sound being held, or under the pointer
+  el.addEventListener('wheel', (e) => {
+    if (!store.state.head.inside) return;
+    const id = controller.grabbedId ?? pickSound(rayAt(e), store.state.sources)?.id;
+    const s = store.state.sources.find((x) => x.id === id);
+    if (!s) return;
+    e.preventDefault();
+    controller.setPosition(s.id, { dist: s.dist * Math.exp(e.deltaY * 0.001) });
+  }, { passive: false });
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);
   el.addEventListener('dblclick', () => actions.recentreHead());

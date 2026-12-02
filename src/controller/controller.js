@@ -99,6 +99,29 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
     logger?.log('grab', { source_id: source.id, az: source.az, el: source.el, dist: source.dist });
   }
 
+  /** Grabs a sound directly (the 3D mouse path): no hand cursor, the caller moves it with move3d(). */
+  function grab3d(id) {
+    const source = sourceById(id);
+    if (!source || store.state.study?.running) return false;
+    if (grab) grabEnd();
+    grab = { id, dAz: 0, dEl: 0, ratio: 1, direct: true };
+    engine.pathGrab(id);
+    store.set({ grabbedSourceId: id, focusedSourceId: id });
+    stage.burst(id, true);
+    a11y?.grab();
+    logger?.log('grab', { source_id: id, az: source.az, el: source.el, dist: source.dist, extra: { via: '3d' } });
+    return true;
+  }
+
+  /** Moves the directly grabbed sound to a new place ({az, el, dist}; any field may be left out). */
+  function move3d(pos) {
+    if (!grab?.direct) return;
+    const s = sourceById(grab.id);
+    if (!s) return;
+    Object.assign(s, clampPosition(pos, currentRange()));
+    engine.setSourcePosition(s.id, s.az, s.el, s.dist);
+  }
+
   function grabEnd() {
     if (!grab) return;
     const s = sourceById(grab.id);
@@ -132,6 +155,8 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
 
   return {
     grabStart,
+    grab3d,
+    move3d,
     grabEnd,
     focus,
     setParam,
@@ -146,6 +171,9 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
     },
     get grabbing() {
       return !!grab;
+    },
+    get grabbedId() {
+      return grab ? grab.id : null;
     },
     reset() {
       if (grab) grabEnd();
@@ -228,7 +256,7 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
       }
 
       // while grabbed: follow the hand
-      if (grab && cursor) {
+      if (grab && cursor && !grab.direct) {
         const s = sourceById(grab.id);
         if (s) {
           const k = Math.exp(-dt / 0.35);
