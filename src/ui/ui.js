@@ -110,9 +110,14 @@ export function createUI({ store, actions }) {
   const HEAD_TEXT = { off: 'Off', tracking: 'Tracking', holding: 'Looking for your face…', centring: 'Centring…', lost: 'Face lost' };
   $('tglHead').addEventListener('click', () => actions.toggleHead());
   $('btnHeadCentre').addEventListener('click', () => actions.recentreHead());
+  $('camSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('.seg-btn');
+    if (b) actions.setInside(b.dataset.mode === 'inside');
+  });
   $('roomAmount').addEventListener('input', (e) => actions.setRoom(Number(e.target.value)));
   $('tglAttention').addEventListener('click', () => actions.toggleAttention());
   function renderHead(h) {
+    setSeg($('camSeg'), h.inside ? 'inside' : 'outside');
     $('tglHead').classList.toggle('on', h.enabled);
     $('tglHead').setAttribute('aria-pressed', String(h.enabled));
     $('btnHeadCentre').disabled = !h.enabled;

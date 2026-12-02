@@ -163,6 +163,19 @@ const actions = {
   toggleHead() {
     return actions.setHeadTracking(!store.state.head.enabled);
   },
+  setInside(on) {
+    if (on && store.state.quality === 'low') {
+      ui.toast('Inside view needs the 3D view: switch Visuals to High', { warn: true });
+      ui.setSeg($('camSeg'), 'outside');
+      return;
+    }
+    if (on && !scene3) {
+      ui.toast('3D view is not available on this device', { warn: true });
+      ui.setSeg($('camSeg'), 'outside');
+      return;
+    }
+    store.set({ head: { ...store.state.head, inside: on }, view: on ? '3d' : store.state.view });
+  },
   setRoom(v) {
     engine.setRoom(v);
     store.set({ room: v });

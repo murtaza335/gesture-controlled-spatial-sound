@@ -6,6 +6,9 @@ import { sourceHue } from './sourceColors.js';
 const SCALE = 0.9; // metres → scene units
 const BARS = 64;
 const damp = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (u) => u * u * (3 - 2 * u);
+const RAD = Math.PI / 180;
 
 /**
  * Three.js scene, same coordinates as the audio (listener at origin facing −Z).
@@ -41,6 +44,16 @@ export async function createScene3d(canvas) {
   grid.material.transparent = true;
   grid.material.opacity = 0.7;
   scene.add(grid);
+
+  // edge glows: point to sounds that are out of sight in the Inside view
+  const edge = { left: document.createElement('div'), right: document.createElement('div') };
+  edge.left.className = 'edge-glow left';
+  edge.right.className = 'edge-glow right';
+  canvas.parentElement.append(edge.left, edge.right);
+  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const tmpV = new THREE.Vector3();
+  const camTarget = new THREE.Vector3();
+  let insideT = 0; // 0 = outside view, 1 = inside view
 
   // listener head
   const head = new THREE.Group();
@@ -118,11 +131,30 @@ export async function createScene3d(canvas) {
     resize,
     render(now, dt, st, analysers, sampleRate) {
       const t = now / 1000;
-      camera.position.x = Math.sin(t * 0.12) * 0.35;
-      camera.lookAt(lookAt);
+      // camera: outside (slow drift) ↔ inside (at the listener). Inside follows only part of the head turn,
+      // because the screen itself does not turn with the user.
+      const H = st.head;
+      const IN = CONFIG.HEAD.INSIDE;
+      insideT = damp(insideT, H?.inside ? 1 : 0, 4, dt);
+      const e = smooth(Math.min(1, insideT));
+      const hp = H?.enabled ? H.pose : null;
+      const follow = reduceMotion ? 0 : IN.FOLLOW;
+      const vy = (hp ? hp.yaw : 0) * follow * RAD;
+      const vp = (hp ? hp.pitch : 0) * follow * RAD;
+      const inPos = [hp && !reduceMotion ? hp.x * SCALE : 0, IN.EYE_Y + (hp && !reduceMotion ? hp.y * SCALE : 0), hp && !reduceMotion ? hp.z * SCALE : 0];
+      const inDir = [Math.sin(vy) * Math.cos(vp), Math.sin(vp), -Math.cos(vy) * Math.cos(vp)];
+      camera.position.set(lerp(Math.sin(t * 0.12) * 0.35, inPos[0], e), lerp(2.3, inPos[1], e), lerp(4.8, inPos[2], e));
+      camTarget.set(lerp(lookAt.x, inPos[0] + inDir[0] * 5, e), lerp(lookAt.y, inPos[1] + inDir[1] * 5, e), lerp(lookAt.z, inPos[2] + inDir[2] * 5, e));
+      camera.lookAt(camTarget);
+      const fov = lerp(IN.OUT_FOV, IN.FOV, e);
+      if (Math.abs(camera.fov - fov) > 0.01) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+      head.visible = e < 0.6;
+      camera.updateMatrixWorld();
 
       // the listener's head turns with the user (head-tracking add-on); sounds stay where they are
-      const hp = st.head?.enabled ? st.head.pose : null;
       head.rotation.order = 'YXZ';
       head.rotation.set(hp ? (hp.pitch * Math.PI) / 180 : 0, hp ? (-hp.yaw * Math.PI) / 180 : 0, hp ? (-hp.roll * Math.PI) / 180 : 0);
 
@@ -197,6 +229,25 @@ export async function createScene3d(canvas) {
         scene.remove(n.group, n.line);
         n.lineGeo.dispose();
         nodes.delete(id);
+      }
+
+      // edge glows: the loudest out-of-sight source on each side
+      const best = { left: null, right: null };
+      if (e > 0.5) {
+        for (const [id, n] of nodes) {
+          tmpV.copy(n.group.position).project(camera);
+          const behind = tmpV.z > 1;
+          if (!behind && Math.abs(tmpV.x) <= 1.02) continue; // in view
+          const local = n.group.position.clone().applyMatrix4(camera.matrixWorldInverse);
+          const side = local.x >= 0 ? 'right' : 'left';
+          const strength = Math.max(IN.EDGE_MIN, Math.min(1, 0.45 + (n.scale - 1) * 0.8));
+          if (!best[side] || strength > best[side].strength) best[side] = { strength, color: n.glow.material.color.getStyle() };
+        }
+      }
+      for (const side of ['left', 'right']) {
+        const b = best[side];
+        edge[side].style.opacity = b ? String((b.strength * Math.min(1, (e - 0.5) * 2)).toFixed(2)) : '0';
+        if (b) edge[side].style.setProperty('--c', b.color);
       }
 
       renderer.render(scene, camera);

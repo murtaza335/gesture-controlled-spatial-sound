@@ -83,6 +83,10 @@ button, select, input { font: inherit; color: inherit; }
 .head-status[data-state='tracking'] .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
 .head-status[data-state='holding'] .dot, .head-status[data-state='centring'] .dot { background: #ffc766; }
 .head-status[data-state='lost'] .dot { background: #ff7a7a; }
+.edge-glow { position: absolute; top: 0; bottom: 0; width: 110px; pointer-events: none; opacity: 0; z-index: 2; transition: opacity 0.25s; }
+.edge-glow.left { left: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--c, #7aa2ff) 60%, transparent), transparent); }
+.edge-glow.right { right: 0; background: linear-gradient(270deg, color-mix(in srgb, var(--c, #7aa2ff) 60%, transparent), transparent); }
+.head-cam { margin-top: 10px; }
 .head-room { margin-top: 10px; grid-template-columns: 96px 1fr 40px; cursor: default; }
 .head-attn { margin-top: 8px; }
 .toggle:disabled { opacity: 0.45; cursor: not-allowed; }
