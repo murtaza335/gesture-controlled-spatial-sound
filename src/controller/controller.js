@@ -2,6 +2,7 @@ import { CONFIG } from '../config.js';
 import { handToSpherical, clamp } from '../mapping/handToAudio.js';
 import { PARAMS, PARAM_KEYS } from '../audio/params.js';
 import { hintFor } from '../ui/hintText.js';
+import { rangeFor, clampPosition } from '../mapping/placement.js';
 
 const PARAM_BY_FINGERS = Object.fromEntries(PARAM_KEYS.filter((k) => PARAMS[k].fingers).map((k) => [PARAMS[k].fingers, k]));
 
@@ -54,14 +55,16 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
     }
   }
 
+  /** Placement limits right now: full circle inside the room, ±90° outside and in study runs. */
+  function currentRange() {
+    return rangeFor({ inside: !!store.state.head?.inside, study: !!store.state.study?.running }, CONFIG.MAP);
+  }
+
   /** Direct position set (sliders / arrow keys). */
   function setPosition(id, patch) {
     const s = sourceById(id);
     if (!s) return;
-    const m = CONFIG.MAP;
-    if (patch.az !== undefined) s.az = clamp(patch.az, m.azMin, m.azMax);
-    if (patch.el !== undefined) s.el = clamp(patch.el, m.elMin, m.elMax);
-    if (patch.dist !== undefined) s.dist = clamp(patch.dist, m.distMin, m.distMax);
+    Object.assign(s, clampPosition(patch, currentRange()));
     engine.setSourcePosition(s.id, s.az, s.el, s.dist);
   }
 
@@ -229,9 +232,7 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
           grab.dAz *= k;
           grab.dEl *= k;
           grab.ratio = 1 + (grab.ratio - 1) * k;
-          s.az = clamp(cursor.az + grab.dAz, CONFIG.MAP.azMin, CONFIG.MAP.azMax);
-          s.el = clamp(cursor.el + grab.dEl, CONFIG.MAP.elMin, CONFIG.MAP.elMax);
-          s.dist = clamp(cursor.dist * grab.ratio, CONFIG.MAP.distMin, CONFIG.MAP.distMax);
+          Object.assign(s, clampPosition({ az: cursor.az + grab.dAz, el: cursor.el + grab.dEl, dist: cursor.dist * grab.ratio }, currentRange()));
           engine.setSourcePosition(s.id, s.az, s.el, s.dist);
         }
       }
