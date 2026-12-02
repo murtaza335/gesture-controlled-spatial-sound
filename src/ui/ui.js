@@ -227,6 +227,30 @@ export function createUI({ store, actions }) {
   els.help.addEventListener('click', (e) => e.target === els.help && showHelp(false));
   window.addEventListener('keydown', (e) => e.key === 'Escape' && showHelp(false));
 
+  // ---------- settings drawer ----------
+  const drawer = $('drawer');
+  const tabs = [...drawer.querySelectorAll('.dr-tab')];
+  function showSettingsTab(name) {
+    tabs.forEach((t) => {
+      const on = t.dataset.tab === name;
+      t.classList.toggle('active', on);
+      t.setAttribute('aria-selected', String(on));
+    });
+    drawer.querySelectorAll('.dr-sec').forEach((s) => (s.hidden = s.dataset.tab !== name));
+  }
+  function showSettings(on = drawer.hidden, tab) {
+    drawer.hidden = !on;
+    $('btnSettings').setAttribute('aria-expanded', String(on));
+    $('btnSettings').classList.toggle('on', on);
+    if (tab) showSettingsTab(tab);
+    if (on) (tab ? tabs.find((t) => t.dataset.tab === tab) : drawer.querySelector('.dr-tab.active'))?.focus();
+    else $('btnSettings').focus();
+  }
+  tabs.forEach((t) => t.addEventListener('click', () => showSettingsTab(t.dataset.tab)));
+  $('btnSettings').addEventListener('click', () => showSettings());
+  $('drawerClose').addEventListener('click', () => showSettings(false));
+  window.addEventListener('keydown', (e) => e.key === 'Escape' && !drawer.hidden && els.help.hidden && showSettings(false)); // help closes first if both are open
+
   // ---------- pills ----------
   function pop(el) {
     el.classList.remove('pop');
@@ -359,6 +383,7 @@ export function createUI({ store, actions }) {
     toast,
     setSeg,
     showHelp,
+    showSettings,
     showCalibration,
     setCalibState,
     renderRecording,

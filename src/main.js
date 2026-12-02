@@ -460,6 +460,7 @@ const actions = {
   setPosition: (id, p) => controller.setPosition(id, p),
   selectParam: (k) => k && controller.selectParam(k),
   showHelp: (on) => ui.showHelp(on),
+  showSettings: (on, tab) => ui.showSettings(on, tab),
   state: () => store.state,
 };
 

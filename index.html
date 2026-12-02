@@ -46,6 +46,7 @@
         <button class="btn rec-btn" id="btnRecord" title="Record the tab with the app's own 3D audio (R)"><i class="rec-dot"></i><span id="btnRecordText">Record</span></button>
 
         <div class="tb-spacer"></div>
+        <button class="btn tb-help" id="btnSettings" aria-haspopup="dialog" aria-expanded="false" title="Display, accessibility, head tracking, calibration, recording, study ( , )">⚙ Settings</button>
         <button class="btn tb-help" id="btnHelp" aria-label="Show help" title="Help and shortcuts (H)">? Help</button>
       </header>
 
@@ -135,7 +136,13 @@
           </div>
           <div class="sliders" id="sliders"></div>
         </div>
+      </aside>
 
+      <aside class="drawer" id="drawer" role="dialog" aria-label="Settings" hidden>
+        <header class="dr-head"><h2>Settings</h2><button class="btn sm" id="drawerClose" aria-label="Close settings" title="Close (Esc)">✕</button></header>
+        <nav class="dr-tabs" role="tablist" aria-label="Settings sections"><button class="dr-tab active" role="tab" data-tab="display" aria-selected="true">Display</button><button class="dr-tab" role="tab" data-tab="access" aria-selected="false">Accessibility</button><button class="dr-tab" role="tab" data-tab="head" aria-selected="false">Head tracking</button><button class="dr-tab" role="tab" data-tab="calib" aria-selected="false">Calibration</button><button class="dr-tab" role="tab" data-tab="record" aria-selected="false">Recording</button><button class="dr-tab" role="tab" data-tab="study" aria-selected="false">Study</button></nav>
+        <div class="dr-body">
+          <section class="dr-sec" data-tab="display" role="tabpanel">
         <div class="group">
           <div class="group-label">Visuals <span class="muted">V swaps 2D / 3D</span></div>
           <div class="seg" id="qualitySeg" role="group" aria-label="Visual quality">
@@ -148,6 +155,8 @@
           </div>
         </div>
 
+          </section>
+          <section class="dr-sec" data-tab="access" role="tabpanel" hidden>
         <div class="group">
           <div class="group-label">Accessibility</div>
           <div class="toggles">
@@ -156,6 +165,8 @@
           </div>
         </div>
 
+          </section>
+          <section class="dr-sec" data-tab="head" role="tabpanel" hidden>
         <div class="group" id="headGroup">
           <div class="group-label">Head tracking <span class="muted">optional</span></div>
           <div class="toggles">
@@ -184,6 +195,26 @@
           <div class="muted head-note">Uses the camera to follow your head. Hand gestures pause while it is on; use the mouse.</div>
         </div>
 
+          </section>
+          <section class="dr-sec" data-tab="calib" role="tabpanel" hidden>
+        <div class="group">
+          <div class="group-label">Calibration <span class="muted" id="calibState">default range</span></div>
+          <div class="row">
+            <button class="btn" id="btnCalibrate" title="Calibrate your hand range (C)">Calibrate</button>
+            <button class="btn" id="btnCalibReset">Reset</button>
+          </div>
+        </div>
+                </section>
+          <section class="dr-sec" data-tab="record" role="tabpanel" hidden>
+        <div class="group" id="recordGroup">
+          <div class="group-label">Recording options <span class="muted" id="recFormat">R</span></div>
+          <label class="check"><input type="checkbox" id="recMic"><span>Include my microphone</span></label>
+          <div class="sl rec-mic-gain" id="recMicGainRow" hidden><label for="recMicGain">Mic level</label><input id="recMicGain" type="range" min="0" max="2" step="0.05" value="1"><output id="recMicOut">100%</output></div>
+          <div class="muted rec-note" id="recNote">Best heard on headphones. Spoken cues aren't recorded; earcons are.</div>
+        </div>
+
+          </section>
+          <section class="dr-sec" data-tab="study" role="tabpanel" hidden>
         <details class="group study" id="studyGroup">
           <summary class="group-label">Study tools</summary>
           <input id="studyId" class="select" placeholder="Participant ID" autocomplete="off" />
@@ -202,21 +233,10 @@
           <div class="muted" id="logCount">0 events logged</div>
         </details>
 
-        <div class="group" id="recordGroup">
-          <div class="group-label">Recording options <span class="muted" id="recFormat">R</span></div>
-          <label class="check"><input type="checkbox" id="recMic"><span>Include my microphone</span></label>
-          <div class="sl rec-mic-gain" id="recMicGainRow" hidden><label for="recMicGain">Mic level</label><input id="recMicGain" type="range" min="0" max="2" step="0.05" value="1"><output id="recMicOut">100%</output></div>
-          <div class="muted rec-note" id="recNote">Best heard on headphones. Spoken cues aren't recorded; earcons are.</div>
-        </div>
-
-        <div class="group">
-          <div class="group-label">Calibration <span class="muted" id="calibState">default range</span></div>
-          <div class="row">
-            <button class="btn" id="btnCalibrate" title="Calibrate your hand range (C)">Calibrate</button>
-            <button class="btn" id="btnCalibReset">Reset</button>
-          </div>
+          </section>
         </div>
       </aside>
+
     </div>
 
     <div class="debug" id="debug" hidden></div>
