@@ -15,6 +15,7 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
   let lastNow = 0;
   const flash = { swipe: 0 }; // timestamps for momentary gesture highlights
   const bump = { t: 0 }; // last param change time (HUD pulse)
+  const lastChange = { key: 'bass', value: 0, t: 0 }; // last tone setting changed (demo HUD)
 
   function sourceById(id) {
     return store.state.sources.find((s) => s.id === id);
@@ -44,6 +45,7 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
       engine.setSourceParam(s.id, key, v);
     }
     bump.t = performance.now();
+    if (targets.length) Object.assign(lastChange, { key, value: v, t: bump.t });
     if (logger?.active && performance.now() - (lastParamLog[key] ?? 0) > 100) {
       lastParamLog[key] = performance.now();
       const f = targets[0];
@@ -131,6 +133,7 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
     toneTargets,
     flash,
     bump,
+    lastChange,
     get adjusting() {
       return !!adj;
     },

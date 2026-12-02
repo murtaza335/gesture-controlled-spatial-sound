@@ -15,6 +15,7 @@ import { createScope } from './visuals/scope.js';
 import { createScene3d } from './visuals/scene3d.js';
 import { createCalibration, loadCalibration, saveCalibration, clearCalibration } from './gestures/calibration.js';
 import { createUI } from './ui/ui.js';
+import { createDemoHud } from './ui/demoHud.js';
 import { createRecorder, formatElapsed, formatLabel, isRecordingSupported } from './record/recorder.js';
 import { createDebug } from './ui/debug.js';
 import { installKeyboard } from './ui/keyboard.js';
@@ -480,6 +481,12 @@ const headIntro = createHeadIntro({ store, engine, speak: (t) => a11y.speak(t), 
 const a11y = createAccessibility({ store, earcons: createEarcons(engine) });
 const controller = createController({ store, engine, stage, ui, actions, a11y, logger });
 const studyUI = createStudyUI({ store, logger, actions });
+const demoHud = createDemoHud({ store, mount: $('main'), lastChange: () => controller.lastChange });
+$('tglHud').addEventListener('click', () => {
+  demoHud.setManual(!demoHud.manual);
+  $('tglHud').classList.toggle('on', demoHud.manual);
+  $('tglHud').setAttribute('aria-pressed', String(demoHud.manual));
+});
 
 // Study modules. Tasks start from a clean Demo Band each time so every participant begins equal.
 const runner = createTaskRunner({
@@ -744,6 +751,7 @@ function loop(now) {
     overlay.render(frame, gests);
   }
   ui.frame(levels, !!(frame.right || frame.left), { gests, now, flash: controller.flash, bump: controller.bump });
+  demoHud.update(now);
   if (draw2d) scope.render(engine.analysers.master, engine.ctx.sampleRate);
   if (scene3 && st.quality === 'high') scene3.render(now, dt, st, engine.analysers, engine.ctx.sampleRate, view);
   debug.update(now, {
