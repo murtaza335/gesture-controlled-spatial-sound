@@ -132,6 +132,7 @@ export async function createScene3d(canvas) {
 
   // sounds
   const nodes = new Map(); // id → { obj, label, marker }
+  let detail = { particles: 1 }; // the current quality tier's settings (qualityGovernor.js)
   function addNode(s) {
     const obj = createSoundObject(THREE, scene, s);
     const label = document.createElement('span');
@@ -144,6 +145,7 @@ export async function createScene3d(canvas) {
     marker.textContent = s.name;
     ui.append(label, marker);
     obj.setPixelScale(0.02 * rend.renderer.getDrawingBufferSize(new THREE.Vector2()).y);
+    obj.setParticles(detail.particles);
     return { obj, label, marker };
   }
   function removeNode(n) {
@@ -220,6 +222,12 @@ export async function createScene3d(canvas) {
 
   return {
     resize,
+    /** Applies a quality tier ({particles, samples, bloom, pixelRatio}). */
+    setDetail(settings) {
+      detail = { ...settings };
+      for (const n of nodes.values()) n.obj.setParticles(detail.particles);
+      if (rend.setDetail(settings)) resize();
+    },
     render(now, dt, st, analysers, sampleRate, view, handLm = null) {
       const t = now / 1000;
       const e = rig.update(t, view, camera.aspect, reduceMotion);

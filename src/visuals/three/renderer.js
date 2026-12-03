@@ -28,7 +28,9 @@ export async function createRenderer(THREE, canvas) {
       import('three/addons/postprocessing/OutputPass.js'),
     ]);
     const B = CONFIG.VISUAL.BLOOM;
-    composer = new EffectComposer(renderer);
+    // multisampled off-screen targets: the main canvas's antialiasing doesn't reach the picture drawn for bloom
+    const target = new THREE.WebGLRenderTarget(256, 256, { type: THREE.HalfFloatType, samples: 4 });
+    composer = new EffectComposer(renderer, target);
     renderPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
     bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), B.STRENGTH, B.RADIUS, B.THRESHOLD); // works at half resolution internally
     composer.addPass(renderPass);
@@ -39,11 +41,37 @@ export async function createRenderer(THREE, canvas) {
     composer = null;
   }
 
+  let size = { w: 0, h: 0 };
   return {
     renderer,
     get bloomOn() { return !!composer && bloom.enabled; },
     setBloom(on) { if (bloom) bloom.enabled = on; },
+    /**
+     * Applies a quality tier's settings ({samples, bloom, pixelRatio}; see qualityGovernor.js).
+     * Returns true when the pixel ratio changed, so the caller can re-measure.
+     */
+    setDetail({ samples = 0, bloom: bloomOn = true, pixelRatio = CONFIG.MAX_PIXEL_RATIO }) {
+      if (bloom) bloom.enabled = bloomOn;
+      if (composer) {
+        for (const t of [composer.renderTarget1, composer.renderTarget2]) {
+          if (t.samples !== samples) {
+            t.samples = samples;
+            t.dispose(); // rebuilt with the new sample count on next use
+          }
+        }
+      }
+      const ratio = Math.min(window.devicePixelRatio || 1, pixelRatio);
+      if (ratio === renderer.getPixelRatio()) return false;
+      renderer.setPixelRatio(ratio);
+      if (size.w) {
+        renderer.setSize(size.w, size.h, false);
+        composer?.setPixelRatio?.(ratio);
+        composer?.setSize(size.w, size.h);
+      }
+      return true;
+    },
     setSize(w, h) {
+      size = { w, h };
       renderer.setSize(w, h, false);
       composer?.setSize(w, h);
     },

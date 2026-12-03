@@ -40,6 +40,7 @@ export const store = createStore({
   screenOff: false,
   recording: { phase: 'idle', count: 0, time: '00:00' }, // phase: idle | picking | countdown | recording
   study: { participantId: '', condition: 'gesture', running: null },
+  detail: 'auto', // visual detail: 'auto' (the governor decides) | 'high' | 'medium' | 'low'
   quality: 'high', // 'high' = 3D scene on, 'low' = 2D only
   view: 'stage', // which view is large: 'stage' (2D map) or '3d'
   hint: '',

@@ -107,6 +107,10 @@ export function createUI({ store, actions }) {
     const b = e.target.closest('.seg-btn');
     if (b) actions.setApplyTone(b.dataset.mode);
   });
+  $('detailSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('.seg-btn');
+    if (b) actions.setDetail(b.dataset.mode);
+  });
   $('qualitySeg').addEventListener('click', (e) => {
     const b = e.target.closest('.seg-btn');
     if (b) actions.setQuality(b.dataset.mode);
@@ -366,6 +370,7 @@ export function createUI({ store, actions }) {
       $('main').classList.toggle('low', s.quality === 'low');
       setSeg($('qualitySeg'), s.quality);
     }
+    if ('detail' in patch) setSeg($('detailSeg'), s.detail);
     if ('applyToneTo' in patch) {
       setSeg(els.toneSeg, s.applyToneTo);
       els.toneTarget.textContent = s.applyToneTo === 'all' ? 'all sounds' : 'focused sound';

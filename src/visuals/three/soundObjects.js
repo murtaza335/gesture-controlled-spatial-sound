@@ -175,6 +175,8 @@ export function createSoundObject(THREE, scene, s) {
     nextRing: 0,
     ready: false,
     setPixelScale(px) { haloMat.uniforms.uPx.value = px; },
+    /** Fraction (0..1) of the halo particles to draw; the quality governor lowers it first. */
+    setParticles(f) { hg.setDrawRange(0, Math.max(4, Math.ceil(N * Math.min(1, Math.max(0, f))))); },
 
     /**
      * @param {{t:number, dt:number, grabbed:boolean, focused:boolean, faced:boolean, an:AnalyserNode|null, sampleRate:number, target:{x:number,y:number,z:number}}} f

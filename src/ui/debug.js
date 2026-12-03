@@ -95,6 +95,7 @@ export function createDebug(el) {
         `delegate     ${info.delegate}`,
         `cpu ms       audio ${fmt(info.cpu?.audioMs, 1)} · 2D ${fmt(info.cpu?.draw2dMs, 1)} · 3D ${fmt(info.cpu?.draw3dMs, 1)}`,
         `3D load      ${fmt(info.cpu?.drawCalls, 0)} draw calls (goal ≤ 80) · ${fmt(info.cpu?.triangles, 0)} triangles`,
+        `detail       ${info.cpu?.tier ?? '–'}`,
         `panners      ${info.cpu?.panners ?? '–'} active (goal ≤ 16)`,
         `latency      base ${fmt(info.latency.base * 1000, 0)} ms · output ${fmt(info.latency.output * 1000, 0)} ms`,
         `input        ${info.inputMode}   spatial ${info.spatialMode}`,

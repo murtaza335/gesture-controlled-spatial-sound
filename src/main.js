@@ -36,6 +36,7 @@ import { enableHead, disableHead, requestInput } from './mapping/trackingMode.js
 import { createHeadIntro, introSeen } from './ui/headIntro.js';
 import { resolveView } from './mapping/viewPose.js';
 import { isNeutral } from './mapping/headPose.js';
+import { createQualityGovernor, settingsFor } from './visuals/qualityGovernor.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
@@ -46,7 +47,8 @@ const stage = createStage($('stage'));
 const overlay = createOverlay($('overlay'));
 const mouse = createMouseSimulator($('stage'), () => stage.plotRect());
 // per-frame cost figures for the debug panel (D); smoothed so the readout is steady
-const cpu = { audioMs: 0, draw2dMs: 0, draw3dMs: 0, drawCalls: 0, triangles: 0, panners: 0 };
+const cpu = { audioMs: 0, draw2dMs: 0, draw3dMs: 0, drawCalls: 0, triangles: 0, panners: 0, tier: 'high' };
+const governor = createQualityGovernor(); // trims visual detail when frames get slow, restores it when they are calm
 const ease = (cur, v) => cur + (v - cur) * 0.1;
 const DEFAULT_MAP = { ...CONFIG.MAP };
 const calibration = createCalibration();
@@ -465,6 +467,13 @@ const actions = {
       { warn: auto, ms: auto ? 5000 : 1600 },
     );
   },
+  /** 'auto' lets the governor choose; 'high' | 'medium' | 'low' forces a detail level. */
+  setDetail(mode) {
+    governor.setManual(mode);
+    store.set({ detail: governor.manual ?? 'auto' });
+    scene3?.setDetail(settingsFor(governor.tier));
+    ui.toast(mode === 'auto' ? 'Detail: automatic' : `Detail: ${mode}`, { ms: 1400 });
+  },
   swapView() {
     if (store.state.quality === 'low') {
       ui.toast('3D is off in Light mode — switch Visuals to High', { warn: true });
@@ -795,7 +804,8 @@ function loop(now) {
     ui.setFps(store.state.inputMode === 'camera' ? tracker?.stats.trackFps ?? 0 : renderFps);
     // performance pass: sustained slow rendering with 3D on → Light mode
     // (immersive mode never drops to 2D: losing the world mid-session is worse than losing detail)
-    if (store.state.quality === 'high' && scene3 && !store.state.immersive && !document.hidden && now > 6000 && renderFps < 20) lowFpsStreak++;
+    // (only as a last resort: detail is already at its lowest, nothing was forced by hand, and it is still slow)
+    if (store.state.quality === 'high' && scene3 && !store.state.immersive && !document.hidden && now > 6000 && renderFps < 20 && governor.tier === 'low' && !governor.manual) lowFpsStreak++;
     else lowFpsStreak = 0;
     if (lowFpsStreak >= 8) {
       lowFpsStreak = 0;
@@ -901,6 +911,11 @@ function loop(now) {
   if (draw2d) scope.render(engine.analysers.master, engine.ctx.sampleRate);
   cpu.draw2dMs = ease(cpu.draw2dMs, draw2d ? performance.now() - t2d0 : 0);
   if (scene3 && st.quality === 'high') scene3.render(now, dt, st, engine.analysers, engine.ctx.sampleRate, view, frame.source === 'camera' ? frame.right?.lm ?? null : null);
+  if (scene3 && st.quality === 'high' && !document.hidden && now > 3000) {
+    const tier = governor.update(dt * 1000, now); // whole-frame time, so audio and drawing both count
+    if (tier) scene3.setDetail(settingsFor(tier));
+  }
+  cpu.tier = governor.tier + (governor.manual ? ' (set by hand)' : '');
   if (scene3) {
     const s3 = scene3.stats;
     cpu.draw3dMs = ease(cpu.draw3dMs, st.quality === 'high' ? s3.ms : 0);
