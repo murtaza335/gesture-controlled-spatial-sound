@@ -85,6 +85,7 @@ button, select, input { font: inherit; color: inherit; }
 .head-status[data-state='holding'] .dot, .head-status[data-state='centring'] .dot { background: #ffc766; }
 .head-status[data-state='lost'] .dot { background: #ff7a7a; }
 /* 3D scene overlay: names, markers for sounds out of sight, the centre dot */
+.s3-fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 3; }
 .s3-ui { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
 .s3-label { position: absolute; left: 0; top: 0; opacity: 0; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: #fff; background: rgba(8, 10, 18, 0.55); border: 1px solid color-mix(in srgb, var(--c) 70%, transparent); white-space: nowrap; transition: opacity 0.2s; will-change: transform; }
 .s3-edge { position: absolute; top: 50%; opacity: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); transition: opacity 0.25s; }
@@ -202,8 +203,35 @@ button, select, input { font: inherit; color: inherit; }
 .seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--edge); }
 .seg-btn { position: relative; z-index: 1; border: 0; background: none; min-height: 34px; padding: 7px 10px; border-radius: 9px; cursor: pointer; color: var(--muted); transition: color 0.25s; }
 .seg-btn.active { color: #fff; font-weight: 700; }
+
+/* world picker: three cards with small painted previews (no image files) */
+.world-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.world-card { display: flex; flex-direction: column; gap: 5px; align-items: stretch; padding: 4px 4px 6px; min-height: 0; border: 1px solid var(--edge); border-radius: 10px; background: rgba(255, 255, 255, 0.04); font-size: 12px; text-align: center; transition: border-color 0.2s, color 0.2s, background 0.2s; }
+.world-card:hover { background: rgba(255, 255, 255, 0.08); }
+.world-card.active { border-color: #8da4ff; background: rgba(141, 164, 255, 0.12); }
+.wc-thumb { display: block; height: 44px; border-radius: 7px; position: relative; overflow: hidden; }
+.wc-dj { background:
+  radial-gradient(circle at 18% 40%, rgba(25, 230, 255, 0.75), transparent 38%),
+  radial-gradient(circle at 82% 40%, rgba(255, 40, 175, 0.75), transparent 38%),
+  repeating-linear-gradient(90deg, transparent 0 9px, rgba(120, 220, 255, 0.28) 9px 10px) bottom / 100% 45% no-repeat,
+  linear-gradient(#0b0518, #1a0b30); }
+.wc-lake { background:
+  radial-gradient(circle at 78% 22%, #f1f5ff 0 3px, rgba(220, 230, 255, 0.35) 4px, transparent 12px),
+  linear-gradient(180deg, transparent 18%, rgba(70, 230, 140, 0.45) 30%, transparent 55%),
+  linear-gradient(180deg, #060b1e 0 55%, #101a36 55% 62%, #0a1128 62%); }
+.wc-hall { background:
+  linear-gradient(100deg, transparent 38%, rgba(255, 215, 150, 0.5) 46%, transparent 58%),
+  repeating-linear-gradient(90deg, #14121a 0 7px, #3b3744 7px 9px, #14121a 9px 24px),
+  linear-gradient(#2a2733, #0e0d14); }
 .seg-thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 9px; background: rgba(122, 162, 255, 0.35); border: 1px solid var(--accent); transition: transform 0.4s var(--spring); }
 .seg[data-active='1'] .seg-thumb { transform: translateX(100%); }
+/* a four-way switch: one row, the highlight a quarter wide and moving in quarter steps */
+.seg-4 { grid-template-columns: repeat(4, 1fr); }
+.seg-4 .seg-btn { padding: 7px 4px; }
+.seg-4 .seg-thumb { width: calc(25% - 1.5px); }
+.seg-4[data-active='1'] .seg-thumb { transform: translateX(100%); }
+.seg-4[data-active='2'] .seg-thumb { transform: translateX(200%); }
+.seg-4[data-active='3'] .seg-thumb { transform: translateX(300%); }
 
 .help { color: var(--muted); font-size: 12.5px; }
 .help summary { cursor: pointer; text-transform: uppercase; letter-spacing: 0.09em; font-size: 12px; margin-bottom: 8px; }

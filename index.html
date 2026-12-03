@@ -167,7 +167,7 @@
             <span class="seg-thumb"></span>
           </div>
           <div class="group-label">Detail <span class="muted">Auto lowers it when frames get slow</span></div>
-          <div class="seg" id="detailSeg" role="group" aria-label="Visual detail">
+          <div class="seg seg-4" id="detailSeg" role="group" aria-label="Visual detail">
             <button class="seg-btn active" data-mode="auto" title="Trim sparkles, smoothing and glow only when the picture gets slow">Auto</button>
             <button class="seg-btn" data-mode="high" title="Everything on">High</button>
             <button class="seg-btn" data-mode="medium" title="Fewer sparkles, no edge smoothing">Medium</button>
@@ -210,11 +210,10 @@
             <button class="seg-btn" data-mode="inside" title="Stand in the middle of the sounds">Inside</button>
             <span class="seg-thumb"></span>
           </div>
-          <div class="seg head-cam" id="worldSeg" role="group" aria-label="3D space">
-            <button class="seg-btn active" data-mode="dj" title="A club with speakers and visible sound waves (N)">DJ Space</button>
-            <button class="seg-btn" data-mode="lake" title="A quiet night lake (N)">Still Lake</button>
-            <button class="seg-btn" data-mode="hall" title="A long stone hall with columns, haze and a long echo (N)">Stone Hall</button>
-            <span class="seg-thumb"></span>
+          <div class="world-picker head-cam" id="worldSeg" role="group" aria-label="3D space (N cycles)">
+            <button class="seg-btn world-card active" data-mode="dj" title="A club with speakers and visible sound waves (N)"><i class="wc-thumb wc-dj"></i><span>DJ Space</span></button>
+            <button class="seg-btn world-card" data-mode="lake" title="A quiet night lake (N)"><i class="wc-thumb wc-lake"></i><span>Still Lake</span></button>
+            <button class="seg-btn world-card" data-mode="hall" title="A long stone hall with columns, haze and a long echo (N)"><i class="wc-thumb wc-hall"></i><span>Stone Hall</span></button>
           </div>
           <div class="sl head-room"><label for="roomAmount">Room ambience</label><input id="roomAmount" type="range" min="0" max="1" step="0.05" value="0"><output id="roomOut">off</output></div>
           <div class="muted head-note">Uses the camera to follow your head. Hand gestures pause while it is on; use the mouse.</div>

@@ -37,6 +37,7 @@ import { createHeadIntro, introSeen } from './ui/headIntro.js';
 import { resolveView } from './mapping/viewPose.js';
 import { isNeutral } from './mapping/headPose.js';
 import { createQualityGovernor, settingsFor } from './visuals/qualityGovernor.js';
+import { createWorldFade } from './visuals/worldFade.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
@@ -50,6 +51,10 @@ const mouse = createMouseSimulator($('stage'), () => stage.plotRect());
 const cpu = { audioMs: 0, draw2dMs: 0, draw3dMs: 0, drawCalls: 0, triangles: 0, panners: 0, tier: 'high' };
 const WORLD_NAMES = { dj: 'DJ Space', lake: 'Still Lake', hall: 'Stone Hall' };
 const WORLD_ORDER = ['dj', 'lake', 'hall']; // the order N cycles in
+const worldFade = createWorldFade(); // places change by fading to dark and back
+const fadeEl = document.createElement('div');
+fadeEl.className = 's3-fade';
+document.getElementById('scene3d').parentElement.append(fadeEl);
 const governor = createQualityGovernor(); // trims visual detail when frames get slow, restores it when they are calm
 const ease = (cur, v) => cur + (v - cur) * 0.1;
 const DEFAULT_MAP = { ...CONFIG.MAP };
@@ -349,7 +354,19 @@ const actions = {
     const mode = await entryCard.ask();
     if (mode) return actions.setImmersive(true, mode);
   },
-  setWorld(w) {
+  /** Changes the place. In the 3D view it fades to dark and back; `instant` (or reduced motion, or no 3D) cuts. */
+  setWorld(w, { instant = false } = {}) {
+    if (w === store.state.world && !worldFade.busy) return;
+    const canFade = !instant && !reducedMotion && scene3 && store.state.quality === 'high' && store.state.started;
+    if (canFade) worldFade.request(w, performance.now());
+    else {
+      worldFade.cancel();
+      fadeEl.style.opacity = '0';
+      actions.applyWorld(w);
+    }
+  },
+  /** The change itself (picture, room sound and the rules that depend on the world). */
+  applyWorld(w) {
     if (w === store.state.world) return;
     store.set({ world: w });
     engine.setWorld(w); // the room's sound follows the picture
@@ -877,6 +894,11 @@ function loop(now) {
     else if (ev.type === 'adjustStart') runner.note('adjust');
   }
   const tAudio0 = performance.now();
+  if (worldFade.busy) {
+    const f = worldFade.update(performance.now());
+    fadeEl.style.opacity = f.alpha.toFixed(3);
+    if (f.swap) actions.applyWorld(f.swap); // fully dark: swap picture and room sound together
+  }
   controller.update(gests, frame, now);
   if (controller.adjusting || controller.grabbing || st0().cursor.right) store.state.lastInputAt = now; // a hand in view is input too
   engine.updatePaths(store.state.sources, now); // sounds that move by themselves
