@@ -9,7 +9,7 @@ const EPS = 1e-4;
 
 /** One stem: buffer → tone chain → reverb split → spatializer (HRTF or stereo) → analyser → bus. */
 export class SoundSource {
-  constructor(engine, { id, name, buffer, startAt, offset = 0 }) {
+  constructor(engine, { id, name, buffer, startAt, offset = 0, silent = false }) {
     const ctx = engine.ctx;
     this.engine = engine;
     this.ctx = ctx;
@@ -71,8 +71,9 @@ export class SoundSource {
     this.sourceGain.connect(this.roomSend).connect(engine.roomBus);
 
     this.src.start(startAt, offset); // a clone starts part-way in, so it stays in time with the original
-    // Fade in so track start never clicks.
-    this.sourceGain.gain.setTargetAtTime(1, startAt, 0.05);
+    // Fade in so track start never clicks. (`silent`: stay at 0 until someone raises the gain, e.g. the First Night story.)
+    if (silent) this.last.gain = 0;
+    else this.sourceGain.gain.setTargetAtTime(1, startAt, 0.05);
   }
 
   _set(param, key, target, tc, now = this.ctx.currentTime) {

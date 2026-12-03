@@ -47,6 +47,7 @@ export function installKeyboard(actions) {
         actions.giveUp();
         break;
       case 'escape':
+        if (actions.skipStory()) break; // the first Esc ends First Night; a second one leaves immersive mode
         actions.stopIntro();
         actions.cancelCountdown();
         if (st.immersive) actions.setImmersive(false);

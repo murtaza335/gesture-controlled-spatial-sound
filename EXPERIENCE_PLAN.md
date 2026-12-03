@@ -153,7 +153,7 @@ Before more content, so every later phase has a budget to work in.
 
 - [x] **Finish Still Lake:** aurora, distant hills, and a moon behind the start position. — *built in the sky shader of `stillLake.js` (two hill ranges, aurora ahead, moon behind and above); `setReveal({moon, aurora})` lets First Night bring them in; checked in Chrome, inside view*
 - [x] **Stone Hall:** columns fading into haze, light shafts that follow the music, a long bright room (~3 s). Build it only after X1's room model is approved by ear. — *built (`src/visuals/three/worlds/stoneHall.js`, room `hall` in `room.js`, about 3 s); the X1 room model has NOT been approved by ear yet, so the hall's sound needs a listen; looked at in Chrome (inside and outside); N now cycles club, lake, hall*
-- [ ] `STRETCH` **Small Room:** warm wood, close walls, very short room.
+- [ ] `STRETCH` **Small Room:** *(not built: it is a stretch goal)* warm wood, close walls, very short room.
 - [x] World picker with thumbnails in Settings. `N` cycles. Change by fading to dark and back (300 ms each way), not by drawing two worlds at once. — *built: `src/visuals/worldFade.js` (`tests/worldFade.test.js`), three cards painted with CSS gradients (no image files) in Settings > Head tracking; checked in Chrome: the screen reaches full dark, the swap happens at that moment, and the opacity ends at 0; reduced motion and Light mode cut instead*
 - [x] **Presets** (`src/presets.js`, plain data): world, track, output, layout and room level. — *built (`tests/presets.test.js`); three Scene buttons in Settings > Head tracking; checked in Chrome that each scene sets track, world, output and room. "Layout" is not part of a preset: the per-world sound layouts from X0 are still not built*
 
@@ -163,11 +163,11 @@ Before more content, so every later phase has a budget to work in.
 | Forest | Still Lake | Night Garden | Orbs |
 | Cathedral | Stone Hall | Rain and Bells | Orbs |
 
-- [ ] **First Night**, the 90-second guided piece from IMMERSIVE_PLAN V6. `src/story/timeline.js` (pure): steps with a time, a condition and a fallback, so it never gets stuck. `Esc` skips. It must work in Head, Hands and Mouse only. — *the runner and the script are built (`src/story/timeline.js`, `src/story/firstNight.js`, `tests/timeline.test.js`); the story itself (sounds, pictures, `Esc`) is the next step*
-- [ ] Every step also works by ear, with spoken prompts when audio cues (`A`) are on.
-- [ ] Offer it once on first immersive entry, and from Help after that. Don't stack it on the head tracking introduction: show one or the other.
+- [x] **First Night**, the 90-second guided piece from IMMERSIVE_PLAN V6. `src/story/timeline.js` (pure): steps with a time, a condition and a fallback, so it never gets stuck. `Esc` skips. It must work in Head, Hands and Mouse only. — *the runner and the script are built (`src/story/timeline.js`, `src/story/firstNight.js`, `tests/timeline.test.js`); the story is performed by `src/story/storyRunner.js` (Night Garden stems brought in on cue, the dark, moon and aurora, a caption per step); `Esc` skips it (a second `Esc` leaves immersive); changing track or place is blocked while it runs. Checked in Chrome in Mouse only mode: the crickets light up when faced, the step ends early when both are found, turning round shows the moon, the aurora wakes up. Head and Hands modes use the same view and the same conditions, but were not tried with a camera*
+- [x] Every step also works by ear, with spoken prompts when audio cues (`A`) are on. — *built: each step's prompt is spoken through the audio-cues speech when `A` is on; not yet tried with a screen reader or by someone who can't see the screen*
+- [x] Offer it once on first immersive entry, and from Help after that. Don't stack it on the head tracking introduction: show one or the other. — *built: a card on the first immersive entry (never while the head tracking intro is running), and a "Play First Night (90 s)" button in Settings > Head tracking; not added to the Help card itself*
 
-**Done when:** timeline and preset tests pass. `HUMAN`: five people finish First Night, and at least four turn round for the owl unprompted.
+**Done when:** timeline and preset tests pass. *(met: 12 timeline tests and 7 preset tests pass)* `HUMAN`: five people finish First Night, and at least four turn round for the owl unprompted.
 
 ### X5: Your own music (2½ days)
 

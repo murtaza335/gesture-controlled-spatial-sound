@@ -85,6 +85,10 @@ button, select, input { font: inherit; color: inherit; }
 .head-status[data-state='holding'] .dot, .head-status[data-state='centring'] .dot { background: #ffc766; }
 .head-status[data-state='lost'] .dot { background: #ff7a7a; }
 /* 3D scene overlay: names, markers for sounds out of sight, the centre dot */
+/* First Night: the dark it starts in, and the line shown for each step */
+.story-dark { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 5; }
+.story-caption { position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%); max-width: min(70%, 640px); text-align: center; z-index: 6; pointer-events: none; font-size: 20px; line-height: 1.35; color: #fff; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9); opacity: 0; transition: opacity 0.9s ease; }
+.story-caption.show { opacity: 0.94; }
 .s3-fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 3; }
 .s3-ui { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
 .s3-label { position: absolute; left: 0; top: 0; opacity: 0; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: #fff; background: rgba(8, 10, 18, 0.55); border: 1px solid color-mix(in srgb, var(--c) 70%, transparent); white-space: nowrap; transition: opacity 0.2s; will-change: transform; }

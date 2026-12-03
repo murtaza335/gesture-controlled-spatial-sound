@@ -39,6 +39,8 @@ import { isNeutral } from './mapping/headPose.js';
 import { createQualityGovernor, settingsFor } from './visuals/qualityGovernor.js';
 import { createWorldFade } from './visuals/worldFade.js';
 import { presetById, resolvePreset } from './presets.js';
+import { createStory, storySeen, markStorySeen, STORY_TRACK } from './story/storyRunner.js';
+import { createStoryOffer } from './ui/storyOffer.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
@@ -54,6 +56,12 @@ const WORLD_NAMES = { dj: 'DJ Space', lake: 'Still Lake', hall: 'Stone Hall' };
 const WORLD_ORDER = ['dj', 'lake', 'hall']; // the order N cycles in
 const worldFade = createWorldFade(); // places change by fading to dark and back
 let afterWorld = null; // a preset's output and room echo, applied when its place has arrived
+let storyLocked = false; // while First Night runs, the track and the place can't be changed (the script needs the lake)
+const storyBlocked = () => {
+  if (!storyLocked) return false;
+  ui.toast('Press Esc to leave First Night first', { warn: true, ms: 1800 });
+  return true;
+};
 const fadeEl = document.createElement('div');
 fadeEl.className = 's3-fade';
 document.getElementById('scene3d').parentElement.append(fadeEl);
@@ -214,9 +222,10 @@ const actions = {
     store.set({ debug: on });
     debug.toggle(on);
   },
-  setTrack(i) {
+  setTrack(i, { silent = false } = {}) {
+    if (storyBlocked()) return;
     controller.reset();
-    const sources = engine.loadTrack(i);
+    const sources = engine.loadTrack(i, { silent });
     store.set({ trackIndex: i, sources, focusedSourceId: sources[0]?.id ?? 0, grabbedSourceId: null });
   },
   changeTrack(delta) {
@@ -297,7 +306,7 @@ const actions = {
     store.set({ head: { ...store.state.head, inside: on }, view: on ? '3d' : store.state.view });
   },
   /** mode: 'head' (turn your head) | 'hands' (grab with hands) | 'mouse' (no camera). Head and Hands fall back to mouse. */
-  async setImmersive(on, mode = 'head') {
+  async setImmersive(on, mode = 'head', { offer = true } = {}) {
     if (on === store.state.immersive) return;
     if (on) {
       if (store.state.study.running) {
@@ -334,7 +343,13 @@ const actions = {
       } catch {
         immersiveFs = false; // still immersive, just not full screen
       }
+      // First Night is offered once, the first time someone steps inside, and never on top of the head tracking intro
+      if (offer && !storySeen() && !headIntro.active && !story.running) {
+        markStorySeen();
+        if (await storyOffer.ask()) actions.startStory();
+      }
     } else {
+      story.skip();
       const p = immersivePrev;
       appEl.classList.remove('immersive');
       store.set({ immersive: false });
@@ -350,6 +365,21 @@ const actions = {
       if (p && !p.headWasOn && store.state.head.enabled) await actions.setHeadTracking(false); // we turned it on, so we turn it off
     }
   },
+  /** Plays First Night (steps inside first if needed). */
+  async startStory() {
+    if (story.running) return;
+    if (!store.state.immersive) {
+      const mode = await entryCard.ask();
+      if (!mode) return;
+      await actions.setImmersive(true, mode, { offer: false });
+      if (!store.state.immersive) return;
+    }
+    story.begin(performance.now());
+  },
+  /** Esc: skips the story if one is running; true when it did (so the same press does not also leave full screen). */
+  skipStory() {
+    return story.skip();
+  },
   async toggleImmersive() {
     if (store.state.immersive) return actions.setImmersive(false);
     if (store.state.study.running) return actions.setImmersive(true); // shows the study message
@@ -359,6 +389,7 @@ const actions = {
   /** Changes the place. In the 3D view it fades to dark and back; `instant` (or reduced motion, or no 3D) cuts. */
   setWorld(w, { instant = false } = {}) {
     if (w === store.state.world && !worldFade.busy) return;
+    if (storyBlocked()) return;
     const canFade = !instant && !reducedMotion && scene3 && store.state.quality === 'high' && store.state.started;
     if (canFade) worldFade.request(w, performance.now());
     else {
@@ -594,6 +625,36 @@ const logger = createLogger();
 const headIntro = createHeadIntro({ store, engine, speak: (t) => a11y.speak(t), mount: $('main') });
 const a11y = createAccessibility({ store, earcons: createEarcons(engine) });
 const controller = createController({ store, engine, stage, ui, actions, a11y, logger, getCamera: () => view.camera });
+const storyOffer = createStoryOffer();
+const story = createStory({
+  store,
+  engine,
+  controller,
+  getScene: () => scene3,
+  getView: () => view,
+  speak: (t) => a11y.speak(t), // spoken only when audio cues (A) are on
+  toast: (t, o) => ui.toast(t, o),
+  setLocked: (on) => { storyLocked = on; },
+  mount: $('main'),
+  /** The lake, the Night Garden, orbs and some room echo: what the script assumes. */
+  prepare() {
+    const idx = store.state.tracks.findIndex((t) => t.name === STORY_TRACK);
+    if (idx < 0) {
+      ui.toast('First Night needs the Night Garden track', { warn: true });
+      return false;
+    }
+    if (!scene3 || store.state.quality !== 'high') {
+      ui.toast('First Night needs the 3D view: switch Visuals to High', { warn: true });
+      return false;
+    }
+    if (idx !== store.state.trackIndex) actions.setTrack(idx, { silent: true });
+    else for (const s of store.state.sources) engine.setSourceParam(s.id, 'gain', 0);
+    actions.setWorld('lake', { instant: true });
+    actions.setOutput('orbs');
+    actions.setRoom(0.6);
+    return true;
+  },
+});
 const studyUI = createStudyUI({ store, logger, actions });
 const demoHud = createDemoHud({ store, mount: $('main'), lastChange: () => controller.lastChange });
 stageCapture = createStageCapture({
@@ -921,6 +982,7 @@ function loop(now) {
     else if (ev.type === 'adjustStart') runner.note('adjust');
   }
   const tAudio0 = performance.now();
+  story.update(now);
   if (worldFade.busy) {
     const f = worldFade.update(performance.now());
     fadeEl.style.opacity = f.alpha.toFixed(3);

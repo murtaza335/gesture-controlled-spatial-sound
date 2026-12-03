@@ -29,6 +29,7 @@ export const store = createStore({
   grabbedSourceId: null,
   hoverSourceId: null,
   lastInputAt: 0, // ms of the last pointer, key or hand activity; set directly (no notifications) so the 3D controls can fade when idle
+  storyFaced: [], // sound ids the First Night story shows as faced (set directly, like lastInputAt)
   pointerHoverId: null, // the sound under the mouse in the 3D view (the hand's hover is hoverSourceId)
   selectedParam: 'bass',
   applyToneTo: 'focused', // 'focused' | 'all'

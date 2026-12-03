@@ -121,6 +121,7 @@ export function createUI({ store, actions }) {
   $('btnHeadCentre').addEventListener('click', () => actions.recentreHead());
   $('btnIntro').addEventListener('click', () => actions.replayIntro());
   $('btnImmersive').addEventListener('click', () => actions.toggleImmersive());
+  $('btnStory').addEventListener('click', () => actions.startStory());
   $('camSeg').addEventListener('click', (e) => {
     const b = e.target.closest('.seg-btn');
     if (b) actions.setInside(b.dataset.mode === 'inside');

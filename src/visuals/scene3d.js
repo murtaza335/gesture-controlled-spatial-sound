@@ -35,6 +35,7 @@ export async function createScene3d(canvas) {
   const builders = { lake: buildStillLake, dj: buildDjSpace, hall: buildStoneHall };
   const worlds = {};
   const hiddenAt = {}; // world name → ms it was hidden (absent while on show)
+  let reveal = { moon: 1, aurora: 1 }; // set by the story; applied to the lake whenever it exists
   let worldName = null;
   let world = null;
   let pixelScale = 30;
@@ -43,6 +44,7 @@ export async function createScene3d(canvas) {
     if (!worlds[name]) {
       worlds[name] = builders[name](THREE, { reducedMotion: reduceMotion });
       worlds[name].setPixelScale(pixelScale * 0.4);
+      worlds[name].setReveal?.(reveal); // (the lake: how much of the moon and aurora the story has shown)
       scene.add(worlds[name].group);
     }
     for (const [k, w] of Object.entries(worlds)) {
@@ -234,6 +236,11 @@ export async function createScene3d(canvas) {
       rend.onContext({ onLost: cb.onLost, onRestored: () => { resize(); cb.onRestored?.(); } });
     },
     get lost() { return rend.lost; },
+    /** The story shows the moon and the aurora: { moon, aurora } each 0..1. */
+    setReveal(r) {
+      reveal = { moon: r.moon ?? reveal.moon, aurora: r.aurora ?? reveal.aurora };
+      worlds.lake?.setReveal?.(reveal);
+    },
     /** Applies a quality tier ({particles, samples, bloom, pixelRatio}). */
     setDetail(settings) {
       detail = { ...settings };
@@ -281,11 +288,12 @@ export async function createScene3d(canvas) {
       const seen = new Set();
       const lit = [];
       for (const s of st.sources) {
-        seen.add(s.id);
-        let n = nodes.get(s.id);
+        const key = `${s.id}|${s.name}`; // a new track reuses the numbers, so the name is part of the identity
+        seen.add(key);
+        let n = nodes.get(key);
         if (!n) {
           n = addNode(s);
-          nodes.set(s.id, n);
+          nodes.set(key, n);
         }
         const p = sphericalToCartesian(s.az, s.el, s.dist);
         const grabbed = st.grabbedSourceId === s.id;
@@ -296,7 +304,7 @@ export async function createScene3d(canvas) {
           hovered: st.hoverSourceId === s.id || st.pointerHoverId === s.id,
           reduceMotion,
           focused: st.focusedSourceId === s.id,
-          faced: !!(st.head?.enabled && st.head.attention && st.head.faced === s.id),
+          faced: !!(st.head?.enabled && st.head.attention && st.head.faced === s.id) || !!st.storyFaced?.includes(s.id),
           an: analysers.perSource.get(s.id) ?? null,
           sampleRate,
           camPos: camera.position,
@@ -335,7 +343,7 @@ export async function createScene3d(canvas) {
 
       // tone arc round the focused sound
       const fs = st.sources.find((s) => s.id === st.focusedSourceId);
-      const fn = fs && nodes.get(fs.id);
+      const fn = fs && nodes.get(`${fs.id}|${fs.name}`);
       const def = PARAMS[st.selectedParam];
       const want = inside && fn && def ? idleA : 0;
       arcAlpha = damp(arcAlpha, want, 14, dt);
