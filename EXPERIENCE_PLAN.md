@@ -163,7 +163,7 @@ Before more content, so every later phase has a budget to work in.
 | Forest | Still Lake | Night Garden | Orbs |
 | Cathedral | Stone Hall | Rain and Bells | Orbs |
 
-- [ ] **First Night**, the 90-second guided piece from IMMERSIVE_PLAN V6. `src/story/timeline.js` (pure): steps with a time, a condition and a fallback, so it never gets stuck. `Esc` skips. It must work in Head, Hands and Mouse only.
+- [ ] **First Night**, the 90-second guided piece from IMMERSIVE_PLAN V6. `src/story/timeline.js` (pure): steps with a time, a condition and a fallback, so it never gets stuck. `Esc` skips. It must work in Head, Hands and Mouse only. — *the runner and the script are built (`src/story/timeline.js`, `src/story/firstNight.js`, `tests/timeline.test.js`); the story itself (sounds, pictures, `Esc`) is the next step*
 - [ ] Every step also works by ear, with spoken prompts when audio cues (`A`) are on.
 - [ ] Offer it once on first immersive entry, and from Help after that. Don't stack it on the head tracking introduction: show one or the other.
 
