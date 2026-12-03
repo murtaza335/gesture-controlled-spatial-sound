@@ -10,6 +10,8 @@ const SPEED_OF_SOUND = 343; // m/s
 export const ROOMS = {
   dj: { size: { w: 14, d: 22, h: 6 }, absorption: 0.45, tailSeconds: 0.9, tailGain: 0.7, bandDecay: { low: 1.2, mid: 0.9, high: 0.5 } },
   lake: { size: { w: 60, d: 60, h: 40 }, absorption: 0.9, tailSeconds: 2.5, tailGain: 0.25, bandDecay: { low: 2.5, mid: 2.2, high: 1.4 } },
+  // Stone Hall: long and bright. Hard stone barely absorbs, so the tail is about 3 s and the treble dies late.
+  hall: { size: { w: 18, d: 44, h: 14 }, absorption: 0.12, tailSeconds: 3, tailGain: 0.55, bandDecay: { low: 3.2, mid: 3, high: 2.3 } },
 };
 
 /**

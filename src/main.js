@@ -48,6 +48,8 @@ const overlay = createOverlay($('overlay'));
 const mouse = createMouseSimulator($('stage'), () => stage.plotRect());
 // per-frame cost figures for the debug panel (D); smoothed so the readout is steady
 const cpu = { audioMs: 0, draw2dMs: 0, draw3dMs: 0, drawCalls: 0, triangles: 0, panners: 0, tier: 'high' };
+const WORLD_NAMES = { dj: 'DJ Space', lake: 'Still Lake', hall: 'Stone Hall' };
+const WORLD_ORDER = ['dj', 'lake', 'hall']; // the order N cycles in
 const governor = createQualityGovernor(); // trims visual detail when frames get slow, restores it when they are calm
 const ease = (cur, v) => cur + (v - cur) * 0.1;
 const DEFAULT_MAP = { ...CONFIG.MAP };
@@ -352,10 +354,11 @@ const actions = {
     store.set({ world: w });
     engine.setWorld(w); // the room's sound follows the picture
     if (w !== 'dj' && store.state.outputMode === 'speakers') actions.setOutput('orbs'); // the speakers are in the club
-    ui.toast(w === 'dj' ? 'DJ Space' : 'Still Lake', { ms: 1400 });
+    ui.toast(WORLD_NAMES[w] ?? w, { ms: 1400 });
   },
   cycleWorld() {
-    actions.setWorld(store.state.world === 'dj' ? 'lake' : 'dj');
+    const i = WORLD_ORDER.indexOf(store.state.world);
+    actions.setWorld(WORLD_ORDER[(i + 1) % WORLD_ORDER.length]);
   },
   setRoom(v) {
     engine.setRoom(v);

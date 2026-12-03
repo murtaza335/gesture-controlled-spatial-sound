@@ -5,6 +5,7 @@ import { createCameraRig, SCALE } from './three/cameraRig.js';
 import { createSoundObject } from './three/soundObjects.js';
 import { buildStillLake, FLOOR_Y } from './three/worlds/stillLake.js';
 import { buildDjSpace } from './three/worlds/djSpace.js';
+import { buildStoneHall } from './three/worlds/stoneHall.js';
 import { createFlashLimiter } from './flashLimiter.js';
 import { controlsAlpha } from './controlsFade.js';
 import { createHand3d } from './three/hand3d.js';
@@ -31,7 +32,7 @@ export async function createScene3d(canvas) {
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
   const rig = createCameraRig(THREE, camera);
   // worlds are built the first time they are shown; the one not in use is hidden
-  const builders = { lake: buildStillLake, dj: buildDjSpace };
+  const builders = { lake: buildStillLake, dj: buildDjSpace, hall: buildStoneHall };
   const worlds = {};
   const hiddenAt = {}; // world name → ms it was hidden (absent while on show)
   let worldName = null;
@@ -52,6 +53,7 @@ export async function createScene3d(canvas) {
     worldName = name;
     world = worlds[name];
     scene.background = world.background;
+    scene.fog = world.fog ?? null; // only the hall has haze
   }
   useWorld('lake');
   scene.add(new THREE.HemisphereLight(0x9bb8ff, 0x101830, 1.2));
