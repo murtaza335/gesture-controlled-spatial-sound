@@ -151,7 +151,7 @@ Before more content, so every later phase has a budget to work in.
 
 ### X4: Places and story (3½ days)
 
-- [ ] **Finish Still Lake:** aurora, distant hills, and a moon behind the start position.
+- [x] **Finish Still Lake:** aurora, distant hills, and a moon behind the start position. — *built in the sky shader of `stillLake.js` (two hill ranges, aurora ahead, moon behind and above); `setReveal({moon, aurora})` lets First Night bring them in; checked in Chrome, inside view*
 - [ ] **Stone Hall:** columns fading into haze, light shafts that follow the music, a long bright room (~3 s). Build it only after X1's room model is approved by ear.
 - [ ] `STRETCH` **Small Room:** warm wood, close walls, very short room.
 - [ ] World picker with thumbnails in Settings. `N` cycles. Change by fading to dark and back (300 ms each way), not by drawing two worlds at once.
