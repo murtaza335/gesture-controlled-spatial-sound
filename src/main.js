@@ -600,6 +600,7 @@ createScene3d($('scene3d'))
     actions.setQuality('low', true);
   });
 let lowFpsStreak = 0;
+let carryHeld = null; // while a sound is held with the mouse: re-aims it at the pointer, so looking around carries it
 
 // Drag empty space to look around (inside view). Dragging pulls the world with the pointer. Double-click recentres.
 {
@@ -620,11 +621,19 @@ let lowFpsStreak = 0;
     });
   };
   let grabbed3d = false;
+  let pointer = null; // last pointer position, so the held sound can follow the view without the mouse moving
+  const holdAtPointer = () => {
+    const s = store.state.sources.find((x) => x.id === controller.grabbedId);
+    const p = s && pointer && pointOnSphere(rayAt(pointer), s.dist);
+    if (p) controller.move3d({ az: p.az, el: p.el });
+  };
   el.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || !store.state.head.inside) return;
     const hit = pickSound(rayAt(e), store.state.sources);
     if (hit && controller.grab3d(hit.id)) {
       grabbed3d = true;
+      pointer = { clientX: e.clientX, clientY: e.clientY };
+      carryHeld = holdAtPointer;
       el.setPointerCapture(e.pointerId);
       el.style.cursor = 'grabbing';
       return;
@@ -634,9 +643,8 @@ let lowFpsStreak = 0;
   });
   el.addEventListener('pointermove', (e) => {
     if (grabbed3d) {
-      const s = store.state.sources.find((x) => x.id === controller.grabbedId);
-      const p = s && pointOnSphere(rayAt(e), s.dist);
-      if (p) controller.move3d({ az: p.az, el: p.el });
+      pointer = { clientX: e.clientX, clientY: e.clientY };
+      holdAtPointer();
       return;
     }
     if (!drag) {
@@ -653,6 +661,7 @@ let lowFpsStreak = 0;
     drag = null;
     if (grabbed3d) {
       grabbed3d = false;
+      carryHeld = null;
       controller.grabEnd();
       el.style.cursor = 'grab';
     }
@@ -846,6 +855,10 @@ function loop(now) {
   const listenerNeutral = isNeutral(view.listener);
   if (!(listenerNeutral && listenerWasNeutral)) engine.setListenerPose(listenerNeutral ? null : view.listener);
   listenerWasNeutral = listenerNeutral;
+  if (carryHeld) {
+    if (controller.grabbing) carryHeld();
+    else carryHeld = null;
+  }
   headIntro.update(now);
   runner.update(now);
   loc.tick(now);
