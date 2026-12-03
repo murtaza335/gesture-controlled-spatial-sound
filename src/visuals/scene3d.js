@@ -8,6 +8,7 @@ import { buildDjSpace } from './three/worlds/djSpace.js';
 import { createFlashLimiter } from './flashLimiter.js';
 import { controlsAlpha } from './controlsFade.js';
 import { createHand3d } from './three/hand3d.js';
+import { worldsToDispose } from './worldCache.js';
 import { PARAMS } from '../audio/params.js';
 
 const BARS = 64;
@@ -32,6 +33,7 @@ export async function createScene3d(canvas) {
   // worlds are built the first time they are shown; the one not in use is hidden
   const builders = { lake: buildStillLake, dj: buildDjSpace };
   const worlds = {};
+  const hiddenAt = {}; // world name → ms it was hidden (absent while on show)
   let worldName = null;
   let world = null;
   let pixelScale = 30;
@@ -42,7 +44,11 @@ export async function createScene3d(canvas) {
       worlds[name].setPixelScale(pixelScale * 0.4);
       scene.add(worlds[name].group);
     }
-    for (const [k, w] of Object.entries(worlds)) w.group.visible = k === name;
+    for (const [k, w] of Object.entries(worlds)) {
+      w.group.visible = k === name;
+      if (k === name) delete hiddenAt[k];
+      else hiddenAt[k] ??= performance.now(); // when it went out of sight: it is thrown away after 30 s
+    }
     worldName = name;
     world = worlds[name];
     scene.background = world.background;
@@ -174,7 +180,7 @@ export async function createScene3d(canvas) {
   resize();
 
   rend.renderer.info.autoReset = false; // (three.js makes a new info object after a context restore: renderer.js sets this again)
-  const stats = { ms: 0, drawCalls: 0, triangles: 0 };
+  const stats = { ms: 0, drawCalls: 0, triangles: 0, worlds: 0 };
 
   const tmp = new THREE.Vector3();
   const local = new THREE.Vector3();
@@ -245,6 +251,13 @@ export async function createScene3d(canvas) {
 
       // frequency ring from the master analyser (log-spaced bands)
       useWorld(st.world ?? 'lake');
+      for (const name of worldsToDispose(hiddenAt, performance.now())) {
+        worlds[name].dispose();
+        scene.remove(worlds[name].group);
+        delete worlds[name];
+        delete hiddenAt[name];
+      }
+      stats.worlds = Object.keys(worlds).length;
       ring.visible = e < 0.5 && worldName === 'lake'; // the club has its own speakers and waves
       analyse(analysers.master, t, dt, sampleRate);
       if (ring.visible) {
@@ -371,6 +384,8 @@ export async function createScene3d(canvas) {
       stats.ms = performance.now() - t0;
       stats.drawCalls = info.render.calls;
       stats.triangles = info.render.triangles;
+      stats.geometries = info.memory.geometries;
+      stats.textures = info.memory.textures;
     },
     /** Last frame's 3D cost, for the debug panel (D). */
     stats,

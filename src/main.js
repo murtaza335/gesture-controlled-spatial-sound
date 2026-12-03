@@ -929,6 +929,9 @@ function loop(now) {
     cpu.draw3dMs = ease(cpu.draw3dMs, st.quality === 'high' ? s3.ms : 0);
     cpu.drawCalls = s3.drawCalls;
     cpu.triangles = s3.triangles;
+    cpu.worlds = s3.worlds;
+    cpu.geometries = s3.geometries;
+    cpu.textures = s3.textures;
   }
   cpu.panners = st.spatialMode === 'hrtf' ? (st.outputMode === 'speakers' ? 6 : st.sources.length) + 6 : 0; // + 6 wall echoes
   stageCapture.draw(); // no-op unless a stage-only recording is running (WebGL is readable only right after render)
