@@ -649,7 +649,11 @@ let carryHeld = null; // while a sound is held with the mouse: re-aims it at the
     }
     if (!drag) {
       // the cursor says what a press will do: grab a sound, or look around
-      if (store.state.head.inside) el.style.cursor = pickSound(rayAt(e), store.state.sources) ? 'grab' : 'move';
+      if (store.state.head.inside) {
+        const over = pickSound(rayAt(e), store.state.sources);
+        el.style.cursor = over ? 'grab' : 'move';
+        if ((over?.id ?? null) !== store.state.pointerHoverId) store.set({ pointerHoverId: over?.id ?? null });
+      }
       return;
     }
     look.yaw -= (e.clientX - drag.x) * V.DRAG_DEG_PX;
@@ -675,6 +679,9 @@ let carryHeld = null; // while a sound is held with the mouse: re-aims it at the
     e.preventDefault();
     controller.setPosition(s.id, { dist: s.dist * Math.exp(e.deltaY * 0.001) });
   }, { passive: false });
+  el.addEventListener('pointerleave', () => {
+    if (store.state.pointerHoverId !== null && !grabbed3d) store.set({ pointerHoverId: null });
+  });
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);
   el.addEventListener('dblclick', () => actions.recentreHead());

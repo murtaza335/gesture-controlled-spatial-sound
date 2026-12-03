@@ -28,6 +28,7 @@ export const store = createStore({
   focusedSourceId: 0,
   grabbedSourceId: null,
   hoverSourceId: null,
+  pointerHoverId: null, // the sound under the mouse in the 3D view (the hand's hover is hoverSourceId)
   selectedParam: 'bass',
   applyToneTo: 'focused', // 'focused' | 'all'
   hintActive: false,

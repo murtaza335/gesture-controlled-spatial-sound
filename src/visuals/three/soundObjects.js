@@ -142,7 +142,19 @@ export function createSoundObject(THREE, scene, s) {
   // thin tether to the listener
   const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
   const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: color.clone(), transparent: true, opacity: 0.2 }));
-  scene.add(group, line);
+  // light trail: the last few places the sound was, fading towards the tail
+  const TRAIL = 28;
+  const trailPos = new Float32Array(TRAIL * 3);
+  const trailGeo = new THREE.BufferGeometry();
+  trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+  trailGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 50);
+  const trailCols = new Float32Array(TRAIL * 3);
+  trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCols, 3));
+  const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  trail.frustumCulled = false;
+  let trailFilled = 0;
+  let trailClock = 0;
+  scene.add(group, line, trail);
 
   const o = {
     id: s.id,
@@ -155,6 +167,9 @@ export function createSoundObject(THREE, scene, s) {
     level: 0,
     avg: 0,
     scale: 1,
+    hover: 0, // 0..1, eased: pointed at
+    tight: 0, // 0..1, eased: held
+    moving: 0, // 0..1, eased: how fast it is travelling (drives the trail)
     spark: 0,
     lastHit: -9,
     nextRing: 0,
@@ -164,12 +179,38 @@ export function createSoundObject(THREE, scene, s) {
     /**
      * @param {{t:number, dt:number, grabbed:boolean, focused:boolean, faced:boolean, an:AnalyserNode|null, sampleRate:number, target:{x:number,y:number,z:number}}} f
      */
-    update({ t, dt, grabbed, focused, faced, an, sampleRate, target, camPos }) {
+    update({ t, dt, grabbed, focused, faced, hovered = false, an, sampleRate, target, camPos, reduceMotion = false }) {
       const V = CONFIG.VISUAL;
       if (!o.ready) { group.position.set(target.x, target.y, target.z); o.ready = true; }
       const k = grabbed ? 30 : 12;
-      group.position.set(damp(group.position.x, target.x, k, dt), damp(group.position.y, target.y, k, dt), damp(group.position.z, target.z, k, dt));
+      const px = group.position.x;
+      const py = group.position.y;
+      const pz = group.position.z;
+      group.position.set(damp(px, target.x, k, dt), damp(py, target.y, k, dt), damp(pz, target.z, k, dt));
       o.pos.copy(group.position);
+      const speed = Math.hypot(group.position.x - px, group.position.y - py, group.position.z - pz) / Math.max(dt, 1e-3);
+      o.moving = damp(o.moving, clamp01(speed / 1.2), 8, dt);
+      o.hover = damp(o.hover, hovered && !grabbed ? 1 : 0, 14, dt);
+      o.tight = damp(o.tight, grabbed ? 1 : 0, 16, dt);
+
+      // trail: sample ~30 times a second, newest point first; hidden under reduced motion
+      trailClock += dt;
+      if (trailClock > 1 / 30) {
+        trailClock = 0;
+        trailPos.copyWithin(3, 0, (TRAIL - 1) * 3);
+        trailPos.set([group.position.x, group.position.y, group.position.z], 0);
+        trailFilled = Math.min(TRAIL, trailFilled + 1);
+        for (let i = 0; i < TRAIL; i++) {
+          const f = i < trailFilled ? 1 - i / TRAIL : 0;
+          trailCols[i * 3] = color.r * f * f;
+          trailCols[i * 3 + 1] = color.g * f * f;
+          trailCols[i * 3 + 2] = color.b * f * f;
+        }
+        trailGeo.attributes.position.needsUpdate = true;
+        trailGeo.attributes.color.needsUpdate = true;
+      }
+      trail.material.opacity = reduceMotion ? 0 : Math.max(o.moving, grabbed ? 0.5 : 0) * 0.9;
+      haloMat.uniforms.uRadius.value = H.radius * (1 - 0.4 * o.tight); // the halo pulls in when held
 
       // level (overall) and treble (sparkle) from this sound's own analyser
       let energy = 0;
@@ -202,14 +243,14 @@ export function createSoundObject(THREE, scene, s) {
       }
       hitPulse = Math.max(0, 1 - (t - o.lastHit) / 0.35);
 
-      const base = grabbed ? 1.45 : focused ? 1.2 : 1;
+      const base = (grabbed ? 1.45 : focused ? 1.2 : 1) * (1 + 0.12 * o.hover);
       const pulse = shape === 'pulse' ? hitPulse * 0.25 : hitPulse * 0.08;
       o.scale = damp(o.scale, base * (1 + o.level * 0.15 + pulse), 16, dt);
       body.scale.setScalar(o.scale);
       if (shape === 'shard') body.rotation.y = t * 0.8;
       else if (shape === 'cloud') body.rotation.y = t * 0.15;
 
-      const boost = (faced ? 1.4 : 1) * (grabbed ? 1.3 : 1);
+      const boost = (faced ? 1.4 : 1) * (grabbed ? 1.3 : 1) * (1 + 0.5 * o.hover);
       core.material.color.copy(color).multiplyScalar((1.6 + o.level * 4) * boost); // >1 so the bloom picks it up
       shellMat.uniforms.uTime.value = t;
       shellMat.uniforms.uLevel.value = o.level;
@@ -236,7 +277,9 @@ export function createSoundObject(THREE, scene, s) {
     },
 
     dispose() {
-      scene.remove(group, line);
+      scene.remove(group, line, trail);
+      trailGeo.dispose();
+      trail.material.dispose();
       group.traverse((n) => {
         n.geometry?.dispose?.();
         n.material?.dispose?.();

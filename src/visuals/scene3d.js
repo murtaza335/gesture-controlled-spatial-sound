@@ -82,6 +82,18 @@ export async function createScene3d(canvas) {
   }
   ring.position.y = FLOOR_Y + 0.02;
   scene.add(ring);
+  // distance rings on the ground (inside view): one per metre, so distance has something to be measured against
+  const RING_M = [1, 2, 3, 4, 5];
+  const distRings = RING_M.map((m) => {
+    const mesh = new THREE.Mesh(
+      new THREE.RingGeometry(m * SCALE - 0.012, m * SCALE + 0.012, 96),
+      new THREE.MeshBasicMaterial({ color: 0x9bb8ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
+    );
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = FLOOR_Y + 0.015;
+    scene.add(mesh);
+    return { m, mesh };
+  });
   const dummy = new THREE.Object3D();
   const bars = new Float32Array(BARS);
   let freq = null;
@@ -222,6 +234,8 @@ export async function createScene3d(canvas) {
           t,
           dt,
           grabbed,
+          hovered: st.hoverSourceId === s.id || st.pointerHoverId === s.id,
+          reduceMotion,
           focused: st.focusedSourceId === s.id,
           faced: !!(st.head?.enabled && st.head.attention && st.head.faced === s.id),
           an: analysers.perSource.get(s.id) ?? null,
@@ -239,6 +253,14 @@ export async function createScene3d(canvas) {
         }
       }
       world.update(t, camera.position, lit, audio, dt);
+
+      // distance rings: faint when nothing is held, the ring nearest the held sound lights up
+      const held = st.sources.find((s) => s.id === st.grabbedSourceId);
+      for (const r of distRings) {
+        const near = held ? Math.max(0, 1 - Math.abs(held.dist - r.m) / 0.6) : 0;
+        r.mesh.material.opacity = damp(r.mesh.material.opacity, clamp01((e - 0.5) * 2) * (0.05 + near * 0.5), 10, dt);
+        r.mesh.visible = r.mesh.material.opacity > 0.004;
+      }
 
       // labels, edge markers, centre dot
       reticle.style.opacity = String(clamp01((e - 0.5) * 2) * 0.6);
