@@ -28,6 +28,7 @@ export const store = createStore({
   focusedSourceId: 0,
   grabbedSourceId: null,
   hoverSourceId: null,
+  lastInputAt: 0, // ms of the last pointer, key or hand activity; set directly (no notifications) so the 3D controls can fade when idle
   pointerHoverId: null, // the sound under the mouse in the 3D view (the hand's hover is hoverSourceId)
   selectedParam: 'bass',
   applyToneTo: 'focused', // 'focused' | 'all'

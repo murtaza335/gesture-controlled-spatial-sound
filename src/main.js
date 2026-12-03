@@ -600,6 +600,10 @@ createScene3d($('scene3d'))
     actions.setQuality('low', true);
   });
 let lowFpsStreak = 0;
+// anything the person does counts as input; the 3D controls fade after 3 s without it
+for (const type of ['pointermove', 'pointerdown', 'wheel', 'keydown']) {
+  window.addEventListener(type, () => { store.state.lastInputAt = performance.now(); }, { passive: true });
+}
 let carryHeld = null; // while a sound is held with the mouse: re-aims it at the pointer, so looking around carries it
 
 // Drag empty space to look around (inside view). Dragging pulls the world with the pointer. Double-click recentres.
@@ -853,6 +857,7 @@ function loop(now) {
   }
   const tAudio0 = performance.now();
   controller.update(gests, frame, now);
+  if (controller.adjusting || controller.grabbing || st0().cursor.right) store.state.lastInputAt = now; // a hand in view is input too
   engine.updatePaths(store.state.sources, now); // sounds that move by themselves
   headAddon?.update(now);
 

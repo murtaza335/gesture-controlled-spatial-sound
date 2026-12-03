@@ -6,6 +6,8 @@ import { createSoundObject } from './three/soundObjects.js';
 import { buildStillLake, FLOOR_Y } from './three/worlds/stillLake.js';
 import { buildDjSpace } from './three/worlds/djSpace.js';
 import { createFlashLimiter } from './flashLimiter.js';
+import { controlsAlpha } from './controlsFade.js';
+import { PARAMS } from '../audio/params.js';
 
 const BARS = 64;
 const damp = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
@@ -94,6 +96,33 @@ export async function createScene3d(canvas) {
     scene.add(mesh);
     return { m, mesh };
   });
+  // tone arc: a dial round the focused sound showing the selected setting (a faint track and a bright filled part)
+  const ARC_N = 64;
+  const ARC_SWEEP = Math.PI * 1.5; // 270°, open at the bottom
+  const arcPts = (n) => {
+    const a = new Float32Array((n + 1) * 3);
+    for (let i = 0; i <= n; i++) {
+      const th = -ARC_SWEEP / 2 + (i / n) * ARC_SWEEP; // from lower-left, over the top, to lower-right
+      a.set([-Math.sin(th), Math.cos(th), 0], i * 3);
+    }
+    return a;
+  };
+  const arcGeo = (n) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(arcPts(n), 3));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2);
+    return g;
+  };
+  const arc = new THREE.Group();
+  const arcTrack = new THREE.Line(arcGeo(ARC_N), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, depthWrite: false }));
+  const arcFill = new THREE.Line(arcGeo(ARC_N), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }));
+  arcTrack.frustumCulled = false;
+  arcFill.frustumCulled = false;
+  arc.add(arcTrack, arcFill);
+  arc.visible = false;
+  scene.add(arc);
+  const arcColor = new THREE.Color();
+  let arcAlpha = 0;
   const dummy = new THREE.Object3D();
   const bars = new Float32Array(BARS);
   let freq = null;
@@ -262,6 +291,29 @@ export async function createScene3d(canvas) {
         r.mesh.visible = r.mesh.material.opacity > 0.004;
       }
 
+      // controls (labels and the tone arc) fade after 3 s without input, in the inside view
+      const busy = st.grabbedSourceId !== null;
+      const idleA = inside ? controlsAlpha(now, st.lastInputAt ?? 0, { busy }) : 1;
+
+      // tone arc round the focused sound
+      const fs = st.sources.find((s) => s.id === st.focusedSourceId);
+      const fn = fs && nodes.get(fs.id);
+      const def = PARAMS[st.selectedParam];
+      const want = inside && fn && def ? idleA : 0;
+      arcAlpha = damp(arcAlpha, want, 14, dt);
+      arc.visible = arcAlpha > 0.01 && !!fn;
+      if (arc.visible) {
+        const frac = clamp01((fs.params[st.selectedParam] - def.min) / (def.max - def.min));
+        arc.position.copy(fn.obj.pos);
+        arc.lookAt(camera.position);
+        arc.scale.setScalar(0.42);
+        arcFill.geometry.setDrawRange(0, Math.max(2, Math.round(frac * ARC_N) + 1));
+        arcColor.set(fn.obj.css);
+        arcFill.material.color.copy(arcColor).multiplyScalar(1.8);
+        arcTrack.material.opacity = 0.18 * arcAlpha;
+        arcFill.material.opacity = 0.95 * arcAlpha;
+      }
+
       // labels, edge markers, centre dot
       reticle.style.opacity = String(clamp01((e - 0.5) * 2) * 0.6);
       for (const n of nodes.values()) {
@@ -274,7 +326,7 @@ export async function createScene3d(canvas) {
           la = n.grabbed ? 1 : inside ? clamp01(1 - Math.hypot(px - W / 2, py - H / 2) / CONFIG.VISUAL.LABEL_NEAR_PX) : 0.8;
           n.label.style.transform = `translate(${px.toFixed(1)}px, ${(py - 34).toFixed(1)}px) translate(-50%, -100%)`;
         }
-        n.label.style.opacity = la.toFixed(2);
+        n.label.style.opacity = (la * idleA).toFixed(2);
 
         let ma = 0;
         if (!inView && inside) {
