@@ -155,7 +155,7 @@ Before more content, so every later phase has a budget to work in.
 - [x] **Stone Hall:** columns fading into haze, light shafts that follow the music, a long bright room (~3 s). Build it only after X1's room model is approved by ear. — *built (`src/visuals/three/worlds/stoneHall.js`, room `hall` in `room.js`, about 3 s); the X1 room model has NOT been approved by ear yet, so the hall's sound needs a listen; looked at in Chrome (inside and outside); N now cycles club, lake, hall*
 - [ ] `STRETCH` **Small Room:** warm wood, close walls, very short room.
 - [x] World picker with thumbnails in Settings. `N` cycles. Change by fading to dark and back (300 ms each way), not by drawing two worlds at once. — *built: `src/visuals/worldFade.js` (`tests/worldFade.test.js`), three cards painted with CSS gradients (no image files) in Settings > Head tracking; checked in Chrome: the screen reaches full dark, the swap happens at that moment, and the opacity ends at 0; reduced motion and Light mode cut instead*
-- [ ] **Presets** (`src/presets.js`, plain data): world, track, output, layout and room level.
+- [x] **Presets** (`src/presets.js`, plain data): world, track, output, layout and room level. — *built (`tests/presets.test.js`); three Scene buttons in Settings > Head tracking; checked in Chrome that each scene sets track, world, output and room. "Layout" is not part of a preset: the per-world sound layouts from X0 are still not built*
 
 | Preset | World | Track | Output |
 |---|---|---|---|

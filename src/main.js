@@ -38,6 +38,7 @@ import { resolveView } from './mapping/viewPose.js';
 import { isNeutral } from './mapping/headPose.js';
 import { createQualityGovernor, settingsFor } from './visuals/qualityGovernor.js';
 import { createWorldFade } from './visuals/worldFade.js';
+import { presetById, resolvePreset } from './presets.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
@@ -52,6 +53,7 @@ const cpu = { audioMs: 0, draw2dMs: 0, draw3dMs: 0, drawCalls: 0, triangles: 0, 
 const WORLD_NAMES = { dj: 'DJ Space', lake: 'Still Lake', hall: 'Stone Hall' };
 const WORLD_ORDER = ['dj', 'lake', 'hall']; // the order N cycles in
 const worldFade = createWorldFade(); // places change by fading to dark and back
+let afterWorld = null; // a preset's output and room echo, applied when its place has arrived
 const fadeEl = document.createElement('div');
 fadeEl.className = 's3-fade';
 document.getElementById('scene3d').parentElement.append(fadeEl);
@@ -365,13 +367,38 @@ const actions = {
       actions.applyWorld(w);
     }
   },
+  /**
+   * A whole scene in one go (src/presets.js): music, place, then output and room echo. The output has to wait for the
+   * place (the speakers only exist in the club, and the place changes after a short fade).
+   */
+  applyPreset(id) {
+    const preset = presetById(id);
+    if (!preset) return;
+    const plan = resolvePreset(preset, store.state.tracks, { spatialMode: store.state.spatialMode, studyRunning: !!store.state.study.running });
+    if (plan.trackIndex !== null && plan.trackIndex !== store.state.trackIndex) actions.setTrack(plan.trackIndex);
+    afterWorld = () => {
+      actions.setOutput(plan.output);
+      actions.setRoom(plan.room);
+    };
+    if (plan.world === store.state.world && !worldFade.busy) {
+      const run = afterWorld;
+      afterWorld = null;
+      run();
+    } else actions.setWorld(plan.world);
+    ui.toast([`${preset.label}`, ...plan.notes].join(' · '), { ms: 2200 });
+  },
   /** The change itself (picture, room sound and the rules that depend on the world). */
   applyWorld(w) {
-    if (w === store.state.world) return;
+    if (w === store.state.world) {
+      // (a preset asked for the place we are already in)
+      if (afterWorld) { const run = afterWorld; afterWorld = null; run(); }
+      return;
+    }
     store.set({ world: w });
     engine.setWorld(w); // the room's sound follows the picture
     if (w !== 'dj' && store.state.outputMode === 'speakers') actions.setOutput('orbs'); // the speakers are in the club
     ui.toast(WORLD_NAMES[w] ?? w, { ms: 1400 });
+    if (afterWorld) { const run = afterWorld; afterWorld = null; run(); } // a preset's output and room echo
   },
   cycleWorld() {
     const i = WORLD_ORDER.indexOf(store.state.world);

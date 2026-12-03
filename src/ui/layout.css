@@ -204,6 +204,8 @@ button, select, input { font: inherit; color: inherit; }
 .seg-btn { position: relative; z-index: 1; border: 0; background: none; min-height: 34px; padding: 7px 10px; border-radius: 9px; cursor: pointer; color: var(--muted); transition: color 0.25s; }
 .seg-btn.active { color: #fff; font-weight: 700; }
 
+.scene-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+.scene-btn { padding: 8px 6px; font-size: 13px; }
 /* world picker: three cards with small painted previews (no image files) */
 .world-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .world-card { display: flex; flex-direction: column; gap: 5px; align-items: stretch; padding: 4px 4px 6px; min-height: 0; border: 1px solid var(--edge); border-radius: 10px; background: rgba(255, 255, 255, 0.04); font-size: 12px; text-align: center; transition: border-color 0.2s, color 0.2s, background 0.2s; }
