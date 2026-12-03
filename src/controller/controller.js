@@ -3,6 +3,7 @@ import { handToSpherical, clamp } from '../mapping/handToAudio.js';
 import { PARAMS, PARAM_KEYS } from '../audio/params.js';
 import { hintFor } from '../ui/hintText.js';
 import { rangeFor, clampPosition } from '../mapping/placement.js';
+import { cursorToRoom } from '../mapping/handPlace.js';
 import { scatterPosition, cloneName, nextCloneId, MAX_SOURCES } from '../audio/clones.js';
 
 const PARAM_BY_FINGERS = Object.fromEntries(PARAM_KEYS.filter((k) => PARAMS[k].fingers).map((k) => [PARAMS[k].fingers, k]));
@@ -11,7 +12,7 @@ const PARAM_BY_FINGERS = Object.fromEntries(PARAM_KEYS.filter((k) => PARAMS[k].f
  * Turns gesture events into state changes and audio calls.
  * The only module (besides main) that bridges gestures → store → engine.
  */
-export function createController({ store, engine, stage, ui, actions, a11y, logger }) {
+export function createController({ store, engine, stage, ui, actions, a11y, logger, getCamera = () => null }) {
   let grab = null; // { id, dAz, dEl, ratio }
   let adj = null; // { key, startValue, startY, tick }
   const lastParamLog = {}; // key → ms, throttle for param logging
@@ -237,7 +238,8 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
       // cursor from the right palm
       let cursor = null;
       if (r.palm) {
-        cursor = handToSpherical(r.palm, r.scale || 0.19, CONFIG.MAP);
+        // measured against the screen, then turned by the view (zero turn outside) so it is a direction in the room
+        cursor = cursorToRoom(handToSpherical(r.palm, r.scale || 0.19, CONFIG.MAP), getCamera());
         st.cursor.right = cursor;
       } else {
         st.cursor.right = null;

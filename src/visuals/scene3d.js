@@ -7,6 +7,7 @@ import { buildStillLake, FLOOR_Y } from './three/worlds/stillLake.js';
 import { buildDjSpace } from './three/worlds/djSpace.js';
 import { createFlashLimiter } from './flashLimiter.js';
 import { controlsAlpha } from './controlsFade.js';
+import { createHand3d } from './three/hand3d.js';
 import { PARAMS } from '../audio/params.js';
 
 const BARS = 64;
@@ -121,6 +122,8 @@ export async function createScene3d(canvas) {
   arc.add(arcTrack, arcFill);
   arc.visible = false;
   scene.add(arc);
+  const hand3d = createHand3d(THREE, scene);
+  const handAt = new THREE.Vector3();
   const arcColor = new THREE.Color();
   let arcAlpha = 0;
   const dummy = new THREE.Object3D();
@@ -217,7 +220,7 @@ export async function createScene3d(canvas) {
 
   return {
     resize,
-    render(now, dt, st, analysers, sampleRate, view) {
+    render(now, dt, st, analysers, sampleRate, view, handLm = null) {
       const t = now / 1000;
       const e = rig.update(t, view, camera.aspect, reduceMotion);
       const inside = e > 0.5;
@@ -290,6 +293,14 @@ export async function createScene3d(canvas) {
         r.mesh.material.opacity = damp(r.mesh.material.opacity, clamp01((e - 0.5) * 2) * (0.05 + near * 0.5), 10, dt);
         r.mesh.visible = r.mesh.material.opacity > 0.004;
       }
+
+      // the hand, where it points in the room (the cursor is already a room direction)
+      const cur = st.cursor?.right;
+      if (cur && handLm && inside) {
+        const hp = sphericalToCartesian(cur.az, cur.el, cur.dist);
+        handAt.set(hp.x * SCALE, hp.y * SCALE, hp.z * SCALE);
+      }
+      hand3d.update({ lm: inside && cur ? handLm : null, at: cur && handLm && inside ? handAt : null, camera, distance: handAt.distanceTo(camera.position), holding: st.grabbedSourceId !== null, dt });
 
       // controls (labels and the tone arc) fade after 3 s without input, in the inside view
       const busy = st.grabbedSourceId !== null;

@@ -537,7 +537,7 @@ refreshRecording();
 const logger = createLogger();
 const headIntro = createHeadIntro({ store, engine, speak: (t) => a11y.speak(t), mount: $('main') });
 const a11y = createAccessibility({ store, earcons: createEarcons(engine) });
-const controller = createController({ store, engine, stage, ui, actions, a11y, logger });
+const controller = createController({ store, engine, stage, ui, actions, a11y, logger, getCamera: () => view.camera });
 const studyUI = createStudyUI({ store, logger, actions });
 const demoHud = createDemoHud({ store, mount: $('main'), lastChange: () => controller.lastChange });
 stageCapture = createStageCapture({
@@ -900,7 +900,7 @@ function loop(now) {
   demoHud.update(now);
   if (draw2d) scope.render(engine.analysers.master, engine.ctx.sampleRate);
   cpu.draw2dMs = ease(cpu.draw2dMs, draw2d ? performance.now() - t2d0 : 0);
-  if (scene3 && st.quality === 'high') scene3.render(now, dt, st, engine.analysers, engine.ctx.sampleRate, view);
+  if (scene3 && st.quality === 'high') scene3.render(now, dt, st, engine.analysers, engine.ctx.sampleRate, view, frame.source === 'camera' ? frame.right?.lm ?? null : null);
   if (scene3) {
     const s3 = scene3.stats;
     cpu.draw3dMs = ease(cpu.draw3dMs, st.quality === 'high' ? s3.ms : 0);
