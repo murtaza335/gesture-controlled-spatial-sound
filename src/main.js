@@ -602,7 +602,15 @@ let scene3 = null;
 createScene3d($('scene3d'))
   .then((s) => {
     scene3 = s;
-    if (!s) actions.setQuality('low', true);
+    if (!s) {
+      actions.setQuality('low', true);
+      return;
+    }
+    // the graphics can be taken away by the browser; the sound keeps playing, and the picture returns by itself
+    s.onContext({
+      onLost: () => ui.toast('The 3D picture paused: the browser reset the graphics. The sound is still playing. Waiting for it to come back…', { warn: true, ms: 8000 }),
+      onRestored: () => ui.toast('3D view is back', { ms: 2000 }),
+    });
   })
   .catch((err) => {
     console.warn('3D scene failed', err);
@@ -911,7 +919,7 @@ function loop(now) {
   if (draw2d) scope.render(engine.analysers.master, engine.ctx.sampleRate);
   cpu.draw2dMs = ease(cpu.draw2dMs, draw2d ? performance.now() - t2d0 : 0);
   if (scene3 && st.quality === 'high') scene3.render(now, dt, st, engine.analysers, engine.ctx.sampleRate, view, frame.source === 'camera' ? frame.right?.lm ?? null : null);
-  if (scene3 && st.quality === 'high' && !document.hidden && now > 3000) {
+  if (scene3 && st.quality === 'high' && !scene3.lost && !document.hidden && now > 3000) {
     const tier = governor.update(dt * 1000, now); // whole-frame time, so audio and drawing both count
     if (tier) scene3.setDetail(settingsFor(tier));
   }

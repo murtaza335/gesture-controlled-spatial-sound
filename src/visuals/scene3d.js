@@ -173,8 +173,7 @@ export async function createScene3d(canvas) {
   new ResizeObserver(resize).observe(canvas);
   resize();
 
-  const info = rend.renderer.info;
-  info.autoReset = false;
+  rend.renderer.info.autoReset = false; // (three.js makes a new info object after a context restore: renderer.js sets this again)
   const stats = { ms: 0, drawCalls: 0, triangles: 0 };
 
   const tmp = new THREE.Vector3();
@@ -222,6 +221,11 @@ export async function createScene3d(canvas) {
 
   return {
     resize,
+    /** Calls back when the graphics context is lost and when it is restored: ({onLost, onRestored}). */
+    onContext(cb) {
+      rend.onContext({ onLost: cb.onLost, onRestored: () => { resize(); cb.onRestored?.(); } });
+    },
+    get lost() { return rend.lost; },
     /** Applies a quality tier ({particles, samples, bloom, pixelRatio}). */
     setDetail(settings) {
       detail = { ...settings };
@@ -361,6 +365,7 @@ export async function createScene3d(canvas) {
       }
 
       const t0 = performance.now();
+      const info = rend.renderer.info;
       info.reset(); // the composer draws in several passes; count the whole frame
       rend.render(scene, camera);
       stats.ms = performance.now() - t0;

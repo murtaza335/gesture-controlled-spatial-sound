@@ -42,8 +42,35 @@ export async function createRenderer(THREE, canvas) {
   }
 
   let size = { w: 0, h: 0 };
+
+  // The browser can take the graphics card away (driver reset, GPU switch, memory pressure). Stop drawing while it is
+  // gone; three.js re-creates its GPU resources when it comes back, and the off-screen targets are rebuilt below.
+  let lost = false;
+  const hooks = { onLost: null, onRestored: null };
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault(); // allows the browser to restore it
+    lost = true;
+    hooks.onLost?.();
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    if (composer) {
+      composer.renderTarget1.dispose();
+      composer.renderTarget2.dispose();
+      composer.setSize(size.w || canvas.width, size.h || canvas.height);
+    }
+    renderer.info.autoReset = false; // three.js made a fresh info object on restore
+    lost = false;
+    hooks.onRestored?.();
+  });
+
   return {
     renderer,
+    get lost() { return lost; },
+    /** Callbacks for losing and regaining the graphics context. */
+    onContext({ onLost, onRestored }) {
+      hooks.onLost = onLost ?? null;
+      hooks.onRestored = onRestored ?? null;
+    },
     get bloomOn() { return !!composer && bloom.enabled; },
     setBloom(on) { if (bloom) bloom.enabled = on; },
     /**
@@ -76,6 +103,7 @@ export async function createRenderer(THREE, canvas) {
       composer?.setSize(w, h);
     },
     render(scene, camera) {
+      if (lost) return;
       if (composer) {
         renderPass.scene = scene;
         renderPass.camera = camera;
