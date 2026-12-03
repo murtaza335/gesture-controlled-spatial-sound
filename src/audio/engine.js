@@ -80,6 +80,7 @@ export const engine = {
     this.followers.clear();
     const track = this.tracks[index];
     const startAt = this.ctx.currentTime + 0.05;
+    this.trackStartAt = startAt;
     return track.stems.map((stem, id) => {
       const src = new SoundSource(this, { id, name: stem.name, buffer: stem.buffer, startAt });
       src.setSpatialMode(this.spatialMode);
@@ -93,6 +94,37 @@ export const engine = {
       }
       return { id, name: stem.name, az: stem.az, el: stem.el, dist: stem.dist, params: defaultParams() };
     });
+  },
+
+  /**
+   * Adds another voice playing the same stem as `fromId`, at `pos`, in time with the original and with the same tone.
+   * Returns the descriptor for the store, or null if the original is gone.
+   */
+  cloneSource(fromId, id, name, pos, params) {
+    const from = this.sources.get(fromId);
+    if (!from) return null;
+    const buffer = from.src.buffer;
+    const rate = from.src.playbackRate.value || 1;
+    const played = Math.max(0, this.ctx.currentTime - (this.trackStartAt ?? this.ctx.currentTime)) * rate;
+    const src = new SoundSource(this, { id, name, buffer, startAt: this.ctx.currentTime + 0.02, offset: played % buffer.duration });
+    src.setSpatialMode(this.spatialMode);
+    src.setOutput(this.outputMode);
+    src.setPosition(pos.az, pos.el, pos.dist);
+    for (const [k, v] of Object.entries(params)) src.setParam(k, v);
+    src.setRoomSend(this.roomAmount);
+    this.sources.set(id, src);
+    this.analysers.perSource.set(id, src.analyser);
+    return { id, name, az: pos.az, el: pos.el, dist: pos.dist, params: { ...params }, cloneOf: fromId };
+  },
+
+  /** Fades one voice out and forgets it. */
+  removeSource(id) {
+    const s = this.sources.get(id);
+    if (!s) return;
+    s.stop(0.2);
+    this.sources.delete(id);
+    this.analysers.perSource.delete(id);
+    this.followers.delete(id);
   },
 
   /**

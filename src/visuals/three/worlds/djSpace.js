@@ -9,7 +9,7 @@
  */
 export const FLOOR_Y = -1.1;
 const CEIL_Y = 5;
-const MAX_SRC = 6;
+const MAX_SRC = 12; // matches MAX_SOURCES in audio/clones.js
 const CYAN = [0.1, 0.9, 1.0];
 const MAGENTA = [1.0, 0.15, 0.7];
 const GREEN = [0.3, 1.0, 0.35];

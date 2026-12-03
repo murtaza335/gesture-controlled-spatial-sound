@@ -3,6 +3,7 @@ import { handToSpherical, clamp } from '../mapping/handToAudio.js';
 import { PARAMS, PARAM_KEYS } from '../audio/params.js';
 import { hintFor } from '../ui/hintText.js';
 import { rangeFor, clampPosition } from '../mapping/placement.js';
+import { scatterPosition, cloneName, nextCloneId, MAX_SOURCES } from '../audio/clones.js';
 
 const PARAM_BY_FINGERS = Object.fromEntries(PARAM_KEYS.filter((k) => PARAMS[k].fingers).map((k) => [PARAMS[k].fingers, k]));
 
@@ -122,6 +123,42 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
     engine.setSourcePosition(s.id, s.az, s.el, s.dist);
   }
 
+  /** Copies a sound (the focused one by default) and places the copy in an empty spot of the room. */
+  function cloneSource(id = store.state.focusedSourceId) {
+    const { sources } = store.state;
+    const from = sourceById(id);
+    if (!from || store.state.study?.running) return null;
+    if (sources.length >= MAX_SOURCES) {
+      ui.toast(`That's the most sounds the room can hold (${MAX_SOURCES})`, { warn: true });
+      return null;
+    }
+    const pos = scatterPosition(sources, currentRange());
+    const created = engine.cloneSource(from.id, nextCloneId(sources), cloneName(from.name, sources), pos, { ...from.params });
+    if (!created) return null;
+    store.set({ sources: [...sources, created], focusedSourceId: created.id });
+    stage.burst(created.id, true);
+    ui.toast(`${created.name} added: grab it to move it`, { ms: 1800 });
+    logger?.log('clone', { source_id: created.id, extra: { from: from.id } });
+    return created;
+  }
+
+  /** Removes a copy (the focused one by default). The original sounds of a track stay. */
+  function removeSource(id = store.state.focusedSourceId) {
+    const s = sourceById(id);
+    if (!s) return false;
+    if (s.cloneOf === undefined) {
+      ui.toast('Only copies can be removed', { warn: true });
+      return false;
+    }
+    if (grab?.id === id) grabEnd();
+    engine.removeSource(id);
+    const rest = store.state.sources.filter((x) => x.id !== id);
+    store.set({ sources: rest, focusedSourceId: rest.some((x) => x.id === s.cloneOf) ? s.cloneOf : rest[0]?.id ?? 0, hoverSourceId: null });
+    ui.toast(`${s.name} removed`, { ms: 1400 });
+    logger?.log('clone_remove', { source_id: id });
+    return true;
+  }
+
   function grabEnd() {
     if (!grab) return;
     const s = sourceById(grab.id);
@@ -157,6 +194,8 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
     grabStart,
     grab3d,
     move3d,
+    cloneSource,
+    removeSource,
     grabEnd,
     focus,
     setParam,

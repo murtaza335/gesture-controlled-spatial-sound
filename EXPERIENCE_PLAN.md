@@ -132,7 +132,7 @@ The owl needs the breath noise: a pure hoot is too low-pitched to place behind y
 - [ ] Looking while holding a sound carries the sound with you. — *NOT built*
 - [ ] Feedback: hover glow, tighten on grab, light trail while moving, distance rings on the ground. — *NOT built*
 - [ ] The selected tone setting shows as an arc around the focused sound. Controls hide after 3 s without input. — *NOT built*
-- [ ] **Clone a sound in 3D mode:** make copies of a sound and place each copy (its own bubble) separately, here and there around the room. Each clone plays and moves on its own, can be grabbed and dropped like any sound, and can be removed. Cap the total number of sounds so the audio and the frame rate stay safe. — *NOT built*
+- [x] **Clone a sound in 3D mode:** make copies of a sound and place each copy (its own bubble) separately, here and there around the room. Each clone plays and moves on its own, can be grabbed and dropped like any sound, and can be removed. Cap the total number of sounds so the audio and the frame rate stay safe. — *built: `+` clones the focused sound into the emptiest spot (`src/audio/clones.js`, `tests/clones.test.js`), `Delete` removes a copy, cap of 12; not yet checked by ear in a browser*
 - [ ] Check that every shortcut works inside, and that the tone gestures still work in Hands mode. — *NOT checked*
 
 **Done when:** `picking` tests pass, and the mouse path is checked in a browser. `HUMAN`: a new user moves three sounds in both Head and Hands mode without help.

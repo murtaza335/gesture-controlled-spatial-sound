@@ -196,6 +196,8 @@ const actions = {
   toggleInput() {
     actions.setInputMode(store.state.inputMode === 'mouse' ? 'camera' : 'mouse');
   },
+  cloneFocused: () => controller.cloneSource(),
+  removeFocused: () => controller.removeSource(),
   toggleDebug() {
     const on = !store.state.debug;
     store.set({ debug: on });

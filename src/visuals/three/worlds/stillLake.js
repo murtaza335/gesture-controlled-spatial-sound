@@ -5,7 +5,7 @@
  * Not done yet (IMMERSIVE_PLAN V3): aurora, distant hills, world picker, cross-fade, the other two worlds.
  */
 export const FLOOR_Y = -1.1;
-const MAX_SRC = 6;
+const MAX_SRC = 12; // matches MAX_SOURCES in audio/clones.js
 const HORIZON = [0.07, 0.09, 0.16];
 const ZENITH = [0.015, 0.02, 0.06];
 
