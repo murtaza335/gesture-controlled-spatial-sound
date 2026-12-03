@@ -141,13 +141,13 @@ The owl needs the breath noise: a pure hoot is too low-pitched to place behind y
 
 Before more content, so every later phase has a budget to work in.
 
-- [ ] Cut draw calls: merge the static club geometry, instance the rings, beams and woofers.
+- [x] Cut draw calls: merge the static club geometry, instance the rings, beams and woofers. — *built in `djSpace.js`: speaker boxes, rims, cones, caps, horns, the 24 wave rings and the 8 lasers are instanced, and a hidden light trail is no longer drawn. The club went from about 142 draw calls to 76–80 (measured in Chrome with the debug panel, outside view, 4 sounds), the lake is about 49. Not merged: the stage furniture, the head model and the per-sound tether lines*
 - [x] Give `EffectComposer` a multisampled render target (4 samples on High). — *built in `renderer.js`; changes with the detail level*
 - [x] `src/visuals/qualityGovernor.js` (pure): High → Medium → Low from measured frame time. It steps down after 2 s of slow frames and up after 15 s of fast ones. Order of sacrifice: particles → multisampling → bloom → pixel ratio. It never drops to 2D in immersive mode, and a manual choice overrides it. — *built and wired (`tests/qualityGovernor.test.js`); Settings has a Detail choice (Auto/High/Medium/Low) and the debug panel shows the level; the old drop to 2D now only happens as a last resort. The "particles" it trims are the halos round each sound*
 - [x] WebGL context loss: keep the audio playing, show a message, rebuild the scene when it's restored. — *built (`renderer.js`, `scene3d.js`, `main.js`); checked in Chrome with `WEBGL_lose_context`: message shown, audio untouched, picture and draw-call readout recovered*
 - [x] Dispose of unused worlds after 30 s. Memory stays stable over 20 switches. — *built (`src/visuals/worldCache.js`, `tests/worldCache.test.js`); checked in Chrome: 20 switches stayed at 2 worlds (74 → 79 shapes), and after 31 s on one world the other was dropped (1 world, 34 shapes); the debug panel shows worlds, shapes and textures*
 
-**Done when:** governor tests pass. Forcing a context loss with `WEBGL_lose_context` recovers. Draw calls are ≤ 80, or the reason they aren't is recorded.
+**Done when:** governor tests pass. Forcing a context loss with `WEBGL_lose_context` recovers. Draw calls are ≤ 80, or the reason they aren't is recorded. — *met: governor tests pass, context loss recovers, the club sits at 76–80 (with 12 sounds, or while many wave rings are out, it can pass 80 by a few)*
 
 ### X4: Places and story (3½ days)
 

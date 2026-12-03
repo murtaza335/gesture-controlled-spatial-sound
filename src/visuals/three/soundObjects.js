@@ -212,6 +212,7 @@ export function createSoundObject(THREE, scene, s) {
         trailGeo.attributes.color.needsUpdate = true;
       }
       trail.material.opacity = reduceMotion ? 0 : Math.max(o.moving, grabbed ? 0.5 : 0) * 0.9;
+      trail.visible = trail.material.opacity > 0.02; // not even drawn while it can't be seen
       haloMat.uniforms.uRadius.value = H.radius * (1 - 0.4 * o.tight); // the halo pulls in when held
 
       // level (overall) and treble (sparkle) from this sound's own analyser

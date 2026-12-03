@@ -101,30 +101,55 @@ function makeRibbon(THREE, color, closed) {
   return { mesh: m, pos, attr: g.attributes.position };
 }
 
-function makeSpeaker(THREE, { w, h, d, woofers, horn = false }, rimColor) {
-  const g = new THREE.Group();
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: 0x0c0c14, roughness: 0.55, metalness: 0.35 }));
-  g.add(cab);
-  const pumps = [];
-  const rimMat = new THREE.MeshBasicMaterial({ color: hdr(THREE, rimColor, 1.6) });
-  for (const [y, r] of woofers) {
-    const wg = new THREE.Group();
-    wg.position.set(0, y, d / 2 + 0.005);
-    wg.add(new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.07, 10, 40), rimMat));
-    const cone = new THREE.Mesh(new THREE.CircleGeometry(r * 0.95, 32), new THREE.MeshStandardMaterial({ color: 0x14141f, roughness: 0.8 }));
-    wg.add(cone);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(r * 0.3, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1e1e2e, roughness: 0.4, metalness: 0.5 }));
-    cap.rotation.x = Math.PI / 2;
-    wg.add(cap);
-    g.add(wg);
-    pumps.push({ group: wg, base: wg.position.z, r });
+/**
+ * Instanced speaker parts. Every cabinet, rim, cone and cap is the same few shapes repeated, so each kind is ONE draw
+ * call (`InstancedMesh`) instead of one per piece. `cabs`, `woofers` and `horns` come from placeSpeaker().
+ * Woofers pump: their matrices are rewritten each frame by the returned `pump(pumpMetres, subMetres)`.
+ */
+function makeSpeakerKit(THREE, { cabs, woofers, horns }) {
+  const instanced = (geo, mat, n) => {
+    const m = new THREE.InstancedMesh(geo, mat, n);
+    m.frustumCulled = false;
+    return m;
+  };
+  const M = new THREE.Matrix4();
+  const T = new THREE.Matrix4();
+  const S = new THREE.Matrix4();
+  const C = new THREE.Color();
+
+  const cabMesh = instanced(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x0c0c14, roughness: 0.55, metalness: 0.35 }), cabs.length);
+  cabs.forEach((c, i) => cabMesh.setMatrixAt(i, M.copy(c.m).multiply(S.makeScale(c.w, c.h, c.d))));
+
+  const rimMesh = instanced(new THREE.TorusGeometry(1, 0.07, 10, 40), new THREE.MeshBasicMaterial({ color: 0xffffff }), woofers.length);
+  const coneMesh = instanced(new THREE.CircleGeometry(0.95, 32), new THREE.MeshStandardMaterial({ color: 0x14141f, roughness: 0.8 }), woofers.length);
+  const capGeo = new THREE.SphereGeometry(0.3, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+  capGeo.rotateX(Math.PI / 2);
+  const capMesh = instanced(capGeo, new THREE.MeshStandardMaterial({ color: 0x1e1e2e, roughness: 0.4, metalness: 0.5 }), woofers.length);
+  woofers.forEach((w, i) => rimMesh.setColorAt(i, C.copy(w.rim).multiplyScalar(1.6)));
+
+  const hornMesh = instanced(new THREE.TorusGeometry(0.13, 0.02, 8, 24), new THREE.MeshBasicMaterial({ color: 0xffffff }), Math.max(1, horns.length));
+  hornMesh.count = horns.length;
+  horns.forEach((h, i) => {
+    hornMesh.setMatrixAt(i, M.copy(h.m).multiply(T.makeTranslation(0, h.y, h.z)));
+    hornMesh.setColorAt(i, C.copy(h.rim).multiplyScalar(1.6));
+  });
+
+  /** Rewrites the woofer matrices: `pump` metres of travel for the normal ones, `sub` for the subs. */
+  function pump(pumpM, subM) {
+    woofers.forEach((w, i) => {
+      M.copy(w.m).multiply(T.makeTranslation(0, w.y, w.z + (w.sub ? subM : pumpM)));
+      S.makeScale(w.r, w.r, w.r);
+      const base = M.clone().multiply(S);
+      rimMesh.setMatrixAt(i, base);
+      coneMesh.setMatrixAt(i, base);
+      capMesh.setMatrixAt(i, base);
+    });
+    rimMesh.instanceMatrix.needsUpdate = true;
+    coneMesh.instanceMatrix.needsUpdate = true;
+    capMesh.instanceMatrix.needsUpdate = true;
   }
-  if (horn) {
-    const t = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.02, 8, 24), rimMat);
-    t.position.set(0, h / 2 - 0.3, d / 2 + 0.005);
-    g.add(t);
-  }
-  return { group: g, pumps };
+  pump(0, 0);
+  return { meshes: [cabMesh, rimMesh, coneMesh, capMesh, hornMesh], pump };
 }
 
 export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
@@ -193,17 +218,19 @@ export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
 
   // ----- speakers -----
   const emitters = []; // { pos, dir, rings }
-  const pumps = [];
-  const bassPumps = []; // subs pump hardest
+  const parts = { cabs: [], woofers: [], horns: [] }; // collected here, drawn as a few instanced batches below
   function placeSpeaker(spec, x, y, z, target, rim, emits = true) {
-    const sp = makeSpeaker(THREE, spec, rim);
-    sp.group.position.set(x, y + spec.h / 2, z);
-    sp.group.lookAt(target[0], y + spec.h / 2, target[1]);
-    group.add(sp.group);
-    for (const p of sp.pumps) (spec.sub ? bassPumps : pumps).push(p);
+    const o = new THREE.Object3D();
+    o.position.set(x, y + spec.h / 2, z);
+    o.lookAt(target[0], y + spec.h / 2, target[1]);
+    o.updateMatrix();
+    const rimColor = hdr(THREE, rim);
+    parts.cabs.push({ m: o.matrix.clone(), w: spec.w, h: spec.h, d: spec.d });
+    for (const [wy, r] of spec.woofers) parts.woofers.push({ m: o.matrix.clone(), y: wy, z: spec.d / 2 + 0.005, r, rim: rimColor, sub: !!spec.sub });
+    if (spec.horn) parts.horns.push({ m: o.matrix.clone(), y: spec.h / 2 - 0.3, z: spec.d / 2 + 0.005, rim: rimColor });
     if (emits) {
-      const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(sp.group.quaternion);
-      const pos = sp.group.position.clone().addScaledVector(dir, spec.d / 2 + 0.1);
+      const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(o.quaternion);
+      const pos = o.position.clone().addScaledVector(dir, spec.d / 2 + 0.1);
       emitters.push({ pos, dir, rim, rings: [] });
     }
   }
@@ -215,22 +242,37 @@ export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
     placeSpeaker({ w: 1.1, h: 2.2, d: 0.9, woofers: [[-0.3, 0.34]], horn: true }, sx * 6.5, FLOOR_Y, 6, [0, -2], sx < 0 ? CYAN : MAGENTA);
   }
 
-  // wave rings: a pool per emitter, facing along the speaker axis
-  const ringGeo = new THREE.RingGeometry(0.93, 1.0, 64);
-  const ringMats = [];
+  const speakerKit = makeSpeakerKit(THREE, parts);
+  group.add(...speakerKit.meshes);
+
+  // wave rings: a pool of 4 per emitter, facing along the speaker axis. ONE instanced mesh for all of them: each
+  // ring's fade is its instance colour (the blending is additive, so colour × fade looks the same as opacity).
+  const RINGS_PER = 4;
+  const ringMesh = new THREE.InstancedMesh(
+    new THREE.RingGeometry(0.93, 1.0, 64),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
+    emitters.length * RINGS_PER,
+  );
+  ringMesh.frustumCulled = false;
+  const ringObj = new THREE.Object3D(); // scratch, for building instance matrices
+  const ringColor = new THREE.Color();
+  const ringQuat = new THREE.Quaternion();
+  let ringSlot = 0;
   for (const em of emitters) {
-    for (let i = 0; i < 4; i++) {
-      const mat = new THREE.MeshBasicMaterial({ color: hdr(THREE, em.rim, 1.3), transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
-      ringMats.push(mat);
-      const m = new THREE.Mesh(ringGeo, mat);
-      m.visible = false;
-      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), em.dir);
-      group.add(m);
-      em.rings.push({ mesh: m, age: 9 });
+    ringQuat.setFromUnitVectors(new THREE.Vector3(0, 0, 1), em.dir);
+    for (let i = 0; i < RINGS_PER; i++) {
+      em.rings.push({ slot: ringSlot, age: 9, quat: ringQuat.clone() });
+      ringObj.position.set(0, 0, 0);
+      ringObj.scale.setScalar(0);
+      ringObj.updateMatrix();
+      ringMesh.setMatrixAt(ringSlot, ringObj.matrix); // hidden until used
+      ringMesh.setColorAt(ringSlot, ringColor.setRGB(0, 0, 0));
+      ringSlot++;
     }
     em.next = 0;
     em.cool = 0;
   }
+  group.add(ringMesh);
 
   // ----- waveform ribbons -----
   const stageWave = makeRibbon(THREE, hdr(THREE, CYAN, 1.3), false);
@@ -255,17 +297,17 @@ export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
   group.add(screen);
 
   // ----- lasers from the ceiling truss -----
-  const beams = [];
+  // the 8 beams are one instanced mesh; they share one opacity, and each has its own colour and aim
+  const BEAMS = 8;
   const beamGeo = new THREE.CylinderGeometry(0.014, 0.014, 20, 6, 1, true);
   beamGeo.translate(0, -10, 0);
   const COLS = [CYAN, MAGENTA, GREEN];
-  for (let i = 0; i < 8; i++) {
-    const m = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: hdr(THREE, COLS[i % 3], 1.6), transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false }));
-    m.position.set(-6 + i * 1.7, CEIL_Y - 0.15, -9 + (i % 2) * 2);
-    m.frustumCulled = false;
-    group.add(m);
-    beams.push(m);
-  }
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false });
+  const beamMesh = new THREE.InstancedMesh(beamGeo, beamMat, BEAMS);
+  beamMesh.frustumCulled = false;
+  const beamObj = new THREE.Object3D();
+  for (let i = 0; i < BEAMS; i++) beamMesh.setColorAt(i, hdr(THREE, COLS[i % 3], 1.6));
+  group.add(beamMesh);
   const truss = new THREE.Mesh(new THREE.BoxGeometry(18, 0.12, 0.12), new THREE.MeshStandardMaterial({ color: 0x15151f, metalness: 0.6, roughness: 0.4 }));
   truss.position.set(0, CEIL_Y - 0.1, -8);
   group.add(truss);
@@ -348,8 +390,7 @@ export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
       lightB.intensity = 4 + audio.mid * 14;
 
       // woofers pump
-      for (const p of pumps) p.group.position.z = p.base + state.pump * 0.07;
-      for (const p of bassPumps) p.group.position.z = p.base + state.subPump * 0.12;
+      speakerKit.pump(state.pump * 0.07, state.subPump * 0.12);
 
       // decks spin
       state.spin += dt * (reducedMotion ? 0.3 : 1.2 + audio.mid * 2);
@@ -362,18 +403,29 @@ export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
           em.cool = 0.28;
           const r = em.rings[em.next++ % em.rings.length];
           r.age = 0;
-          r.mesh.visible = true;
         }
         for (const r of em.rings) {
-          if (!r.mesh.visible) continue;
+          if (r.age >= 9) continue; // idle (already hidden)
           r.age += dt;
           const u = r.age / 1.6;
-          if (u >= 1) { r.mesh.visible = false; continue; }
-          r.mesh.position.copy(em.pos).addScaledVector(em.dir, u * 9);
-          r.mesh.scale.setScalar(0.4 + u * 1.9);
-          r.mesh.material.opacity = (1 - u) * 0.5;
+          if (u >= 1) {
+            r.age = 9;
+            ringObj.scale.setScalar(0); // hide it
+            ringObj.updateMatrix();
+            ringMesh.setMatrixAt(r.slot, ringObj.matrix);
+            ringMesh.setColorAt(r.slot, ringColor.setRGB(0, 0, 0));
+            continue;
+          }
+          ringObj.position.copy(em.pos).addScaledVector(em.dir, u * 9);
+          ringObj.quaternion.copy(r.quat);
+          ringObj.scale.setScalar(0.4 + u * 1.9);
+          ringObj.updateMatrix();
+          ringMesh.setMatrixAt(r.slot, ringObj.matrix);
+          ringMesh.setColorAt(r.slot, ringColor.copy(em.rim instanceof THREE.Color ? em.rim : hdr(THREE, em.rim)).multiplyScalar(1.3 * (1 - u) * 0.5));
         }
       }
+      ringMesh.instanceMatrix.needsUpdate = true;
+      if (ringMesh.instanceColor) ringMesh.instanceColor.needsUpdate = true;
 
       updateRibbons(audio, t);
 
@@ -390,17 +442,19 @@ export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
       bars.instanceMatrix.needsUpdate = true;
 
       // lasers sweep with the music
-      beams.forEach((m, i) => {
-        const k = reducedMotion ? 0 : t;
-        m.rotation.x = 0.55 + Math.sin(k * (0.5 + i * 0.07) + i) * 0.45;
-        m.rotation.z = Math.cos(k * (0.4 + i * 0.05) + i * 2) * 0.7;
-        m.material.opacity = 0.1 + audio.high * 0.35 + audio.hit * 0.15;
-      });
+      const k = reducedMotion ? 0 : t;
+      for (let i = 0; i < BEAMS; i++) {
+        beamObj.position.set(-6 + i * 1.7, CEIL_Y - 0.15, -9 + (i % 2) * 2);
+        beamObj.rotation.set(0.55 + Math.sin(k * (0.5 + i * 0.07) + i) * 0.45, 0, Math.cos(k * (0.4 + i * 0.05) + i * 2) * 0.7);
+        beamObj.updateMatrix();
+        beamMesh.setMatrixAt(i, beamObj.matrix);
+      }
+      beamMesh.instanceMatrix.needsUpdate = true;
+      beamMat.opacity = 0.1 + audio.high * 0.35 + audio.hit * 0.15;
     },
 
     dispose() {
       group.traverse((n) => { n.geometry?.dispose?.(); n.material?.dispose?.(); });
-      ringMats.length = 0;
       toDispose.length = 0;
     },
   };
