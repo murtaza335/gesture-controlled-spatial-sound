@@ -1,3 +1,5 @@
+import { defaults as djDefaults } from './djSettings.js';
+
 /**
  * Tiny observable store. `set(patch)` shallow-merges and notifies subscribers.
  */
@@ -48,6 +50,7 @@ export const store = createStore({
   immersive: false,
   world: 'dj', // which 3D space: 'dj' (club) | 'lake'
   room: 0, // room ambience amount 0..1
+  dj: djDefaults(), // DJ controls (DJ_PLAN.md); replaced by setDj(), read each frame, so it is changed without notifying subscribers
   // optional head-tracking add-on; `pose` is mutated every frame, like `cursor`
   head: { enabled: false, simulate: false, status: 'off', attention: false, inside: false, faced: null, candidate: null, dwell: 0, pose: { yaw: 0, pitch: 0, roll: 0, x: 0, y: 0, z: 0 } },
 });

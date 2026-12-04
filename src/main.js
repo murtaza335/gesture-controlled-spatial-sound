@@ -1,4 +1,5 @@
 import './ui/layout.css';
+import './ui/dj.css';
 import { CONFIG } from './config.js';
 import { store } from './state/store.js';
 import { engine } from './audio/engine.js';
@@ -41,6 +42,7 @@ import { createWorldFade } from './visuals/worldFade.js';
 import { presetById, resolvePreset } from './presets.js';
 import { createStory, storySeen, markStorySeen, STORY_TRACK } from './story/storyRunner.js';
 import { createStoryOffer } from './ui/storyOffer.js';
+import { createDj } from './dj/djController.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
@@ -703,6 +705,7 @@ const loc = createLocalizationTest({
 let lastPointAt = 0;
 const st0 = () => store.state;
 installKeyboard(actions);
+const dj = createDj({ store, engine, ui, deckEl: $('deck'), drawerEl: $('drawer') });
 const scope = createScope($('wave'), $('spectrum'));
 
 // 3D scene loads lazily (keeps first paint fast); falls back to Light mode if WebGL is missing.
@@ -861,6 +864,8 @@ async function start(useCamera) {
       playing: true,
       spatialMode: 'hrtf',
     });
+    dj.start();
+    dj.onTrack(engine.tracks[0].name, 0);
     const mode = hasCamera ? 'camera' : 'mouse';
     mouse.setEnabled(mode === 'mouse');
     store.set({ inputMode: mode });
@@ -991,6 +996,7 @@ function loop(now) {
   controller.update(gests, frame, now);
   if (controller.adjusting || controller.grabbing || st0().cursor.right) store.state.lastInputAt = now; // a hand in view is input too
   engine.updatePaths(store.state.sources, now); // sounds that move by themselves
+  dj.update(now, dt);
   headAddon?.update(now);
 
   // one answer for both the picture and the ears
