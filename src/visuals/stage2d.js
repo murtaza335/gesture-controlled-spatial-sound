@@ -44,6 +44,30 @@ export function createStage(canvas) {
     return (p.w + p.h) / 2;
   };
 
+  /** A small front-view head with headphones: "you". `s` is the head radius in px. */
+  function drawYou(ctx, x, y, s, alpha, color) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(x, y);
+    ctx.fillStyle = '#e0ac84';
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 0.62, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = s * 0.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(0, s * 0.05, s * 0.85, Math.PI * 1.04, Math.PI * 1.96);
+    ctx.stroke();
+    ctx.fillStyle = color;
+    for (const sx of [-1, 1]) {
+      ctx.beginPath();
+      ctx.roundRect(sx * s * 0.85 - s * 0.19, -s * 0.28, s * 0.38, s * 0.7, s * 0.14);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function radiusFor(dist) {
     return 16 + 30 / Math.pow(Math.max(dist, 0.5), 0.8);
   }
@@ -114,22 +138,18 @@ export function createStage(canvas) {
       // --- facing marker (head-tracking add-on): where the user is looking, sounds stay put ---
       const hd = st.head;
       cur.face = damp(cur.face ?? 0, hd?.enabled ? 1 : 0, 8, dt);
+      if (cur.face < 0.98) drawYou(ctx, toPx(0, 0).x, p.y - 12, 10, 0.55 * (1 - cur.face), '#7aa2ff'); // you, at the centre
       if (cur.face > 0.02) {
         const yaw = Math.max(AZ_MIN, Math.min(AZ_MAX, hd.pose.yaw));
         const fx = toPx(yaw, 0).x;
         const half = (30 / (AZ_MAX - AZ_MIN)) * p.w; // ±30° field of view
         ctx.fillStyle = `rgba(255,199,102,${0.07 * cur.face})`;
         ctx.fillRect(fx - half, p.y, half * 2, p.h);
+        drawYou(ctx, fx, p.y - 12, 10, cur.face, '#ffc766'); // you, following your head
         ctx.fillStyle = `rgba(255,199,102,${0.95 * cur.face})`;
-        ctx.beginPath();
-        ctx.moveTo(fx, p.y + 2);
-        ctx.lineTo(fx - 8, p.y - 10);
-        ctx.lineTo(fx + 8, p.y - 10);
-        ctx.closePath();
-        ctx.fill();
         ctx.font = '600 10px Inter, system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('YOU', fx, p.y - 14);
+        ctx.textAlign = 'left';
+        ctx.fillText('YOU', fx + 22, p.y - 8);
       }
 
       // --- cursor smoothing ---

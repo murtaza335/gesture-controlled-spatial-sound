@@ -47,6 +47,7 @@ import { transportFeature } from './dj/transportFeature.js';
 import { visFeature } from './dj/visFeature.js';
 import { legendFeature } from './dj/legendFeature.js';
 import { spinFeature } from './dj/spinFeature.js';
+import { roomFeature } from './dj/roomFeature.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
@@ -718,6 +719,7 @@ dj.use(transportFeature());
 dj.use(visFeature());
 dj.use(legendFeature());
 dj.use(spinFeature());
+dj.use(roomFeature());
 const scope = createScope($('wave'), $('spectrum'));
 
 // 3D scene loads lazily (keeps first paint fast); falls back to Light mode if WebGL is missing.

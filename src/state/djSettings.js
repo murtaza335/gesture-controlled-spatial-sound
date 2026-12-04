@@ -157,7 +157,9 @@ function store(storage) {
 export function load(storage) {
   try {
     const raw = store(storage)?.getItem(STORAGE_KEY);
-    return sanitize(raw ? JSON.parse(raw) : null);
+    const s = sanitize(raw ? JSON.parse(raw) : null);
+    s.spin.on = false; // sounds never start whirling by themselves on a new visit
+    return s;
   } catch {
     return defaults();
   }

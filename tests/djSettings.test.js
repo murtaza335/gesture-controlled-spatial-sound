@@ -115,6 +115,14 @@ describe('load / save', () => {
     expect(load(st)).toEqual(s);
   });
 
+  it('never starts the orbit by itself on a new visit, but keeps its other settings', () => {
+    const st = memory();
+    save(update(defaults(), { spin: { on: true, lapS: 8 } }), st);
+    const back = load(st);
+    expect(back.spin.on).toBe(false);
+    expect(back.spin.lapS).toBe(8);
+  });
+
   it('falls back to defaults for missing or corrupt storage', () => {
     expect(load(memory())).toEqual(defaults());
     expect(load(memory({ [STORAGE_KEY]: '{not json' }))).toEqual(defaults());

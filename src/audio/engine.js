@@ -42,6 +42,13 @@ export const engine = {
     // limiter, so setLimiter also leaves 3 dB of headroom before it.
     this.limiter = new DynamicsCompressorNode(ctx, { threshold: 0, knee: 0, ratio: 1, attack: 0.002, release: 0.1 });
     this.sourcesBus.connect(this.limiter).connect(this.masterGain).connect(master).connect(ctx.destination);
+    // What each ear hears (for the headphone cups on the listener figure). A side tap only: the sound path is unchanged.
+    const split = new ChannelSplitterNode(ctx, { numberOfOutputs: 2 });
+    this.analysers.left = new AnalyserNode(ctx, { fftSize: 256, smoothingTimeConstant: 0.4 });
+    this.analysers.right = new AnalyserNode(ctx, { fftSize: 256, smoothingTimeConstant: 0.4 });
+    this.masterGain.connect(split);
+    split.connect(this.analysers.left, 0);
+    split.connect(this.analysers.right, 1);
     this.impulse = makeImpulse(ctx);
     // Room ambience: every source sends a little here BEFORE its panner; the surround echo comes back un-panned,
     // so it stays still around the listener while sounds and the head move.

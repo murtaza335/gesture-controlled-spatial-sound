@@ -10,6 +10,7 @@ import { createFlashLimiter } from './flashLimiter.js';
 import { controlsAlpha } from './controlsFade.js';
 import { DEFAULT_VIS, shapeBand, meanBands, approach } from './reactivity.js';
 import { layersFor, layerVisible } from './layerInfo.js';
+import { createListenerAvatar } from './three/listenerAvatar.js';
 import { createHand3d } from './three/hand3d.js';
 import { worldsToDispose } from './worldCache.js';
 import { PARAMS } from '../audio/params.js';
@@ -17,7 +18,6 @@ import { PARAMS } from '../audio/params.js';
 const BARS = 64;
 const damp = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
-const RAD = Math.PI / 180;
 
 /**
  * Three.js scene, same coordinates as the audio (listener at origin facing −Z).
@@ -73,20 +73,18 @@ export async function createScene3d(canvas) {
   ui.append(reticle);
   canvas.parentElement.append(ui);
 
-  // listener head (outside view only)
-  const head = new THREE.Group();
-  head.position.y = 0;
-  head.add(new THREE.Mesh(new THREE.SphereGeometry(0.25, 32, 24), new THREE.MeshStandardMaterial({ color: 0xaab4d0, roughness: 0.5, metalness: 0.1 })));
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 16), new THREE.MeshStandardMaterial({ color: 0xffc07a }));
-  nose.rotation.x = -Math.PI / 2;
-  nose.position.set(0, 0, -0.3);
-  head.add(nose);
-  for (const sx of [-1, 1]) {
-    const ear = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, 0.1), new THREE.MeshStandardMaterial({ color: 0x7aa2ff }));
-    ear.position.set(sx * 0.27, 0, 0);
-    head.add(ear);
-  }
-  scene.add(head);
+  // the listener: a head with headphones (outside view; optional small corner view while inside)
+  const avatar = createListenerAvatar(THREE, { floorY: FLOOR_Y, reducedMotion: reduceMotion });
+  scene.add(avatar.group);
+  const earBuf = { l: new Uint8Array(256), r: new Uint8Array(256) };
+  const earLevel = (an, buf) => {
+    if (!an) return 0;
+    an.getByteTimeDomainData(buf);
+    let sq = 0;
+    for (let i = 0; i < buf.length; i++) { const x = (buf[i] - 128) / 128; sq += x * x; }
+    return Math.min(1, Math.sqrt(sq / buf.length) * 2.5);
+  };
+  const pipCam = new THREE.PerspectiveCamera(38, 1, 0.1, 50);
 
   // frequency ring (outside view only): mirrored left/right so it is symmetrical, bass in front, treble behind
   const ring = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 1, 0.05), new THREE.MeshBasicMaterial({ color: 0xffffff }), BARS);
@@ -239,6 +237,27 @@ export async function createScene3d(canvas) {
     audio.hit = audio.hitAge < 0.05 ? 1 : Math.max(0, 1 - audio.hitAge / 0.4);
   }
 
+  /** A small view of the listener from the front, in the top-left corner (inside view only; the corner the other cards leave free). */
+  function drawPip(hp, roomSet, levels, dt) {
+    const r = rend.renderer;
+    const size = Math.round(Math.min(W, H) * 0.3);
+    avatar.update({ pose: hp, show: true, settings: roomSet.listener, colorA: roomSet.colorA, colorB: roomSet.colorB, levels, dt });
+    const k = avatar.parts.body.scale.x;
+    pipCam.position.set(0.15 * k, 0.1 * k, -2.4 * k);
+    pipCam.lookAt(0, -0.1 * k, 0);
+    pipCam.updateProjectionMatrix();
+    const prevAuto = r.autoClear;
+    r.autoClear = true; // clears just the scissored corner (to the room's background), then draws the room and the figure
+    r.setScissorTest(true);
+    r.setViewport(12, H - size - 12, size, size); // CSS pixels from the bottom-left: three.js applies the pixel ratio
+    r.setScissor(12, H - size - 12, size, size);
+    r.render(scene, pipCam);
+    r.setScissorTest(false);
+    r.setViewport(0, 0, W, H);
+    r.autoClear = prevAuto;
+    avatar.group.visible = false; // the main view (inside the figure's head) never draws it
+  }
+
   return {
     resize,
     /** Calls back when the graphics context is lost and when it is restored: ({onLost, onRestored}). */
@@ -259,6 +278,7 @@ export async function createScene3d(canvas) {
     setDetail(settings) {
       detail = { ...settings };
       for (const n of nodes.values()) n.obj.setParticles(detail.particles);
+      avatar.setDetail(settings.particles < 0.5);
       if (rend.setDetail(settings)) resize();
     },
     render(now, dt, st, analysers, sampleRate, view, handLm = null) {
@@ -267,10 +287,19 @@ export async function createScene3d(canvas) {
       const inside = e > 0.5;
 
       // the listener's head turns with the user; sounds stay where they are
-      head.visible = e < 0.6;
-      head.rotation.order = 'YXZ';
       const hp = st.head?.enabled ? st.head.pose : null;
-      head.rotation.set(hp ? hp.pitch * RAD : 0, hp ? -hp.yaw * RAD : 0, hp ? -hp.roll * RAD : 0);
+      const roomSet = st.dj?.room ?? { colorA: '#19e6ff', colorB: '#ff26b3', listener: { scale: 1.6, skin: 'warm', phones: '#3b4a8c', faceCue: true, pip: false } };
+      const showPip = !!roomSet.listener.pip && e >= 0.6;
+      const ears = e < 0.6 || showPip ? { l: earLevel(analysers.left, earBuf.l), r: earLevel(analysers.right, earBuf.r) } : { l: 0, r: 0 };
+      avatar.update({
+        pose: hp,
+        show: e < 0.6,
+        settings: roomSet.listener,
+        colorA: roomSet.colorA,
+        colorB: roomSet.colorB,
+        levels: ears,
+        dt,
+      });
 
       // frequency ring from the master analyser (log-spaced bands)
       useWorld(st.world ?? 'lake');
@@ -418,6 +447,7 @@ export async function createScene3d(canvas) {
       const info = rend.renderer.info;
       info.reset(); // the composer draws in several passes; count the whole frame
       rend.render(scene, camera);
+      if (showPip && !rend.lost) drawPip(hp, roomSet, ears, dt);
       stats.ms = performance.now() - t0;
       stats.drawCalls = info.render.calls;
       stats.triangles = info.render.triangles;
