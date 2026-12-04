@@ -43,6 +43,7 @@ import { presetById, resolvePreset } from './presets.js';
 import { createStory, storySeen, markStorySeen, STORY_TRACK } from './story/storyRunner.js';
 import { createStoryOffer } from './ui/storyOffer.js';
 import { createDj } from './dj/djController.js';
+import { transportFeature } from './dj/transportFeature.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
@@ -217,6 +218,8 @@ const actions = {
   toggleInput() {
     actions.setInputMode(store.state.inputMode === 'mouse' ? 'camera' : 'mouse');
   },
+  skip: (delta) => dj.f.transport?.skip(delta),
+  nudgeSpeed: (dir) => dj.f.transport?.nudgeSpeed(dir),
   cloneFocused: () => controller.cloneSource(),
   removeFocused: () => controller.removeSource(),
   toggleDebug() {
@@ -229,6 +232,7 @@ const actions = {
     controller.reset();
     const sources = engine.loadTrack(i, { silent });
     store.set({ trackIndex: i, sources, focusedSourceId: sources[0]?.id ?? 0, grabbedSourceId: null });
+    dj.onTrack(engine.tracks[i].name, i);
   },
   changeTrack(delta) {
     const n = store.state.tracks.length;
@@ -705,7 +709,8 @@ const loc = createLocalizationTest({
 let lastPointAt = 0;
 const st0 = () => store.state;
 installKeyboard(actions);
-const dj = createDj({ store, engine, ui, deckEl: $('deck'), drawerEl: $('drawer') });
+const dj = createDj({ store, engine, ui, actions, deckEl: $('deck'), drawerEl: $('drawer') });
+dj.use(transportFeature());
 const scope = createScope($('wave'), $('spectrum'));
 
 // 3D scene loads lazily (keeps first paint fast); falls back to Light mode if WebGL is missing.

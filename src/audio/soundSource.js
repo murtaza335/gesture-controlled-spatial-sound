@@ -24,9 +24,16 @@ export class SoundSource {
     this.dist = 1;
     this.pose = engine.pose ?? null; // head pose (room → head); null = sounds move with the head, as before
 
-    this.src = ctx.createBufferSource();
-    this.src.buffer = buffer;
-    this.src.loop = true;
+    // Playback: buffer source → voice gain → tone chain. A source can't seek, so a jump starts a fresh source at the new
+    // place and fades the old one out (restartAt). `voice` is that per-source fade; sourceGain stays the user's volume.
+    this.buffer = buffer;
+    this.speed = engine.speed ?? 1; // global speed (DJ deck); pitch below multiplies it
+    this.pitchSt = 0; // semitones
+    this.rate = this.speed;
+    this.anchorTime = startAt; // where the playhead was (in this buffer, seconds) at what context time
+    this.anchorPos = offset;
+    this.src = new AudioBufferSourceNode(ctx, { buffer, loop: true, playbackRate: this.rate });
+    this.voice = new GainNode(ctx);
 
     this.bass = new BiquadFilterNode(ctx, { type: 'lowshelf', frequency: 200 });
     this.mid = new BiquadFilterNode(ctx, { type: 'peaking', frequency: 1000, Q: 1 });
@@ -61,7 +68,7 @@ export class SoundSource {
     this.analyser = new AnalyserNode(ctx, { fftSize: CONFIG.SOURCE_ANALYSER_FFT, smoothingTimeConstant: 0.6 });
     this._buf = new Uint8Array(this.analyser.fftSize);
 
-    this.src.connect(this.bass).connect(this.mid).connect(this.treble).connect(this.lowpass);
+    this.src.connect(this.voice).connect(this.bass).connect(this.mid).connect(this.treble).connect(this.lowpass);
     this.lowpass.connect(this.dry).connect(this.sourceGain);
     this.lowpass.connect(this.convolver).connect(this.wet).connect(this.sourceGain);
     this.stereo.connect(this.distGain).connect(this.analyser);
@@ -144,7 +151,7 @@ export class SoundSource {
       case 'bass': this._set(this.bass.gain, key, v, tc); break;
       case 'mid': this._set(this.mid.gain, key, v, tc); break;
       case 'treble': this._set(this.treble.gain, key, v, tc); break;
-      case 'pitch': this._set(this.src.playbackRate, key, Math.pow(2, v / 12), tc); break;
+      case 'pitch': this.pitchSt = v; this._applyRate(); break;
       case 'filter': this._set(this.lowpass.frequency, key, expMap(v, 200, 20000), tc); break;
       case 'reverb':
         this._set(this.wet.gain, 'wet', v, tc);
@@ -153,6 +160,57 @@ export class SoundSource {
       case 'gain': this._set(this.sourceGain.gain, key, v, tc); break;
       default: break;
     }
+  }
+
+  /** Where this sound's playhead is now, in seconds of its own buffer. */
+  position(now = this.ctx.currentTime) {
+    const dur = this.buffer.duration;
+    const p = this.anchorPos + Math.max(0, now - this.anchorTime) * this.rate;
+    return ((p % dur) + dur) % dur;
+  }
+
+  /** Playback rate = global speed × pitch. The position is re-anchored first, so it never jumps. */
+  _applyRate() {
+    const target = this.speed * Math.pow(2, this.pitchSt / 12);
+    if (Math.abs(target - this.rate) < EPS) return;
+    const t = Math.max(this.ctx.currentTime, this.anchorTime); // a source that has not started yet is still at its anchor
+    this.anchorPos = this.position(t);
+    this.anchorTime = t;
+    this.rate = target;
+    this._set(this.src.playbackRate, 'rate', target, CONFIG.AUDIO_RAMP_TC_PARAM);
+  }
+
+  /** The deck's speed (0.5 to 2). */
+  setSpeed(v) {
+    this.speed = v;
+    this._applyRate();
+  }
+
+  /**
+   * Jumps to `offset` seconds into the buffer at context time `when`: a new source starts there and the old one fades
+   * out over `fade` seconds, so there is no click. Used for seeking and for loop jumps.
+   */
+  restartAt(when, offset, fade = 0.03) {
+    const dur = this.buffer.duration;
+    const off = ((offset % dur) + dur) % dur;
+    const old = this.src;
+    const oldVoice = this.voice;
+    const src = new AudioBufferSourceNode(this.ctx, { buffer: this.buffer, loop: true, playbackRate: this.rate });
+    const voice = new GainNode(this.ctx, { gain: 0 });
+    src.connect(voice).connect(this.bass);
+    src.start(when, off);
+    voice.gain.setValueAtTime(0, when);
+    voice.gain.linearRampToValueAtTime(1, when + fade);
+    oldVoice.gain.cancelScheduledValues(when);
+    oldVoice.gain.setValueAtTime(1, when);
+    oldVoice.gain.linearRampToValueAtTime(0, when + fade);
+    old.stop(when + fade + 0.02);
+    old.onended = () => { old.disconnect(); oldVoice.disconnect(); };
+    this.src = src;
+    this.voice = voice;
+    this.anchorTime = when;
+    this.anchorPos = off;
+    this.last.rate = this.rate;
   }
 
   setSpatialMode(mode) {
@@ -217,6 +275,7 @@ export class SoundSource {
       for (const g of this.spkGains) g.disconnect();
       this.roomSend.disconnect();
       this.src.disconnect();
+      this.voice.disconnect();
     }, fadeSec * 1000 + 100);
   }
 }

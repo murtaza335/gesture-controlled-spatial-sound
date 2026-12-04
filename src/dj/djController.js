@@ -3,26 +3,34 @@
 // `dj.use(feature)`, where a feature is { init(dj), update(now, dt), onSettings(settings, patch) }.
 import { createDeck } from '../ui/deck.js';
 import { createDjDrawer } from '../ui/djDrawer.js';
-import { load, save, update as updateSettings } from '../state/djSettings.js';
+import { load, save, update as updateSettings, defaults } from '../state/djSettings.js';
 
 const SAVE_DELAY_MS = 400;
 
-export function createDj({ store, engine, ui, deckEl, drawerEl }) {
+export function createDj({ store, engine, ui, actions, deckEl, drawerEl }) {
+  const NEUTRAL = defaults();
   const deck = createDeck(deckEl);
   const drawer = createDjDrawer(drawerEl);
   const features = [];
+  const byId = {};
   const listeners = new Set();
   let saveTimer = null;
+
+  let wasLocked = false;
 
   const dj = {
     store,
     engine,
     ui,
+    actions,
     deck,
     drawer,
+    f: byId, // features by id, for the keyboard and other features
     get settings() { return store.state.dj; },
     /** Everything the DJ features are allowed to do right now (not during a study run). */
     get locked() { return !!store.state.study.running; },
+    /** What the sound and picture should use: the user's settings, or the plain defaults during a study run. */
+    get active() { return store.state.study.running ? NEUTRAL : store.state.dj; },
 
     /** Applies a nested patch, e.g. set({ vis: { sens: 2 } }). Validated, saved shortly after, and passed to every feature. */
     set(patch) {
@@ -42,6 +50,7 @@ export function createDj({ store, engine, ui, deckEl, drawerEl }) {
     /** Registers a feature and lets it build its controls. */
     use(feature) {
       features.push(feature);
+      if (feature.id) byId[feature.id] = feature;
       feature.init?.(dj);
       return feature;
     },
@@ -67,6 +76,12 @@ export function createDj({ store, engine, ui, deckEl, drawerEl }) {
     },
   };
 
-  store.subscribe((st) => deck.setLocked(!!st.study.running));
+  store.subscribe((st) => {
+    const locked = !!st.study.running;
+    deck.setLocked(locked);
+    if (locked === wasLocked) return;
+    wasLocked = locked;
+    for (const f of features) f.onLock?.(locked);
+  });
   return dj;
 }

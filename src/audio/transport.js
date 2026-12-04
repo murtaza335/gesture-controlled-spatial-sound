@@ -20,7 +20,7 @@ export function createTransport({ duration, speed = 1, now = 0 }) {
 
   /** Where the playhead is at `t` (track seconds, always inside the track; inside the loop once it has passed B). */
   function position(t) {
-    const raw = anchorPos + (t - anchorTime) * rate;
+    const raw = anchorPos + Math.max(0, t - anchorTime) * rate; // an anchor in the future (a scheduled jump) holds still
     if (loop && raw >= loop.b) return loop.a + wrap(raw - loop.a, loop.b - loop.a);
     return wrap(raw, dur);
   }

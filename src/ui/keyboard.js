@@ -16,6 +16,10 @@ export function installKeyboard(actions) {
         e.preventDefault();
         actions.togglePlay();
         break;
+      case 'j': actions.skip(-10); break;
+      case 'k': actions.skip(10); break;
+      case '<': actions.nudgeSpeed(-1); break;
+      case '>': actions.nudgeSpeed(1); break;
       case '[': actions.changeTrack(-1); break;
       case ']': actions.changeTrack(1); break;
       case 's': actions.toggleSpatial(); break;

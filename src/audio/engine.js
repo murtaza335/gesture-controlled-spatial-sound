@@ -3,6 +3,7 @@ import { SoundSource } from './soundSource.js';
 import { makeImpulse } from './impulse.js';
 import { buildDemoBand, buildRainAndBells, buildTestNoise, buildNightGarden } from './demoTracks.js';
 import { createPathFollower } from './paths.js';
+import { createTransport } from './transport.js';
 import { defaultParams } from './params.js';
 import { sphericalToCartesian } from '../mapping/handToAudio.js';
 import { worldToHead, isNeutral } from '../mapping/headPose.js';
@@ -23,6 +24,9 @@ export const engine = {
   spatialMode: 'hrtf',
   outputMode: 'orbs', // 'orbs' | 'speakers' (club speakers; HRTF mode only)
   masterLevel: 0.8,
+  speed: 1, // deck speed (0.5 to 2); speed and pitch both change the rate, like a record player
+  transport: null, // the music clock for the loaded track
+  _lastLoopAt: -1,
   roomAmount: 0, // 0 = no room ambience
   pose: null, // head pose; null = neutral (sounds move with the head)
   analysers: { master: null, perSource: new Map() },
@@ -80,7 +84,8 @@ export const engine = {
     this.followers.clear();
     const track = this.tracks[index];
     const startAt = this.ctx.currentTime + 0.05;
-    this.trackStartAt = startAt;
+    this.transport = createTransport({ duration: Math.max(...track.stems.map((st) => st.buffer.duration)), speed: this.speed, now: startAt });
+    this._lastLoopAt = -1;
     return track.stems.map((stem, id) => {
       const src = new SoundSource(this, { id, name: stem.name, buffer: stem.buffer, startAt, silent });
       src.setSpatialMode(this.spatialMode);
@@ -107,9 +112,10 @@ export const engine = {
     const from = this.sources.get(fromId);
     if (!from) return null;
     const buffer = from.src.buffer;
-    const rate = from.src.playbackRate.value || 1;
-    const played = Math.max(0, this.ctx.currentTime - (this.trackStartAt ?? this.ctx.currentTime)) * rate;
-    const src = new SoundSource(this, { id, name, buffer, startAt: this.ctx.currentTime + 0.02, offset: played % buffer.duration });
+    const startAt = this.ctx.currentTime + 0.02;
+    // ask the original where it is (it knows its own speed and pitch), and aim for where it will be when the copy starts
+    const offset = from.position(startAt);
+    const src = new SoundSource(this, { id, name, buffer, startAt, offset });
     src.setSpatialMode(this.spatialMode);
     src.setOutput(this.outputMode);
     src.setPosition(pos.az, pos.el, pos.dist);
@@ -156,6 +162,57 @@ export const engine = {
   /** Where it was dropped becomes the new centre of its path, so it never jumps. */
   pathDrop(id, pos, nowMs) {
     this.followers.get(id)?.drop(pos, nowMs / 1000);
+  },
+
+  // ----- the music clock (DJ_PLAN.md D1) -----
+
+  /** Where the playhead is, in seconds of the track (0 if nothing is loaded). */
+  position() {
+    return this.transport ? this.transport.position(this.ctx.currentTime) : 0;
+  },
+
+  get duration() {
+    return this.transport?.duration ?? 0;
+  },
+
+  /** Jumps every voice (clones too) to `pos` seconds, with a 30 ms cross-fade. */
+  seek(pos) {
+    if (!this.transport) return;
+    const when = this.ctx.currentTime + 0.02;
+    this.transport.seek(pos, when);
+    const to = this.transport.position(when); // inside the loop, if there is one
+    for (const s of this.sources.values()) s.restartAt(when, to, CONFIG.DJ.SEEK_XFADE_S);
+  },
+
+  /** Deck speed, 0.5 to 2 (also changes pitch). */
+  setSpeed(x) {
+    const v = Math.min(CONFIG.DJ.SPEED.MAX, Math.max(CONFIG.DJ.SPEED.MIN, x));
+    this.speed = v;
+    if (!this.transport) return;
+    this.transport.setSpeed(v, this.ctx.currentTime);
+    for (const s of this.sources.values()) s.setSpeed(v);
+  },
+
+  /** Loop A to B (seconds). Returns false if it is too short. */
+  setLoop(a, b) {
+    return !!this.transport?.setLoop(a, b, this.ctx.currentTime);
+  },
+
+  clearLoop() {
+    this.transport?.clearLoop(this.ctx.currentTime);
+  },
+
+  get loop() {
+    return this.transport?.loop ?? null;
+  },
+
+  /** Once per frame: when the playhead is about to reach the loop end, schedule the exact jump back. */
+  tickTransport() {
+    if (!this.transport) return;
+    const due = this.transport.loopDue(this.ctx.currentTime, 0.08);
+    if (!due || Math.abs(due.at - this._lastLoopAt) < 0.01) return;
+    this._lastLoopAt = due.at;
+    for (const s of this.sources.values()) s.restartAt(due.at, due.to, 0.005);
   },
 
   /** Re-aims the six speaker panners at the speakers' room positions (they turn with the head). */

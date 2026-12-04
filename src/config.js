@@ -44,6 +44,17 @@ export const CONFIG = {
     HIT_COOLDOWN_S: 0.2,
     LABEL_NEAR_PX: 170, // labels fade in when a sound is this close to the screen centre
   },
+  // DJ controls (DJ_PLAN.md)
+  DJ: {
+    SPEED: { MIN: 0.5, MAX: 2, STEP: 0.01 },
+    SEEK_XFADE_S: 0.03,
+    SKIP_S: 10,
+    SENS: { MIN: 0.25, MAX: 3, DEFAULT: 1, GATE_MAX: 0.2 },
+    CROSSOVER_HZ: { LOW_MID: 145, MID_HIGH: 2500 }, // today's band split
+    SPIN: { LAP_MIN_S: 4, LAP_MAX_S: 120, DEFAULT_LAP_S: 20, REDUCED_MAX_DEG_S: 10 },
+    AVATAR: { SCALE: 1.6, SCALE_MAX: 2.5 },
+    CUES_PER_TRACK: 4,
+  },
   UI: { TIP_KEY: 'gsam.tipSeen', TIP_MS: 9000 }, // first-run welcome tip (UI_PLAN.md step 5)
   // Built-in demo recording (see RECORDING_PLAN.md)
   RECORD: {
