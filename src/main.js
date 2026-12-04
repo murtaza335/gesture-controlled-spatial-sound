@@ -46,6 +46,7 @@ import { createDj } from './dj/djController.js';
 import { transportFeature } from './dj/transportFeature.js';
 import { visFeature } from './dj/visFeature.js';
 import { legendFeature } from './dj/legendFeature.js';
+import { spinFeature } from './dj/spinFeature.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
@@ -222,6 +223,7 @@ const actions = {
   },
   skip: (delta) => dj.f.transport?.skip(delta),
   nudgeSpeed: (dir) => dj.f.transport?.nudgeSpeed(dir),
+  toggleSpin: () => dj.f.spin?.toggle(),
   cloneFocused: () => controller.cloneSource(),
   removeFocused: () => controller.removeSource(),
   toggleDebug() {
@@ -711,10 +713,11 @@ const loc = createLocalizationTest({
 let lastPointAt = 0;
 const st0 = () => store.state;
 installKeyboard(actions);
-const dj = createDj({ store, engine, ui, actions, getScene: () => scene3, deckEl: $('deck'), drawerEl: $('drawer') });
+const dj = createDj({ store, engine, ui, actions, getScene: () => scene3, blocked: () => storyLocked, deckEl: $('deck'), drawerEl: $('drawer') });
 dj.use(transportFeature());
 dj.use(visFeature());
 dj.use(legendFeature());
+dj.use(spinFeature());
 const scope = createScope($('wave'), $('spectrum'));
 
 // 3D scene loads lazily (keeps first paint fast); falls back to Light mode if WebGL is missing.
@@ -1040,6 +1043,7 @@ function loop(now) {
       head: st.head,
       pinching: gests.right.state === 'pinching',
       levels,
+      spin: dj.f.spin?.state(),
     });
     overlay.render(frame, gests);
   }

@@ -153,12 +153,14 @@ export function createStage(canvas) {
       const seen = new Set();
       for (const s of st.sources) {
         seen.add(s.id);
-        const target = toPx(s.az, s.el);
+        const behind = Math.abs(s.az) > AZ_MAX; // orbited past the map's edge: pinned to the edge and faded
+        const target = toPx(Math.max(AZ_MIN, Math.min(AZ_MAX, s.az)), s.el);
         let d = disp.get(s.id);
         if (!d) {
           d = { x: target.x, y: target.y, r: 0, lvl: 0, trail: [], lastRing: 0, appear: 0 };
           disp.set(s.id, d);
         }
+        d.behind = behind;
         const grabbed = st.grabbedId === s.id;
         d.x = damp(d.x, target.x, grabbed ? 30 : 14, dt);
         d.y = damp(d.y, target.y, grabbed ? 30 : 14, dt);
@@ -201,6 +203,8 @@ export function createStage(canvas) {
         const focused = st.focusedId === s.id;
         const hover = st.hoverId === s.id && !grabbed;
         const r = d.r * d.appear * (1 + d.lvl * 0.7) * (grabbed ? 1.12 : 1);
+        ctx.save();
+        ctx.globalAlpha = d.behind ? 0.4 : 1;
 
         // trail
         if (d.trail.length > 1) {
@@ -288,12 +292,24 @@ export function createStage(canvas) {
         ctx.textAlign = 'center';
         ctx.font = `600 ${focused ? 13 : 12}px Inter, system-ui, sans-serif`;
         ctx.fillStyle = focused || grabbed ? '#fff' : 'rgba(232,236,246,0.8)';
-        ctx.fillText(s.name, d.x, d.y + r + 22);
+        ctx.fillText(d.behind ? `${s.name} (behind)` : s.name, d.x, d.y + r + 22);
         if (grabbed) {
           ctx.font = '11px ui-monospace, monospace';
           ctx.fillStyle = 'rgba(232,236,246,0.7)';
           ctx.fillText(`${Math.round(s.az)}°  ${Math.round(s.el)}°  ${s.dist.toFixed(1)}m`, d.x, d.y + r + 38);
         }
+        ctx.restore();
+      }
+
+      // --- orbit running (DJ deck) ---
+      if (st.spin?.on) {
+        const p = plot();
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.font = '600 12px Inter, system-ui, sans-serif';
+        ctx.fillStyle = 'rgba(181,139,255,0.85)';
+        ctx.fillText(`${st.spin.dir === 'cw' ? '↻' : '↺'} orbiting`, p.x + p.w / 2, p.y + 18);
+        ctx.restore();
       }
 
       // --- cursor ---

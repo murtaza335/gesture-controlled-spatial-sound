@@ -240,6 +240,7 @@ export async function buildDemoBand() {
   const [d, b, p, l] = await Promise.all([render(drums), render(bass), render(pad), render(lead)]);
   return {
     name: 'Demo Band',
+    bpm: BPM, // lets the orbit and the echo lock to the beat
     stems: [
       { name: 'Drums', buffer: d, az: 0, el: 0, dist: 1.5 },
       { name: 'Bass', buffer: b, az: -40, el: 0, dist: 1.5 },

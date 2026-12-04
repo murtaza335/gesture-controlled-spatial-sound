@@ -52,6 +52,11 @@ export function createPathFollower({ type, params = {} }) {
     grab() {
       paused = true;
     },
+    /** Shifts the whole route (turn by `az` degrees, raise by `el`, move out by `dist`), e.g. for the auto orbit. */
+    nudge({ az = 0, el = 0, dist = 0 } = {}) {
+      centre = { az: wrapAz(centre.az + az), el: centre.el + el, dist: centre.dist + dist };
+      if (last) last = { az: wrapAz(last.az + az), el: last.el + el, dist: last.dist + dist };
+    },
     drop(pos, t) {
       centre = { az: pos.az, el: pos.el, dist: pos.dist };
       t0 = t;

@@ -7,7 +7,7 @@ import { load, save, update as updateSettings, defaults } from '../state/djSetti
 
 const SAVE_DELAY_MS = 400;
 
-export function createDj({ store, engine, ui, actions, getScene, deckEl, drawerEl }) {
+export function createDj({ store, engine, ui, actions, getScene, blocked, deckEl, drawerEl }) {
   const NEUTRAL = defaults();
   const deck = createDeck(deckEl);
   const drawer = createDjDrawer(drawerEl);
@@ -24,6 +24,7 @@ export function createDj({ store, engine, ui, actions, getScene, deckEl, drawerE
     ui,
     actions,
     getScene, // () => the 3D scene, or null while it is still loading
+    blocked, // () => true while something (the First Night story) needs the sounds to stay where its script put them
     deck,
     drawer,
     f: byId, // features by id, for the keyboard and other features

@@ -52,6 +52,44 @@ describe('createPathFollower', () => {
     });
   }
 
+  describe('nudge (the auto orbit)', () => {
+    it('shifts the whole route by the given turn, keeping its own movement', () => {
+      const a = createPathFollower({ type: 'flyBy' });
+      const b = createPathFollower({ type: 'flyBy' });
+      b.nudge({ az: 30 });
+      for (const t of [0, 1.3, 2.7, 5]) {
+        const pa = a.position(t);
+        const pb = b.position(t);
+        expect(pb.az).toBeCloseTo(((pa.az + 30 + 540) % 360) - 180, 6);
+        expect(pb.el).toBeCloseTo(pa.el, 6);
+        expect(pb.dist).toBeCloseTo(pa.dist, 6);
+      }
+    });
+
+    it('wraps past 180 degrees', () => {
+      const f = createPathFollower({ type: 'orbit', params: { centre: { az: 170, el: 0, dist: 2 }, speed: 0 } });
+      f.nudge({ az: 20 });
+      expect(f.position(0).az).toBeCloseTo(-170);
+    });
+
+    it('can raise and push out the route too', () => {
+      const f = createPathFollower({ type: 'orbit', params: { centre: { az: 0, el: 0, dist: 2 }, speed: 0 } });
+      f.nudge({ el: 5, dist: 0.5 });
+      const p = f.position(0);
+      expect(p.el).toBeCloseTo(5);
+      expect(p.dist).toBeCloseTo(2.5);
+    });
+
+    it('while grabbed, the held position is shifted too, and dropping still continues from the drop point', () => {
+      const f = createPathFollower({ type: 'orbit' });
+      f.position(1);
+      f.grab();
+      f.nudge({ az: 10 });
+      f.drop({ az: -40, el: 0, dist: 1.5 }, 5);
+      expect(f.position(5).az).toBeCloseTo(-40, 6);
+    });
+  });
+
   it('rejects an unknown path type', () => {
     expect(() => createPathFollower({ type: 'nope' })).toThrow();
   });

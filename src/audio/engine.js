@@ -154,6 +154,11 @@ export const engine = {
     }
   },
 
+  /** Shifts a moving sound's whole route (the auto orbit turns it round the listener without stopping its own movement). */
+  nudgePath(id, delta) {
+    this.followers.get(id)?.nudge(delta);
+  },
+
   /** A moving sound stops while it is held. */
   pathGrab(id) {
     this.followers.get(id)?.grab();

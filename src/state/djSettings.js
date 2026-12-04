@@ -100,7 +100,7 @@ function clean(node, raw) {
     case 'bool': return typeof raw === 'boolean' ? raw : node.def;
     case 'enum': return node.values.includes(raw) ? raw : node.def;
     case 'color': return typeof raw === 'string' && HEX.test(raw) ? raw.toLowerCase() : node.def;
-    case 'ids': return Array.isArray(raw) ? [...new Set(raw.filter((n) => Number.isInteger(n) && n >= 0 && n < 64))].slice(0, 16) : [];
+    case 'ids': return Array.isArray(raw) ? [...new Set(raw.filter((n) => Number.isInteger(n) && n >= 0 && n < 1000))].slice(0, 16) : [];
     case 'flags': {
       const out = {};
       if (isObj(raw)) for (const [k, v] of Object.entries(raw)) if (KEY.test(k) && typeof v === 'boolean' && Object.keys(out).length < 40) out[k] = v;
