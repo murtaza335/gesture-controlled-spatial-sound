@@ -79,3 +79,13 @@
 .mini-legend[hidden] { display: none; }
 .ml-row { --c: #fff; flex: 1; display: grid; grid-template-columns: 30px 1fr; align-items: center; gap: 6px; font-size: 10.5px; color: var(--c); }
 .ml-row .lg-meter i { background: var(--c); }
+
+/* ---------- mixer page ---------- */
+.strip { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); }
+.strip-head { display: flex; align-items: center; gap: 6px; }
+.strip-btn { min-width: 34px; font-weight: 700; }
+.strip-btn.on { background: var(--accent); color: var(--bg); }
+.strip-meter { display: block; height: 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.strip-meter i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #5ae08a, #e0d85a 80%, #e05a5a); transform-origin: left; transform: scaleX(0); }
+.strip-meter.hot { outline: 1px solid var(--danger); }
+.dj-text { flex: 1; min-width: 0; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.06); color: var(--text); font: inherit; }

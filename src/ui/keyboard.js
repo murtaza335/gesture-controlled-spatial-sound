@@ -9,8 +9,14 @@ export function installKeyboard(actions) {
     if (tag === 'TEXTAREA' || (tag === 'INPUT' && e.target.type !== 'range') || e.ctrlKey || e.metaKey || e.altKey) return;
     const st = actions.state();
     if (!st.started) return;
+    if (e.shiftKey && /^Digit[123]$/.test(e.code)) { // Shift+1/2/3: kill low / mid / high
+      actions.killBand(['low', 'mid', 'high'][Number(e.code.slice(5)) - 1]);
+      e.preventDefault();
+      return;
+    }
     const key = e.key.toLowerCase();
     switch (key) {
+      case 'p': actions.openMixer(); break;
       case ' ':
         if (tag === 'BUTTON' || tag === 'SELECT') return;
         e.preventDefault();

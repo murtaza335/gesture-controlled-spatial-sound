@@ -48,6 +48,7 @@ import { visFeature } from './dj/visFeature.js';
 import { legendFeature } from './dj/legendFeature.js';
 import { spinFeature } from './dj/spinFeature.js';
 import { roomFeature } from './dj/roomFeature.js';
+import { mixerFeature } from './dj/mixerFeature.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
@@ -225,6 +226,8 @@ const actions = {
   skip: (delta) => dj.f.transport?.skip(delta),
   nudgeSpeed: (dir) => dj.f.transport?.nudgeSpeed(dir),
   toggleSpin: () => dj.f.spin?.toggle(),
+  openMixer: () => dj.openTab('mixer'),
+  killBand: (band) => dj.f.mixer?.kill(band),
   cloneFocused: () => controller.cloneSource(),
   removeFocused: () => controller.removeSource(),
   toggleDebug() {
@@ -720,6 +723,7 @@ dj.use(visFeature());
 dj.use(legendFeature());
 dj.use(spinFeature());
 dj.use(roomFeature());
+dj.use(mixerFeature());
 const scope = createScope($('wave'), $('spectrum'));
 
 // 3D scene loads lazily (keeps first paint fast); falls back to Light mode if WebGL is missing.

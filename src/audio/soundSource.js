@@ -34,6 +34,7 @@ export class SoundSource {
     this.anchorPos = offset;
     this.src = new AudioBufferSourceNode(ctx, { buffer, loop: true, playbackRate: this.rate });
     this.voice = new GainNode(ctx);
+    this.chan = new GainNode(ctx); // the mixer channel's volume / mute (1 = untouched)
 
     this.bass = new BiquadFilterNode(ctx, { type: 'lowshelf', frequency: 200 });
     this.mid = new BiquadFilterNode(ctx, { type: 'peaking', frequency: 1000, Q: 1 });
@@ -68,7 +69,7 @@ export class SoundSource {
     this.analyser = new AnalyserNode(ctx, { fftSize: CONFIG.SOURCE_ANALYSER_FFT, smoothingTimeConstant: 0.6 });
     this._buf = new Uint8Array(this.analyser.fftSize);
 
-    this.src.connect(this.voice).connect(this.bass).connect(this.mid).connect(this.treble).connect(this.lowpass);
+    this.src.connect(this.voice).connect(this.chan).connect(this.bass).connect(this.mid).connect(this.treble).connect(this.lowpass);
     this.lowpass.connect(this.dry).connect(this.sourceGain);
     this.lowpass.connect(this.convolver).connect(this.wet).connect(this.sourceGain);
     this.stereo.connect(this.distGain).connect(this.analyser);
@@ -186,6 +187,11 @@ export class SoundSource {
     this._applyRate();
   }
 
+  /** Channel volume 0..1.5 (0 = muted), smoothed. */
+  setChannel(v) {
+    this.chan.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02);
+  }
+
   /**
    * Jumps to `offset` seconds into the buffer at context time `when`: a new source starts there and the old one fades
    * out over `fade` seconds, so there is no click. Used for seeking and for loop jumps.
@@ -197,7 +203,7 @@ export class SoundSource {
     const oldVoice = this.voice;
     const src = new AudioBufferSourceNode(this.ctx, { buffer: this.buffer, loop: true, playbackRate: this.rate });
     const voice = new GainNode(this.ctx, { gain: 0 });
-    src.connect(voice).connect(this.bass);
+    src.connect(voice).connect(this.chan);
     src.start(when, off);
     voice.gain.setValueAtTime(0, when);
     voice.gain.linearRampToValueAtTime(1, when + fade);
@@ -276,6 +282,7 @@ export class SoundSource {
       this.roomSend.disconnect();
       this.src.disconnect();
       this.voice.disconnect();
+      this.chan.disconnect();
     }, fadeSec * 1000 + 100);
   }
 }

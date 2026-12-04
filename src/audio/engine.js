@@ -4,6 +4,7 @@ import { makeImpulse } from './impulse.js';
 import { buildDemoBand, buildRainAndBells, buildTestNoise, buildNightGarden } from './demoTracks.js';
 import { createPathFollower } from './paths.js';
 import { createTransport } from './transport.js';
+import { createMasterFx } from './masterFx.js';
 import { defaultParams } from './params.js';
 import { sphericalToCartesian } from '../mapping/handToAudio.js';
 import { worldToHead, isNeutral } from '../mapping/headPose.js';
@@ -41,7 +42,9 @@ export const engine = {
     // Safety limiter: neutral (ratio 1, threshold 0) until setLimiter(true); it is a compressor, not a true peak
     // limiter, so setLimiter also leaves 3 dB of headroom before it.
     this.limiter = new DynamicsCompressorNode(ctx, { threshold: 0, knee: 0, ratio: 1, attack: 0.002, release: 0.1 });
-    this.sourcesBus.connect(this.limiter).connect(this.masterGain).connect(master).connect(ctx.destination);
+    this.fx = createMasterFx(ctx); // DJ effects for the whole mix (neutral = a straight path around it)
+    this.sourcesBus.connect(this.fx.input);
+    this.fx.output.connect(this.limiter).connect(this.masterGain).connect(master).connect(ctx.destination);
     // What each ear hears (for the headphone cups on the listener figure). A side tap only: the sound path is unchanged.
     const split = new ChannelSplitterNode(ctx, { numberOfOutputs: 2 });
     this.analysers.left = new AnalyserNode(ctx, { fftSize: 256, smoothingTimeConstant: 0.4 });
@@ -305,6 +308,16 @@ export const engine = {
   setRoom(v) {
     this.roomAmount = v;
     for (const s of this.sources.values()) s.setRoomSend(v);
+  },
+
+  /** Pushes the DJ mixer settings (EQ, filter, echo, flanger, width) into the effects chain. */
+  applyMixer(mixer, bpm = 0) {
+    this.fx?.apply(mixer, { bpm, speed: this.speed });
+  },
+
+  /** One sound's channel strip: mute and volume (1 = untouched). `solo`d sounds silence the others (decided by the caller). */
+  setChannel(id, { gain = 1, muted = false } = {}) {
+    this.sources.get(id)?.setChannel(muted ? 0 : gain);
   },
 
   setMasterGain(v) {
