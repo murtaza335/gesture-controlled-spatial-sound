@@ -58,3 +58,24 @@
 .dj-label { font-size: 13px; color: var(--muted); min-width: 96px; }
 .dr-sec.dj-locked { opacity: 0.55; filter: grayscale(0.7); }
 .dr-sec.dj-locked::before { content: 'Locked during a study run, so results stay comparable'; display: block; margin-bottom: 10px; font-size: 12.5px; color: var(--muted); }
+
+/* ---------- "What is what" legend ---------- */
+.lg-list { display: flex; flex-direction: column; gap: 6px; }
+.lg-row { display: grid; grid-template-columns: 12px 1fr; align-items: start; gap: 8px; padding: 7px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); transition: background 0.2s, border-color 0.2s; }
+.lg-row:hover { background: rgba(255, 255, 255, 0.08); border-color: var(--c); }
+.lg-ctl { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+.lg-ctl .lg-meter { flex: 1; }
+.lg-meter.none { background: none; }
+.lg-sw { margin-top: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
+.lg-main { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.lg-main b { font-size: 13.5px; }
+.lg-drv { font-size: 12px; color: var(--c); font-weight: 600; }
+.lg-note { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.lg-meter { display: block; height: 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.lg-meter i { display: block; height: 100%; width: 100%; background: var(--c); transform-origin: left; transform: scaleX(0); }
+.lg-find { min-height: 30px; padding: 4px 8px; }
+.lg-toggle { width: auto; min-height: 30px; padding: 4px 6px; gap: 0; }
+.mini-legend { position: absolute; left: 10px; top: 30px; z-index: 5; width: 96px; display: flex; flex-direction: column; gap: 4px; pointer-events: none; padding: 6px 8px; border-radius: 10px; background: rgba(8, 10, 18, 0.55); }
+.mini-legend[hidden] { display: none; }
+.ml-row { --c: #fff; display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 6px; font-size: 10.5px; color: var(--c); }
+.ml-row .lg-meter i { background: var(--c); }

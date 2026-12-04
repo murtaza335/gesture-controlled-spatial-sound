@@ -7,7 +7,7 @@ import { load, save, update as updateSettings, defaults } from '../state/djSetti
 
 const SAVE_DELAY_MS = 400;
 
-export function createDj({ store, engine, ui, actions, deckEl, drawerEl }) {
+export function createDj({ store, engine, ui, actions, getScene, deckEl, drawerEl }) {
   const NEUTRAL = defaults();
   const deck = createDeck(deckEl);
   const drawer = createDjDrawer(drawerEl);
@@ -23,6 +23,7 @@ export function createDj({ store, engine, ui, actions, deckEl, drawerEl }) {
     engine,
     ui,
     actions,
+    getScene, // () => the 3D scene, or null while it is still loading
     deck,
     drawer,
     f: byId, // features by id, for the keyboard and other features

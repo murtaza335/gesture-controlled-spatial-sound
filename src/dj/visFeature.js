@@ -14,7 +14,9 @@ export function visFeature() {
   const reduced = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   function rebuild() {
-    dj.store.state.visCfg = buildVisCfg(dj.active.vis, { reduced });
+    const cfg = buildVisCfg(dj.active.vis, { reduced });
+    cfg.solo = dj.store.state.visSolo ?? null; // a part being "found" in the legend survives the rebuild
+    dj.store.state.visCfg = cfg;
     if (!dj.active.vis.auto) auto.reset();
   }
 

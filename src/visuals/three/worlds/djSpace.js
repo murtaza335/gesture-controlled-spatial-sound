@@ -321,9 +321,11 @@ export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
   hg.setAttribute('aSeed', new THREE.BufferAttribute(hs, 3));
   hg.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 100);
   const hazeMat = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uPx: { value: 40 } }, vertexShader: HAZE_VERT, fragmentShader: HAZE_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  group.add(new THREE.Points(hg, hazeMat));
+  const hazePoints = new THREE.Points(hg, hazeMat);
+  group.add(hazePoints);
 
   const state = { pump: 0, subPump: 0, spin: 0, pulse: 0 };
+  const show = { lights: true, floorfx: true, ripples: true }; // the layers that are drawn by shaders and lights, not by one mesh
   const V3 = new THREE.Vector3();
 
   function updateRibbons(audio, t) {
@@ -365,6 +367,21 @@ export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
     background: new THREE.Color(0.008, 0.004, 0.018),
     setPixelScale(px) { hazeMat.uniforms.uPx.value = px * 0.5; },
 
+    /** Shows or hides one named part (the ids in visuals/layerInfo.js). */
+    setLayer(id, on) {
+      switch (id) {
+        case 'speakers': speakerKit.meshes.forEach((m) => { m.visible = on; }); break;
+        case 'rings': ringMesh.visible = on; break;
+        case 'stage': stageWave.mesh.visible = on; break;
+        case 'around': ringWaveLow.mesh.visible = on; ringWaveHigh.mesh.visible = on; break;
+        case 'wall': bars.visible = on; break;
+        case 'lasers': beamMesh.visible = on; break;
+        case 'haze': hazePoints.visible = on; break;
+        case 'lights': case 'floorfx': case 'ripples': show[id] = on; break;
+        default: break;
+      }
+    },
+
     /**
      * @param {number} t seconds
      * @param {{x:number,y:number,z:number,level:number}[]} sources
@@ -378,16 +395,16 @@ export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
       roomMat.uniforms.uPulse.value = state.pulse;
       floorMat.uniforms.uTime.value = tt;
       floorMat.uniforms.uPulse.value = state.pulse;
-      floorMat.uniforms.uHitT.value = Math.min(1, audio.hitAge / 1.4);
+      floorMat.uniforms.uHitT.value = show.floorfx ? Math.min(1, audio.hitAge / 1.4) : 1;
       hazeMat.uniforms.uTime.value = tt;
       const arr = floorMat.uniforms.uSrc.value;
       for (let i = 0; i < MAX_SRC; i++) {
         const s = sources[i];
-        if (s) arr[i].set(s.x, s.y, s.z, s.level);
+        if (s && show.ripples) arr[i].set(s.x, s.y, s.z, s.level);
         else arr[i].set(0, 0, 0, 0);
       }
-      lightA.intensity = 4 + audio.bass * 14;
-      lightB.intensity = 4 + audio.mid * 14;
+      lightA.intensity = show.lights ? 4 + audio.bass * 14 : 0;
+      lightB.intensity = show.lights ? 4 + audio.mid * 14 : 0;
 
       // woofers pump
       speakerKit.pump(state.pump * 0.07, state.subPump * 0.12);

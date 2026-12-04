@@ -9,6 +9,7 @@ import { buildStoneHall } from './three/worlds/stoneHall.js';
 import { createFlashLimiter } from './flashLimiter.js';
 import { controlsAlpha } from './controlsFade.js';
 import { DEFAULT_VIS, shapeBand, meanBands, approach } from './reactivity.js';
+import { layersFor, layerVisible } from './layerInfo.js';
 import { createHand3d } from './three/hand3d.js';
 import { worldsToDispose } from './worldCache.js';
 import { PARAMS } from '../audio/params.js';
@@ -192,7 +193,12 @@ export async function createScene3d(canvas) {
 
   // What the music is doing right now, shared by every world: smoothed bass / mid / high, the wave shape,
   // log-spaced bands, and when the last bass hit landed.
-  const audio = { bass: 0, mid: 0, high: 0, hit: 0, hitAge: 99, wave: null, bands: new Float32Array(BARS) };
+  const audio = { bass: 0, mid: 0, high: 0, hit: 0, hitAge: 99, wave: null, bands: new Float32Array(BARS), rms: 0, all: 0, src: 0 };
+  // the layer switches (legend panel): re-applied when they change or when another room comes into view
+  let appliedLayers = null;
+  let appliedSolo = null;
+  let appliedWorld = null;
+  let ringOn = true; // the lake's frequency ring belongs to the scene, not the room
   const flashLimiter = createFlashLimiter({ reduced: reduceMotion });
   let bassAvg = 0;
   let lastHitT = -99;
@@ -217,6 +223,10 @@ export async function createScene3d(canvas) {
       for (let i = i0; i <= Math.min(i1, freq.length - 1); i++) m = Math.max(m, freq[i]);
       audio.bands[b] = shapeBand(m / 255, b, cfg); // sensitivity, gate and per-range trim (reactivity.js)
     }
+    let sq = 0;
+    for (let i = 0; i < audio.wave.length; i++) { const x = (audio.wave[i] - 128) / 128; sq += x * x; }
+    audio.rms = Math.sqrt(sq / audio.wave.length);
+    audio.all = meanBands(audio.bands, 0, BARS);
     const bass = meanBands(audio.bands, 0, cfg.bassEnd);
     audio.bass = approach(audio.bass, bass, cfg, dt);
     audio.mid = approach(audio.mid, meanBands(audio.bands, cfg.bassEnd, cfg.midEnd), cfg, dt);
@@ -242,6 +252,10 @@ export async function createScene3d(canvas) {
       worlds.lake?.setReveal?.(reveal);
     },
     /** Applies a quality tier ({particles, samples, bloom, pixelRatio}). */
+    /** The current level (0..1) of each part of the sound, for the legend's meters. */
+    levels() {
+      return { bass: audio.bass, mid: audio.mid, high: audio.high, hit: audio.hit, wave: Math.min(1, audio.rms * 2.5), bands: audio.all, source: audio.src };
+    },
     setDetail(settings) {
       detail = { ...settings };
       for (const n of nodes.values()) n.obj.setParticles(detail.particles);
@@ -267,7 +281,7 @@ export async function createScene3d(canvas) {
         delete hiddenAt[name];
       }
       stats.worlds = Object.keys(worlds).length;
-      ring.visible = e < 0.5 && worldName === 'lake'; // the club has its own speakers and waves
+      ring.visible = e < 0.5 && worldName === 'lake' && ringOn; // the club has its own speakers and waves
       analyse(analysers.master, t, dt, sampleRate, st.visCfg);
       if (ring.visible) {
         for (let i = 0; i < BARS; i++) {
@@ -317,6 +331,19 @@ export async function createScene3d(canvas) {
         if (!seen.has(id)) {
           removeNode(n);
           nodes.delete(id);
+        }
+      }
+      audio.src = lit.reduce((m, o) => Math.max(m, o.level), 0);
+      const flags = st.visCfg?.layers;
+      const solo = st.visCfg?.solo ?? null;
+      if (flags !== appliedLayers || solo !== appliedSolo || worldName !== appliedWorld) {
+        appliedLayers = flags;
+        appliedSolo = solo;
+        appliedWorld = worldName;
+        for (const l of layersFor(worldName)) {
+          const on = layerVisible(l.id, flags, solo);
+          if (l.id === 'ring') ringOn = on;
+          else world.setLayer?.(l.id, on);
         }
       }
       world.update(t, camera.position, lit, audio, dt);

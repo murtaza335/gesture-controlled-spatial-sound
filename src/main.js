@@ -45,6 +45,7 @@ import { createStoryOffer } from './ui/storyOffer.js';
 import { createDj } from './dj/djController.js';
 import { transportFeature } from './dj/transportFeature.js';
 import { visFeature } from './dj/visFeature.js';
+import { legendFeature } from './dj/legendFeature.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
@@ -710,9 +711,10 @@ const loc = createLocalizationTest({
 let lastPointAt = 0;
 const st0 = () => store.state;
 installKeyboard(actions);
-const dj = createDj({ store, engine, ui, actions, deckEl: $('deck'), drawerEl: $('drawer') });
+const dj = createDj({ store, engine, ui, actions, getScene: () => scene3, deckEl: $('deck'), drawerEl: $('drawer') });
 dj.use(transportFeature());
 dj.use(visFeature());
+dj.use(legendFeature());
 const scope = createScope($('wave'), $('spectrum'));
 
 // 3D scene loads lazily (keeps first paint fast); falls back to Light mode if WebGL is missing.

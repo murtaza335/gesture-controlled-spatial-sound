@@ -193,9 +193,11 @@ export function buildStoneHall(THREE, { reducedMotion = false } = {}) {
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
-  group.add(new THREE.Points(dg, dustMat));
+  const dust = new THREE.Points(dg, dustMat);
+  group.add(dust);
 
   const state = { light: 0 };
+  let ripples = true;
 
   return {
     name: 'Stone Hall',
@@ -203,6 +205,13 @@ export function buildStoneHall(THREE, { reducedMotion = false } = {}) {
     background: haze,
     fog: new THREE.FogExp2(haze.getHex(), 0.03), // columns melt into the haze with distance
     setPixelScale(px) { dustMat.uniforms.uPx.value = px * 0.5; },
+    /** Shows or hides one named part (the ids in visuals/layerInfo.js). */
+    setLayer(id, on) {
+      if (id === 'shafts') shafts.visible = on;
+      else if (id === 'columns') cols.visible = on;
+      else if (id === 'dust') dust.visible = on;
+      else if (id === 'ripples') ripples = on;
+    },
     update(t, camPos, sources, audio, dt = 0.016) {
       const tt = reducedMotion ? 0 : t;
       state.light = damp(state.light, audio.mid * 0.6 + audio.bass * 0.4, 6, dt);
@@ -215,7 +224,7 @@ export function buildStoneHall(THREE, { reducedMotion = false } = {}) {
       const arr = floorMat.uniforms.uSrc.value;
       for (let i = 0; i < MAX_SRC; i++) {
         const s = sources[i];
-        if (s) arr[i].set(s.x, s.y, s.z, s.level);
+        if (s && ripples) arr[i].set(s.x, s.y, s.z, s.level);
         else arr[i].set(0, 0, 0, 0);
       }
     },

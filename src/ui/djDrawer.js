@@ -41,5 +41,6 @@ export function createDjDrawer(drawerEl) {
     /** Shows a tab (the caller opens the drawer itself). */
     activate,
     has: (id) => pages.has(id),
+    isClosed: () => drawerEl.hidden,
   };
 }

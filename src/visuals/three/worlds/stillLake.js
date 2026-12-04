@@ -155,12 +155,18 @@ export function buildStillLake(THREE, { reducedMotion = false } = {}) {
   const dust = new THREE.Points(dg, dustMat);
 
   group.add(sky, stars, floor, dust);
+  let ripples = true;
 
   return {
     name: 'Still Lake',
     group,
     background: new THREE.Color(...HORIZON),
     setPixelScale(px) { dustMat.uniforms.uPx.value = px; },
+    /** Shows or hides one named part (the ids in visuals/layerInfo.js). */
+    setLayer(id, on) {
+      if (id === 'dust') dust.visible = on;
+      else if (id === 'ripples') ripples = on;
+    },
     /** The story brings the moon and the aurora in: each 0..1 (both default to 1). */
     setReveal({ moon = 1, aurora = 1 } = {}) {
       skyMat.uniforms.uMoon.value = moon;
@@ -180,7 +186,7 @@ export function buildStillLake(THREE, { reducedMotion = false } = {}) {
       const arr = floorMat.uniforms.uSrc.value;
       for (let i = 0; i < MAX_SRC; i++) {
         const s = sources[i];
-        if (s) arr[i].set(s.x, s.y, s.z, s.level);
+        if (s && ripples) arr[i].set(s.x, s.y, s.z, s.level);
         else arr[i].set(0, 0, 0, 0);
       }
     },

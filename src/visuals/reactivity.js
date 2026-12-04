@@ -43,6 +43,8 @@ export const DEFAULT_VIS = Object.freeze({
   fall: 6,
   auto: false,
   gain: 1, // automatic-level multiplier (1 unless `auto`)
+  layers: Object.freeze({}), // layer id → false when switched off (visuals/layerInfo.js)
+  solo: null, // a layer id shown alone for a moment, or null
 });
 
 /**
@@ -62,6 +64,8 @@ export function buildVisCfg(vis, { reduced = false } = {}) {
     fall: sm.fall,
     auto: !!vis.auto,
     gain: 1,
+    layers: vis.layers ?? {},
+    solo: null,
   };
 }
 
