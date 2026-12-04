@@ -14,6 +14,10 @@ import { createListenerAvatar } from './three/listenerAvatar.js';
 import { createHand3d } from './three/hand3d.js';
 import { worldsToDispose } from './worldCache.js';
 import { PARAMS } from '../audio/params.js';
+import { resolveColors } from './roomStyles.js';
+import { defaults as djDefaults } from '../state/djSettings.js';
+
+const NEUTRAL_ROOM = djDefaults().room;
 
 const BARS = 64;
 const damp = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
@@ -193,6 +197,8 @@ export async function createScene3d(canvas) {
   // log-spaced bands, and when the last bass hit landed.
   const audio = { bass: 0, mid: 0, high: 0, hit: 0, hitAge: 99, wave: null, bands: new Float32Array(BARS), rms: 0, all: 0, src: 0 };
   // the layer switches (legend panel): re-applied when they change or when another room comes into view
+  let appliedRoom = null;
+  let appliedThemeWorld = null;
   let appliedLayers = null;
   let appliedSolo = null;
   let appliedWorld = null;
@@ -241,7 +247,7 @@ export async function createScene3d(canvas) {
   function drawPip(hp, roomSet, levels, dt) {
     const r = rend.renderer;
     const size = Math.round(Math.min(W, H) * 0.3);
-    avatar.update({ pose: hp, show: true, settings: roomSet.listener, colorA: roomSet.colorA, colorB: roomSet.colorB, levels, dt });
+    avatar.update({ pose: hp, show: true, settings: roomSet.listener, colorA: resolveColors(roomSet).a, colorB: resolveColors(roomSet).b, levels, dt });
     const k = avatar.parts.body.scale.x;
     pipCam.position.set(0.15 * k, 0.1 * k, -2.4 * k);
     pipCam.lookAt(0, -0.1 * k, 0);
@@ -288,15 +294,20 @@ export async function createScene3d(canvas) {
 
       // the listener's head turns with the user; sounds stay where they are
       const hp = st.head?.enabled ? st.head.pose : null;
-      const roomSet = st.dj?.room ?? { colorA: '#19e6ff', colorB: '#ff26b3', listener: { scale: 1.6, skin: 'warm', phones: '#3b4a8c', faceCue: true, pip: false } };
+      const roomSet = (st.study?.running ? null : st.dj?.room) ?? NEUTRAL_ROOM; // a study run always sees the plain club
+      if (world?.setTheme && (roomSet !== appliedRoom || world !== appliedThemeWorld)) {
+        appliedRoom = roomSet;
+        appliedThemeWorld = world;
+        world.setTheme(roomSet);
+      }
       const showPip = !!roomSet.listener.pip && e >= 0.6;
       const ears = e < 0.6 || showPip ? { l: earLevel(analysers.left, earBuf.l), r: earLevel(analysers.right, earBuf.r) } : { l: 0, r: 0 };
       avatar.update({
         pose: hp,
         show: e < 0.6,
         settings: roomSet.listener,
-        colorA: roomSet.colorA,
-        colorB: roomSet.colorB,
+        colorA: resolveColors(roomSet).a,
+        colorB: resolveColors(roomSet).b,
         levels: ears,
         dt,
       });

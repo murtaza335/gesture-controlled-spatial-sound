@@ -34,10 +34,12 @@ export function legendFeature() {
     return r ? `${d.label} · ${r}` : d.label;
   }
 
+  const keyFor = (world) => `${world}|${layersFor(world, dj.settings.room).map((l) => l.id).join()}`;
+
   function build(world) {
-    builtFor = world;
+    builtFor = keyFor(world);
     host.textContent = '';
-    rows = layersFor(world).map((l) => {
+    rows = layersFor(world, dj.settings.room).map((l) => {
       const d = DRIVERS[l.driver];
       const meter = h('i');
       const drvEl = h('span', { class: 'lg-drv', text: driverText(l) });
@@ -114,14 +116,14 @@ export function legendFeature() {
     },
 
     onSettings() {
-      if (!rows.length || builtFor !== dj.store.state.world) build(dj.store.state.world);
+      if (!rows.length || builtFor !== keyFor(dj.store.state.world)) build(dj.store.state.world);
       paint();
     },
     onLock() { if (rows.length) paint(); },
 
     update() {
       const world = dj.store.state.world;
-      if (builtFor !== world && cfg()) { build(world); paint(); }
+      if (builtFor !== keyFor(world) && cfg()) { build(world); paint(); }
       const lv = dj.getScene?.()?.levels();
       if (!lv) return;
       if (mini && !mini.el.hidden) for (const m of mini.meters) m.i.style.transform = `scaleX(${Math.min(1, lv[m.k]).toFixed(3)})`;

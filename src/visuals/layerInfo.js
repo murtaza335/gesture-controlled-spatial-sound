@@ -1,6 +1,7 @@
 // "What is what" (DJ_PLAN.md D3): every moving thing in each world, and the part of the sound that drives it.
 // Plain data plus two helpers; no DOM, no three.js. Each world implements `setLayer(id, on)` for exactly these ids.
 import { hzForBand, HI_HZ, LO_HZ } from './reactivity.js';
+import { componentsOn } from './roomStyles.js';
 
 /** The parts of the sound a layer can follow. `color` is the legend swatch. */
 export const DRIVERS = {
@@ -27,6 +28,11 @@ export const LAYERS = {
     { id: 'around', label: 'Waveform rings', driver: 'wave', note: 'The two rings circling you' },
     { id: 'lasers', label: 'Lasers', driver: 'high', note: 'The beams from the ceiling brighten with the high notes' },
     { id: 'haze', label: 'Haze', driver: 'ambient', note: 'Drifting smoke' },
+    { id: 'crowd', label: 'Crowd', driver: 'bass', note: 'The dancers bob harder on strong bass' },
+    { id: 'discoball', label: 'Disco ball', driver: 'high', note: 'The ball sparkles with the high notes and its light dots drift over the walls' },
+    { id: 'heads', label: 'Moving lights', driver: 'mid', note: 'Four spotlights sweep the room and glow with the mid' },
+    { id: 'screen', label: 'LED screen', driver: 'bands', note: 'The big screen behind the booth shows the sound as bars, a line or a pattern' },
+    { id: 'strobe', label: 'Strobe', driver: 'hit', note: 'A short white flash on strong hits, never more than three a second' },
   ],
   lake: [
     { id: 'ripples', label: 'Water ripples', driver: 'source', note: 'Ripples under each sound grow with how loud it is' },
@@ -41,8 +47,12 @@ export const LAYERS = {
   ],
 };
 
-export function layersFor(world) {
-  return LAYERS[world] ?? [];
+/** The layers of a world. For the club, pass the room settings to leave out the parts this look does not have. */
+export function layersFor(world, room = null) {
+  const list = LAYERS[world] ?? [];
+  if (world !== 'dj' || !room) return list;
+  const on = componentsOn(room);
+  return list.filter((l) => on[l.id] !== false);
 }
 
 const fmtHz = (hz) => (hz >= 1000 ? `${(hz / 1000).toFixed(hz >= 10000 ? 0 : 1)} kHz` : `${Math.round(hz)} Hz`);

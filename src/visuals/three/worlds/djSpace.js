@@ -7,6 +7,10 @@
  * `audio` = { bass, mid, high (0..1, smoothed), hit (0..1 decaying), hitAge (s), wave (Uint8Array time domain), bands (Float32Array 0..1) }.
  * All procedural. Colours are >1 on purpose so the bloom picks them up.
  */
+import { createFlashLimiter } from '../../flashLimiter.js';
+import { defaults } from '../../../state/djSettings.js';
+import { STYLE_DEFS, FLOOR_MODES, resolveColors, componentsOn, lightened, floorMode, hexToRgb, shiftHue } from '../../roomStyles.js';
+
 export const FLOOR_Y = -1.1;
 const CEIL_Y = 5;
 const MAX_SRC = 12; // matches MAX_SOURCES in audio/clones.js
@@ -21,20 +25,21 @@ const ROOM_VERT = /* glsl */ `
 varying vec3 vW;
 void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const ROOM_FRAG = /* glsl */ `
-uniform float uTime; uniform float uPulse; uniform vec3 uA; uniform vec3 uB; varying vec3 vW;
+uniform float uTime; uniform float uPulse; uniform vec3 uA; uniform vec3 uB; uniform vec3 uBase; uniform float uStrip; uniform float uGridK; uniform float uStrobe; varying vec3 vW;
 void main() {
-  vec3 c = vec3(0.012, 0.008, 0.026);
+  vec3 c = uBase;
   vec3 col = mix(uA, uB, 0.5 + 0.5 * sin(vW.x * 0.25 + vW.z * 0.25 + uTime * 0.4));
   float strip = 0.0;
   for (int i = 0; i < 3; i++) strip += smoothstep(0.045, 0.0, abs(vW.y - (-0.3 + float(i) * 1.7)));
-  c += col * strip * (0.5 + uPulse * 1.0);
+  c += col * strip * uStrip * (0.5 + uPulse * 1.0);
   vec2 g = abs(fract(vec2(vW.x + vW.z, vW.y) * 0.7) - 0.5);
-  c += col * smoothstep(0.46, 0.5, max(g.x, g.y)) * 0.03 * (1.0 + uPulse * 2.0);
+  c += col * smoothstep(0.46, 0.5, max(g.x, g.y)) * 0.03 * uGridK * (1.0 + uPulse * 2.0);
+  c += vec3(uStrobe * 0.35);
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
 }`;
 const FLOOR_FRAG = /* glsl */ `
-uniform float uTime; uniform float uPulse; uniform float uHitT; uniform vec3 uA; uniform vec3 uB; uniform vec4 uSrc[${MAX_SRC}]; varying vec3 vW;
+uniform float uTime; uniform float uPulse; uniform float uHitT; uniform vec3 uA; uniform vec3 uB; uniform vec3 uBase; uniform float uMode; uniform float uNeon; uniform vec4 uSrc[${MAX_SRC}]; varying vec3 vW;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   vec2 f = fract(vW.xz) - 0.5;
@@ -49,9 +54,13 @@ void main() {
     float r = length(vW.xz - uSrc[i].xz);
     ripple += uSrc[i].w * smoothstep(0.0, 0.2, sin(r * 9.0 - uTime * 2.5) * 0.5 + 0.5 - 0.55) * exp(-r * 0.9);
   }
-  vec3 c = vec3(0.016, 0.012, 0.034);
-  c += col * grout * (0.08 + uPulse * 0.35);
-  c += col * flick * (0.03 + uPulse * 0.15);
+  float gk = uMode > 2.5 ? 0.0 : (uMode > 1.5 ? 0.35 : 1.0);
+  float fk = uMode < 0.5 ? 1.0 : 0.0;
+  float chk = (uMode > 1.5 && uMode < 2.5) ? mod(floor(vW.x) + floor(vW.z), 2.0) : 0.0;
+  vec3 c = uBase * 1.3;
+  c += col * grout * gk * uNeon * (0.08 + uPulse * 0.35);
+  c += col * flick * fk * uNeon * (0.03 + uPulse * 0.15);
+  c += col * chk * (0.04 + uPulse * 0.1);
   c += col * shock * 0.9;
   c += col * ripple * 0.6;
   c *= smoothstep(26.0, 6.0, d + 0.0);
@@ -70,10 +79,36 @@ void main() {
   gl_Position = projectionMatrix * mv;
 }`;
 const HAZE_FRAG = /* glsl */ `
-varying float vA;
+varying float vA; uniform float uHaze; uniform vec3 uA;
 void main() {
   float a = smoothstep(0.5, 0.0, length(gl_PointCoord - 0.5));
-  gl_FragColor = vec4(vec3(0.7, 0.6, 1.0), a * vA);
+  gl_FragColor = vec4(mix(vec3(0.7, 0.6, 1.0), uA, 0.3), a * vA * uHaze);
+  #include <colorspace_fragment>
+}`;
+
+const LED_FRAG = /* glsl */ `
+uniform float uTime; uniform float uMode; uniform float uBass; uniform float uMid; uniform float uHigh;
+uniform vec3 uA; uniform vec3 uB; uniform float uBands[16]; varying vec2 vUv;
+void main() {
+  vec2 p = vUv;
+  vec3 col = mix(uA, uB, p.x);
+  float v = 0.0;
+  if (uMode < 0.5) {
+    int k = int(clamp(floor(p.x * 16.0), 0.0, 15.0));
+    float lvl = 0.0;
+    for (int i = 0; i < 16; i++) if (i == k) lvl = uBands[i];
+    float cell = step(fract(p.x * 16.0), 0.82) * step(fract(p.y * 12.0), 0.7);
+    v = step(p.y, 0.1 + lvl * 0.85) * cell;
+  } else if (uMode < 1.5) {
+    float y = 0.5 + 0.18 * sin(p.x * 18.0 + uTime * 3.0) * (0.3 + uBass) + 0.1 * sin(p.x * 41.0 - uTime * 5.0) * uHigh;
+    v = smoothstep(0.03, 0.0, abs(p.y - y));
+  } else {
+    float d = length((p - 0.5) * vec2(2.4, 1.0));
+    v = 0.5 + 0.5 * sin(d * 18.0 - uTime * 3.0 - uBass * 6.0);
+    v *= 0.35 + uMid * 0.8;
+    col = mix(uB, uA, v);
+  }
+  gl_FragColor = vec4(col * v * 1.4 + vec3(0.01, 0.01, 0.02), 1.0);
   #include <colorspace_fragment>
 }`;
 
@@ -125,14 +160,19 @@ function makeSpeakerKit(THREE, { cabs, woofers, horns }) {
   const capGeo = new THREE.SphereGeometry(0.3, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2);
   capGeo.rotateX(Math.PI / 2);
   const capMesh = instanced(capGeo, new THREE.MeshStandardMaterial({ color: 0x1e1e2e, roughness: 0.4, metalness: 0.5 }), woofers.length);
-  woofers.forEach((w, i) => rimMesh.setColorAt(i, C.copy(w.rim).multiplyScalar(1.6)));
 
   const hornMesh = instanced(new THREE.TorusGeometry(0.13, 0.02, 8, 24), new THREE.MeshBasicMaterial({ color: 0xffffff }), Math.max(1, horns.length));
   hornMesh.count = horns.length;
   horns.forEach((h, i) => {
     hornMesh.setMatrixAt(i, M.copy(h.m).multiply(T.makeTranslation(0, h.y, h.z)));
-    hornMesh.setColorAt(i, C.copy(h.rim).multiplyScalar(1.6));
   });
+  /** `tint(which, k)` → colour for 'A' | 'B' (the current theme colours). */
+  function recolor(tint) {
+    woofers.forEach((w, i) => rimMesh.setColorAt(i, C.copy(tint(w.which, 1.6))));
+    horns.forEach((h, i) => hornMesh.setColorAt(i, C.copy(tint(h.which, 1.6))));
+    if (rimMesh.instanceColor) rimMesh.instanceColor.needsUpdate = true;
+    if (hornMesh.instanceColor) hornMesh.instanceColor.needsUpdate = true;
+  }
 
   /** Rewrites the woofer matrices: `pump` metres of travel for the normal ones, `sub` for the subs. */
   function pump(pumpM, subM) {
@@ -149,18 +189,25 @@ function makeSpeakerKit(THREE, { cabs, woofers, horns }) {
     capMesh.instanceMatrix.needsUpdate = true;
   }
   pump(0, 0);
-  return { meshes: [cabMesh, rimMesh, coneMesh, capMesh, hornMesh], pump };
+  return { meshes: [cabMesh, rimMesh, coneMesh, capMesh, hornMesh], pump, recolor };
 }
 
 export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
   const group = new THREE.Group();
   const A = new THREE.Vector3(...CYAN);
   const B = new THREE.Vector3(...MAGENTA);
+  const BASE = new THREE.Vector3(0.012, 0.008, 0.026);
   const toDispose = [];
+  const limiter = createFlashLimiter({ maxPerSec: 3, reduced: reducedMotion });
+  // the theme: current colours (rgb, possibly hue-turned), levels, which parts are present and which layers are shown
+  const T = { rgb: { A: [...CYAN], B: [...MAGENTA], C: [...GREEN] }, hex: null, neon: 1, light: 1, follow: false, hueDeg: 0, comp: {}, strobeUntil: 0, crowd: 0.6, screenMode: 0 };
+  const layerOn = {};
+  const tc = new THREE.Color();
+  const tint = (which, k = 1) => { const r = T.rgb[which]; return tc.setRGB(r[0] * k * T.neon, r[1] * k * T.neon, r[2] * k * T.neon); };
 
   // ----- room shell -----
   const roomMat = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uPulse: { value: 0 }, uA: { value: A }, uB: { value: B } },
+    uniforms: { uTime: { value: 0 }, uPulse: { value: 0 }, uA: { value: A }, uB: { value: B }, uBase: { value: BASE }, uStrip: { value: 1 }, uGridK: { value: 1 }, uStrobe: { value: 0 } },
     vertexShader: ROOM_VERT,
     fragmentShader: ROOM_FRAG,
     side: THREE.BackSide,
@@ -172,7 +219,7 @@ export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
 
   const floorMat = new THREE.ShaderMaterial({
     uniforms: {
-      uTime: { value: 0 }, uPulse: { value: 0 }, uHitT: { value: 1 }, uA: { value: A }, uB: { value: B },
+      uTime: { value: 0 }, uPulse: { value: 0 }, uHitT: { value: 1 }, uA: { value: A }, uB: { value: B }, uBase: { value: BASE }, uMode: { value: 0 }, uNeon: { value: 1 },
       uSrc: { value: Array.from({ length: MAX_SRC }, () => new THREE.Vector4()) },
     },
     vertexShader: ROOM_VERT,
@@ -202,6 +249,8 @@ export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
   mixer.position.set(0, stageTop + 0.92, -11.6);
   group.add(stage, edge, table, mixer);
   const platters = [];
+  const platTint = []; // [material, which, k] for everything that takes a theme colour
+  platTint.push([edge.material, 'A', 2], [mixer.material, 'B', 1.4]);
   for (const sx of [-1, 1]) {
     const p = new THREE.Group();
     p.position.set(sx * 1.35, stageTop + 0.93, -11.6);
@@ -212,6 +261,7 @@ export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
     const mark = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.01, 0.34), new THREE.MeshBasicMaterial({ color: hdr(THREE, GREEN, 2) }));
     mark.position.set(0, 0.03, -0.18);
     p.add(rim, mark);
+    platTint.push([rim.material, sx < 0 ? 'A' : 'B', 2], [mark.material, 'C', 2]);
     group.add(p);
     platters.push(p);
   }
@@ -224,22 +274,22 @@ export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
     o.position.set(x, y + spec.h / 2, z);
     o.lookAt(target[0], y + spec.h / 2, target[1]);
     o.updateMatrix();
-    const rimColor = hdr(THREE, rim);
+    const rimColor = rim;
     parts.cabs.push({ m: o.matrix.clone(), w: spec.w, h: spec.h, d: spec.d });
-    for (const [wy, r] of spec.woofers) parts.woofers.push({ m: o.matrix.clone(), y: wy, z: spec.d / 2 + 0.005, r, rim: rimColor, sub: !!spec.sub });
-    if (spec.horn) parts.horns.push({ m: o.matrix.clone(), y: spec.h / 2 - 0.3, z: spec.d / 2 + 0.005, rim: rimColor });
+    for (const [wy, r] of spec.woofers) parts.woofers.push({ m: o.matrix.clone(), y: wy, z: spec.d / 2 + 0.005, r, which: rimColor, sub: !!spec.sub });
+    if (spec.horn) parts.horns.push({ m: o.matrix.clone(), y: spec.h / 2 - 0.3, z: spec.d / 2 + 0.005, which: rimColor });
     if (emits) {
       const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(o.quaternion);
       const pos = o.position.clone().addScaledVector(dir, spec.d / 2 + 0.1);
-      emitters.push({ pos, dir, rim, rings: [] });
+      emitters.push({ pos, dir, which: rim, rings: [] });
     }
   }
   for (const sx of [-1, 1]) {
     const x = sx * 5.2;
-    placeSpeaker({ w: 1.9, h: 1.5, d: 1.5, woofers: [[0, 0.62]], sub: true }, x, FLOOR_Y, -12.6, [0, 4], sx < 0 ? CYAN : MAGENTA, false);
-    placeSpeaker({ w: 1.4, h: 2.3, d: 1.1, woofers: [[-0.5, 0.38], [0.35, 0.28]], horn: true }, x, FLOOR_Y + 1.5, -12.4, [0, 4], sx < 0 ? CYAN : MAGENTA);
-    placeSpeaker({ w: 1.1, h: 2.2, d: 0.9, woofers: [[-0.3, 0.34]], horn: true }, sx * 9.3, FLOOR_Y, -3, [0, -3], sx < 0 ? MAGENTA : CYAN);
-    placeSpeaker({ w: 1.1, h: 2.2, d: 0.9, woofers: [[-0.3, 0.34]], horn: true }, sx * 6.5, FLOOR_Y, 6, [0, -2], sx < 0 ? CYAN : MAGENTA);
+    placeSpeaker({ w: 1.9, h: 1.5, d: 1.5, woofers: [[0, 0.62]], sub: true }, x, FLOOR_Y, -12.6, [0, 4], sx < 0 ? 'A' : 'B', false);
+    placeSpeaker({ w: 1.4, h: 2.3, d: 1.1, woofers: [[-0.5, 0.38], [0.35, 0.28]], horn: true }, x, FLOOR_Y + 1.5, -12.4, [0, 4], sx < 0 ? 'A' : 'B');
+    placeSpeaker({ w: 1.1, h: 2.2, d: 0.9, woofers: [[-0.3, 0.34]], horn: true }, sx * 9.3, FLOOR_Y, -3, [0, -3], sx < 0 ? 'B' : 'A');
+    placeSpeaker({ w: 1.1, h: 2.2, d: 0.9, woofers: [[-0.3, 0.34]], horn: true }, sx * 6.5, FLOOR_Y, 6, [0, -2], sx < 0 ? 'A' : 'B');
   }
 
   const speakerKit = makeSpeakerKit(THREE, parts);
@@ -279,15 +329,11 @@ export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
   const ringWaveLow = makeRibbon(THREE, hdr(THREE, MAGENTA, 1.2), true);
   const ringWaveHigh = makeRibbon(THREE, hdr(THREE, CYAN, 1.1), true);
   group.add(stageWave.mesh, ringWaveLow.mesh, ringWaveHigh.mesh);
+  platTint.push([stageWave.mesh.material, 'A', 1.3], [ringWaveLow.mesh.material, 'B', 1.2], [ringWaveHigh.mesh.material, 'A', 1.1]);
 
   // ----- spectrum wall behind the booth -----
   const bars = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 1, 0.12), new THREE.MeshBasicMaterial({ color: 0xffffff }), BARS);
   const col = new THREE.Color();
-  for (let i = 0; i < BARS; i++) {
-    const u = i / (BARS - 1);
-    col.setRGB(CYAN[0] + (MAGENTA[0] - CYAN[0]) * u, CYAN[1] + (MAGENTA[1] - CYAN[1]) * u, CYAN[2] + (MAGENTA[2] - CYAN[2]) * u).multiplyScalar(1.2);
-    bars.setColorAt(i, col);
-  }
   bars.frustumCulled = false;
   group.add(bars);
   const dummy = new THREE.Object3D();
@@ -301,12 +347,11 @@ export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
   const BEAMS = 8;
   const beamGeo = new THREE.CylinderGeometry(0.014, 0.014, 20, 6, 1, true);
   beamGeo.translate(0, -10, 0);
-  const COLS = [CYAN, MAGENTA, GREEN];
+  const COLS = ['A', 'B', 'C'];
   const beamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false });
   const beamMesh = new THREE.InstancedMesh(beamGeo, beamMat, BEAMS);
   beamMesh.frustumCulled = false;
   const beamObj = new THREE.Object3D();
-  for (let i = 0; i < BEAMS; i++) beamMesh.setColorAt(i, hdr(THREE, COLS[i % 3], 1.6));
   group.add(beamMesh);
   const truss = new THREE.Mesh(new THREE.BoxGeometry(18, 0.12, 0.12), new THREE.MeshStandardMaterial({ color: 0x15151f, metalness: 0.6, roughness: 0.4 }));
   truss.position.set(0, CEIL_Y - 0.1, -8);
@@ -320,13 +365,124 @@ export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
   hg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NH * 3), 3));
   hg.setAttribute('aSeed', new THREE.BufferAttribute(hs, 3));
   hg.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 100);
-  const hazeMat = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uPx: { value: 40 } }, vertexShader: HAZE_VERT, fragmentShader: HAZE_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const hazeMat = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uPx: { value: 40 }, uHaze: { value: 1 }, uA: { value: A } }, vertexShader: HAZE_VERT, fragmentShader: HAZE_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const hazePoints = new THREE.Points(hg, hazeMat);
   group.add(hazePoints);
+
+
+  // ----- the crowd: simple figures that bob with the bass (as many as the Crowd slider allows) -----
+  const CROWD_N = 90;
+  const crowdBody = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.17, 0.75, 4, 8), new THREE.MeshStandardMaterial({ color: 0x15151d, roughness: 0.8 }), CROWD_N);
+  const crowdHead = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshStandardMaterial({ color: 0x23202a, roughness: 0.7 }), CROWD_N);
+  crowdBody.frustumCulled = false;
+  crowdHead.frustumCulled = false;
+  const crowdSpots = [];
+  for (let i = 0; i < CROWD_N; i++) {
+    // a loose half-ring of dancers between you and the booth, and a few along the sides; none inside the listener's space
+    const ring = i % 3;
+    const ang = (((i * 0.61803) % 1) - 0.5) * Math.PI * 1.15;
+    const r = 4.6 + ring * 1.7 + ((i * 7) % 5) * 0.15;
+    crowdSpots.push({ x: Math.sin(ang) * r * 1.35, z: -Math.cos(ang) * r - 0.5, ph: (i * 2.399) % 6.283, k: 0.6 + ((i * 13) % 7) / 10 });
+  }
+  group.add(crowdBody, crowdHead);
+
+  // ----- disco ball: faceted mirror ball with light dots turning over the walls -----
+  const ball = new THREE.Group();
+  ball.position.set(0, CEIL_Y - 1.6, -6.5);
+  const ballMat = new THREE.MeshStandardMaterial({ color: 0xcfd6e6, metalness: 1, roughness: 0.12, flatShading: true, emissive: 0x222233, emissiveIntensity: 0.6 });
+  ball.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.65, 2), ballMat));
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.6, 6), new THREE.MeshBasicMaterial({ color: 0x555566 }));
+  rod.position.y = 1.1;
+  ball.add(rod);
+  const DOTS = 70;
+  const dotPos = new Float32Array(DOTS * 3);
+  for (let i = 0; i < DOTS; i++) {
+    const u = Math.random() * 2 - 1;
+    const a = Math.random() * Math.PI * 2;
+    const rr = 8.5 + Math.random() * 1.5;
+    dotPos.set([Math.sqrt(1 - u * u) * Math.cos(a) * rr, u * rr * 0.6, Math.sqrt(1 - u * u) * Math.sin(a) * rr], i * 3);
+  }
+  const dotGeo = new THREE.BufferGeometry();
+  dotGeo.setAttribute('position', new THREE.BufferAttribute(dotPos, 3));
+  const dotMat = new THREE.PointsMaterial({ size: 0.34, color: new THREE.Color(1.4, 1.4, 1.6), transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false });
+  const dots = new THREE.Points(dotGeo, dotMat);
+  dots.frustumCulled = false;
+  ball.add(dots);
+  group.add(ball);
+
+  // ----- moving heads: four spotlights that sweep and follow the mid -----
+  const HEADS = 4;
+  const headGeo = new THREE.ConeGeometry(0.7, 11, 18, 1, true);
+  headGeo.translate(0, -5.5, 0);
+  const headMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const headMesh = new THREE.InstancedMesh(headGeo, headMat, HEADS);
+  headMesh.frustumCulled = false;
+  group.add(headMesh);
+
+  // ----- LED screen behind the booth -----
+  const ledMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uMode: { value: 0 }, uBass: { value: 0 }, uMid: { value: 0 }, uHigh: { value: 0 }, uA: { value: A }, uB: { value: B }, uBands: { value: new Array(16).fill(0) } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: LED_FRAG,
+  });
+  const led = new THREE.Mesh(new THREE.PlaneGeometry(11, 4), ledMat);
+  led.position.set(0, 2.1, -14.45);
+  group.add(led);
+  const strobeLight = new THREE.PointLight(0xffffff, 0, 30);
+  strobeLight.position.set(0, 3, -6);
+  group.add(strobeLight);
 
   const state = { pump: 0, subPump: 0, spin: 0, pulse: 0 };
   const show = { lights: true, floorfx: true, ripples: true }; // the layers that are drawn by shaders and lights, not by one mesh
   const V3 = new THREE.Vector3();
+
+
+  const vis = (id) => !!T.comp[id] && layerOn[id] !== false;
+  function applyVis() {
+    speakerKit.meshes.forEach((m) => { m.visible = vis('speakers'); });
+    ringMesh.visible = vis('rings');
+    stageWave.mesh.visible = vis('stage');
+    ringWaveLow.mesh.visible = ringWaveHigh.mesh.visible = vis('around');
+    bars.visible = vis('wall');
+    beamMesh.visible = vis('lasers');
+    hazePoints.visible = vis('haze');
+    crowdBody.visible = crowdHead.visible = vis('crowd');
+    ball.visible = vis('discoball');
+    headMesh.visible = vis('heads');
+    led.visible = vis('screen');
+  }
+
+  /** Writes the current theme colours into everything that carries one. */
+  function recolor() {
+    A.set(...T.rgb.A);
+    B.set(...T.rgb.B);
+    for (const [mat, which, k] of platTint) mat.color.copy(tint(which, k));
+    speakerKit.recolor(tint);
+    const wA = T.rgb.A;
+    const wB = T.rgb.B;
+    for (let i = 0; i < BARS; i++) {
+      const u = i / (BARS - 1);
+      col.setRGB(wA[0] + (wB[0] - wA[0]) * u, wA[1] + (wB[1] - wA[1]) * u, wA[2] + (wB[2] - wA[2]) * u).multiplyScalar(1.2 * T.neon);
+      bars.setColorAt(i, col);
+    }
+    if (bars.instanceColor) bars.instanceColor.needsUpdate = true;
+    for (let i = 0; i < BEAMS; i++) beamMesh.setColorAt(i, tint(COLS[i % 3], 1.6));
+    if (beamMesh.instanceColor) beamMesh.instanceColor.needsUpdate = true;
+    for (let i = 0; i < HEADS; i++) headMesh.setColorAt(i, tint(i % 2 ? 'B' : 'A', 1.5));
+    if (headMesh.instanceColor) headMesh.instanceColor.needsUpdate = true;
+    lightA.color.copy(tint('A', 1));
+    lightB.color.copy(tint('B', 1));
+  }
+
+  function setHue(deg) {
+    T.hueDeg = deg;
+    const h = T.hex;
+    if (!h) return;
+    T.rgb.A = hexToRgb(deg ? shiftHue(h.a, deg) : h.a);
+    T.rgb.B = hexToRgb(deg ? shiftHue(h.b, deg) : h.b);
+    T.rgb.C = hexToRgb(deg ? shiftHue(h.accent, deg) : h.accent);
+    recolor();
+  }
 
   function updateRibbons(audio, t) {
     const wave = audio.wave;
@@ -361,7 +517,7 @@ export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
     }
   }
 
-  return {
+  const api = {
     name: 'DJ Space',
     group,
     background: new THREE.Color(0.008, 0.004, 0.018),
@@ -369,17 +525,34 @@ export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
 
     /** Shows or hides one named part (the ids in visuals/layerInfo.js). */
     setLayer(id, on) {
-      switch (id) {
-        case 'speakers': speakerKit.meshes.forEach((m) => { m.visible = on; }); break;
-        case 'rings': ringMesh.visible = on; break;
-        case 'stage': stageWave.mesh.visible = on; break;
-        case 'around': ringWaveLow.mesh.visible = on; ringWaveHigh.mesh.visible = on; break;
-        case 'wall': bars.visible = on; break;
-        case 'lasers': beamMesh.visible = on; break;
-        case 'haze': hazePoints.visible = on; break;
-        case 'lights': case 'floorfx': case 'ripples': show[id] = on; break;
-        default: break;
-      }
+      if (id === 'lights' || id === 'floorfx' || id === 'ripples') { show[id] = on; return; }
+      layerOn[id] = on;
+      applyVis();
+    },
+
+    /**
+     * The room's look (the `room` part of the DJ settings): style, colours, levels, floor and which parts are present.
+     * `keep` (optional) keeps only that many of the heaviest parts, for the frame-rate governor.
+     */
+    setTheme(r, keep = 99) {
+      const sd = STYLE_DEFS[r.style] ?? STYLE_DEFS.neon;
+      T.hex = resolveColors(r);
+      T.neon = r.neonLevel;
+      T.light = sd.light * r.lightLevel;
+      T.follow = !!r.followMusic;
+      T.comp = lightened(componentsOn(r), keep);
+      T.crowd = r.crowd;
+      T.screenMode = ['spectrum', 'wave', 'pattern'].indexOf(r.screenMode);
+      BASE.set(...sd.base);
+      roomMat.uniforms.uStrip.value = sd.strip * r.neonLevel;
+      roomMat.uniforms.uGridK.value = sd.grid;
+      floorMat.uniforms.uMode.value = Math.max(0, FLOOR_MODES.indexOf(floorMode(r)));
+      floorMat.uniforms.uNeon.value = r.neonLevel;
+      hazeMat.uniforms.uHaze.value = r.haze;
+      crowdBody.count = crowdHead.count = Math.round(CROWD_N * r.crowd);
+      if (!T.follow) T.hueDeg = 0;
+      setHue(T.hueDeg);
+      applyVis();
     },
 
     /**
@@ -403,8 +576,22 @@ export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
         if (s && show.ripples) arr[i].set(s.x, s.y, s.z, s.level);
         else arr[i].set(0, 0, 0, 0);
       }
-      lightA.intensity = show.lights ? 4 + audio.bass * 14 : 0;
-      lightB.intensity = show.lights ? 4 + audio.mid * 14 : 0;
+      lightA.intensity = show.lights ? (4 + audio.bass * 14) * T.light : 0;
+      lightB.intensity = show.lights ? (4 + audio.mid * 14) * T.light : 0;
+
+      // colour follows the music: a slow turn round the colour wheel, pushed along by the mid
+      if (T.follow && !reducedMotion) {
+        T.drift = (T.drift ?? 0) + dt * (6 + audio.mid * 30);
+        const d = Math.round(T.drift) % 360;
+        if (d !== Math.round(T.hueDeg)) setHue(d);
+      }
+
+      // strobe (only if the style or the user has it on): a white burst on a strong hit, as often as the flash guard allows
+      const strobeOn = vis('strobe');
+      if (strobeOn && audio.hit > 0.95 && t > T.strobeUntil && limiter.accept(t)) T.strobeUntil = t + 0.12;
+      const flashing = strobeOn && t < T.strobeUntil;
+      roomMat.uniforms.uStrobe.value = flashing ? 1 : 0;
+      strobeLight.intensity = flashing ? 40 : 0;
 
       // woofers pump
       speakerKit.pump(state.pump * 0.07, state.subPump * 0.12);
@@ -438,13 +625,67 @@ export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
           ringObj.scale.setScalar(0.4 + u * 1.9);
           ringObj.updateMatrix();
           ringMesh.setMatrixAt(r.slot, ringObj.matrix);
-          ringMesh.setColorAt(r.slot, ringColor.copy(em.rim instanceof THREE.Color ? em.rim : hdr(THREE, em.rim)).multiplyScalar(1.3 * (1 - u) * 0.5));
+          ringMesh.setColorAt(r.slot, ringColor.copy(tint(em.which, 1)).multiplyScalar(1.3 * (1 - u) * 0.5));
         }
       }
       ringMesh.instanceMatrix.needsUpdate = true;
       if (ringMesh.instanceColor) ringMesh.instanceColor.needsUpdate = true;
 
       updateRibbons(audio, t);
+
+      // crowd bobs with the bass
+      if (crowdBody.visible) {
+        const n = crowdBody.count;
+        for (let i = 0; i < n; i++) {
+          const c = crowdSpots[i];
+          const bob = reducedMotion ? 0 : Math.max(0, Math.sin(tt * 4 + c.ph)) * (0.03 + audio.bass * 0.16) * c.k;
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.position.set(c.x, FLOOR_Y + 0.55 + bob, c.z);
+          dummy.updateMatrix();
+          crowdBody.setMatrixAt(i, dummy.matrix);
+          dummy.position.set(c.x, FLOOR_Y + 1.18 + bob, c.z);
+          dummy.updateMatrix();
+          crowdHead.setMatrixAt(i, dummy.matrix);
+        }
+        crowdBody.instanceMatrix.needsUpdate = true;
+        crowdHead.instanceMatrix.needsUpdate = true;
+      }
+
+      // disco ball turns, its dots slide over the walls
+      if (ball.visible) {
+        ball.children[0].rotation.y = tt * 0.5;
+        dots.rotation.y = tt * 0.25;
+        ballMat.emissiveIntensity = 0.4 + audio.high * 1.2;
+        dotMat.opacity = 0.35 + audio.mid * 0.5;
+      }
+
+      // moving heads sweep, brighter with the mid
+      if (headMesh.visible) {
+        for (let i = 0; i < HEADS; i++) {
+          beamObj.position.set(-5.4 + i * 3.6, CEIL_Y - 0.2, -8);
+          beamObj.rotation.set(0.5 + Math.sin(tt * (0.6 + i * 0.13) + i * 1.7) * 0.5, 0, Math.sin(tt * (0.45 + i * 0.09) + i) * 0.6);
+          beamObj.updateMatrix();
+          headMesh.setMatrixAt(i, beamObj.matrix);
+        }
+        headMesh.instanceMatrix.needsUpdate = true;
+        headMat.opacity = 0.07 + audio.mid * 0.2;
+      }
+
+      // LED screen
+      if (led.visible) {
+        const u = ledMat.uniforms;
+        u.uTime.value = tt;
+        u.uMode.value = Math.max(0, T.screenMode);
+        u.uBass.value = audio.bass;
+        u.uMid.value = audio.mid;
+        u.uHigh.value = audio.high;
+        for (let i = 0; i < 16; i++) {
+          let m = 0;
+          for (let k = 0; k < 4; k++) m += audio.bands ? audio.bands[i * 4 + k] : 0;
+          u.uBands.value[i] = m / 4;
+        }
+      }
 
       // spectrum wall
       for (let i = 0; i < BARS; i++) {
@@ -475,4 +716,6 @@ export function buildDjSpace(THREE, { reducedMotion = false } = {}) {
       toDispose.length = 0;
     },
   };
+  api.setTheme(defaults().room);
+  return api;
 }
