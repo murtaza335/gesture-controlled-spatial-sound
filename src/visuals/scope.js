@@ -1,4 +1,5 @@
 import { CONFIG } from '../config.js';
+import { DEFAULT_VIS, shapeBand } from './reactivity.js';
 
 /** Waveform (left) + 64 log-spaced spectrum bars (right), from the master analyser. */
 export function createScope(waveCanvas, specCanvas) {
@@ -26,7 +27,7 @@ export function createScope(waveCanvas, specCanvas) {
   resize();
 
   return {
-    render(analyser, sampleRate) {
+    render(analyser, sampleRate, cfg = DEFAULT_VIS) {
       if (!analyser) return;
       if (!time) {
         time = new Uint8Array(analyser.fftSize);
@@ -53,8 +54,9 @@ export function createScope(waveCanvas, specCanvas) {
       wctx.shadowBlur = 6;
       wctx.beginPath();
       const step = Math.max(1, Math.floor(time.length / ww / 2));
+      const wk = cfg.sens * cfg.gain;
       for (let i = 0, x = 0; i < time.length; i += step, x = (i / time.length) * ww) {
-        const y = wh / 2 + ((time[i] - 128) / 128) * (wh / 2 - 4);
+        const y = wh / 2 + Math.max(-1, Math.min(1, ((time[i] - 128) / 128) * wk)) * (wh / 2 - 4);
         if (i === 0) wctx.moveTo(x, y);
         else wctx.lineTo(x, y);
       }
@@ -76,7 +78,7 @@ export function createScope(waveCanvas, specCanvas) {
         const i1 = Math.min(freq.length - 1, Math.max(i0, Math.ceil(f1 / binHz)));
         let m = 0;
         for (let i = i0; i <= i1; i++) m = Math.max(m, freq[i]);
-        const v = m / 255;
+        const v = shapeBand(m / 255, b, cfg);
         // fast attack, smooth fall
         bars[b] = v > bars[b] ? v : bars[b] * 0.85 + v * 0.15;
         const hue = 25 + (185 * b) / n; // warm bass → cool treble

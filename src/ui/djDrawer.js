@@ -31,6 +31,13 @@ export function createDjDrawer(drawerEl) {
       pages.set(id, page);
       return page;
     },
+    /** Greys out and disables every DJ page (study runs). */
+    setLocked(on) {
+      for (const page of pages.values()) {
+        page.classList.toggle('dj-locked', on);
+        page.toggleAttribute('inert', on);
+      }
+    },
     /** Shows a tab (the caller opens the drawer itself). */
     activate,
     has: (id) => pages.has(id),

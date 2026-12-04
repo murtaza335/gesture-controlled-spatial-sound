@@ -44,6 +44,7 @@ import { createStory, storySeen, markStorySeen, STORY_TRACK } from './story/stor
 import { createStoryOffer } from './ui/storyOffer.js';
 import { createDj } from './dj/djController.js';
 import { transportFeature } from './dj/transportFeature.js';
+import { visFeature } from './dj/visFeature.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
@@ -711,6 +712,7 @@ const st0 = () => store.state;
 installKeyboard(actions);
 const dj = createDj({ store, engine, ui, actions, deckEl: $('deck'), drawerEl: $('drawer') });
 dj.use(transportFeature());
+dj.use(visFeature());
 const scope = createScope($('wave'), $('spectrum'));
 
 // 3D scene loads lazily (keeps first paint fast); falls back to Light mode if WebGL is missing.
@@ -1041,7 +1043,7 @@ function loop(now) {
   }
   ui.frame(levels, !!(frame.right || frame.left), { gests, now, flash: controller.flash, bump: controller.bump });
   demoHud.update(now);
-  if (draw2d) scope.render(engine.analysers.master, engine.ctx.sampleRate);
+  if (draw2d) scope.render(engine.analysers.master, engine.ctx.sampleRate, st.visCfg);
   cpu.draw2dMs = ease(cpu.draw2dMs, draw2d ? performance.now() - t2d0 : 0);
   if (scene3 && st.quality === 'high') scene3.render(now, dt, st, engine.analysers, engine.ctx.sampleRate, view, frame.source === 'camera' ? frame.right?.lm ?? null : null);
   if (scene3 && st.quality === 'high' && !scene3.lost && !document.hidden && now > 3000) {

@@ -79,6 +79,7 @@ export function createDj({ store, engine, ui, actions, deckEl, drawerEl }) {
   store.subscribe((st) => {
     const locked = !!st.study.running;
     deck.setLocked(locked);
+    drawer.setLocked(locked);
     if (locked === wasLocked) return;
     wasLocked = locked;
     for (const f of features) f.onLock?.(locked);

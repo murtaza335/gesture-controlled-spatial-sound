@@ -8,6 +8,7 @@ import { buildDjSpace } from './three/worlds/djSpace.js';
 import { buildStoneHall } from './three/worlds/stoneHall.js';
 import { createFlashLimiter } from './flashLimiter.js';
 import { controlsAlpha } from './controlsFade.js';
+import { DEFAULT_VIS, shapeBand, meanBands, approach } from './reactivity.js';
 import { createHand3d } from './three/hand3d.js';
 import { worldsToDispose } from './worldCache.js';
 import { PARAMS } from '../audio/params.js';
@@ -195,12 +196,17 @@ export async function createScene3d(canvas) {
   const flashLimiter = createFlashLimiter({ reduced: reduceMotion });
   let bassAvg = 0;
   let lastHitT = -99;
-  function analyse(master, t, dt, sampleRate) {
+  function analyse(master, t, dt, sampleRate, cfg = DEFAULT_VIS) {
     if (!master) return;
     if (!freq) freq = new Uint8Array(master.frequencyBinCount);
     master.getByteFrequencyData(freq);
     if (!audio.wave) audio.wave = new Uint8Array(master.fftSize);
     master.getByteTimeDomainData(audio.wave);
+    const k = cfg.sens * cfg.gain; // the wave ribbons follow the sensitivity too
+    if (Math.abs(k - 1) > 1e-3) {
+      const w = audio.wave;
+      for (let i = 0; i < w.length; i++) w[i] = Math.max(0, Math.min(255, 128 + (w[i] - 128) * k));
+    }
     const binHz = sampleRate / master.fftSize;
     const lo = Math.log(30);
     const hi = Math.log(16000);
@@ -209,18 +215,12 @@ export async function createScene3d(canvas) {
       const i1 = Math.max(i0, Math.floor(Math.exp(lo + ((hi - lo) * (b + 1)) / BARS) / binHz));
       let m = 0;
       for (let i = i0; i <= Math.min(i1, freq.length - 1); i++) m = Math.max(m, freq[i]);
-      audio.bands[b] = m / 255;
+      audio.bands[b] = shapeBand(m / 255, b, cfg); // sensitivity, gate and per-range trim (reactivity.js)
     }
-    const mean = (a, b) => {
-      let s = 0;
-      for (let i = a; i < b; i++) s += audio.bands[i];
-      return s / (b - a);
-    };
-    const bass = mean(0, 16);
-    const rise = (v, cur) => damp(cur, v, v > cur ? 30 : 6, dt);
-    audio.bass = rise(bass, audio.bass);
-    audio.mid = rise(mean(16, 45), audio.mid);
-    audio.high = rise(mean(45, BARS), audio.high);
+    const bass = meanBands(audio.bands, 0, cfg.bassEnd);
+    audio.bass = approach(audio.bass, bass, cfg, dt);
+    audio.mid = approach(audio.mid, meanBands(audio.bands, cfg.bassEnd, cfg.midEnd), cfg, dt);
+    audio.high = approach(audio.high, meanBands(audio.bands, cfg.midEnd, BARS), cfg, dt);
     // a hit = bass jumps well above its recent average
     // (the flash limiter caps big flashes at 3 per second and blocks them under reduced motion)
     if (bass - bassAvg > 0.07 && bass > 0.35 && t - lastHitT > 0.22 && flashLimiter.accept(t)) lastHitT = t;
@@ -268,7 +268,7 @@ export async function createScene3d(canvas) {
       }
       stats.worlds = Object.keys(worlds).length;
       ring.visible = e < 0.5 && worldName === 'lake'; // the club has its own speakers and waves
-      analyse(analysers.master, t, dt, sampleRate);
+      analyse(analysers.master, t, dt, sampleRate, st.visCfg);
       if (ring.visible) {
         for (let i = 0; i < BARS; i++) {
           const v = audio.bands[Math.min(BARS - 1, Math.round((Math.min(i, BARS - i) / (BARS / 2)) * (BARS - 1)))];

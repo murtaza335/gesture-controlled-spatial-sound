@@ -53,3 +53,8 @@
 .deck-line::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid var(--accent); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5); }
 .deck-line::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid var(--accent); }
 .deck-loopbox { display: inline-flex; gap: 4px; align-items: center; }
+
+/* ---------- settings pages ---------- */
+.dj-label { font-size: 13px; color: var(--muted); min-width: 96px; }
+.dr-sec.dj-locked { opacity: 0.55; filter: grayscale(0.7); }
+.dr-sec.dj-locked::before { content: 'Locked during a study run, so results stay comparable'; display: block; margin-bottom: 10px; font-size: 12.5px; color: var(--muted); }
