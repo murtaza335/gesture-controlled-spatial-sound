@@ -31,6 +31,9 @@ export const engine = {
   roomAmount: 0, // 0 = no room ambience
   pose: null, // head pose; null = neutral (sounds move with the head)
   analysers: { master: null, perSource: new Map() },
+  live: null, // { capture, track } while a browser tab is being listened to (LIVE_AUDIO_PLAN.md)
+  liveHear: false, // false = just visualize (nothing is played), true = hear it here
+  onLiveEnded: null, // called with the removed track index when the browser ends the sharing
 
   async init() {
     const ctx = new AudioContext({ latencyHint: 'interactive' });
@@ -81,6 +84,61 @@ export const engine = {
     return this.tracks.length - 1;
   },
 
+  /**
+   * Adds a live tab (from startLiveCapture) as the last track and returns its index.
+   * `hear` false = the room reacts but nothing is played, so the original tab is not doubled.
+   * Only one live track exists at a time; a new one replaces the old.
+   */
+  addLiveTrack(capture, { hear = false } = {}) {
+    this.stopLive();
+    const track = {
+      name: capture.label,
+      live: true,
+      stems: [{ name: 'Live', stream: capture.stream, az: 0, el: 0, dist: 1.5 }],
+    };
+    this.tracks.push(track);
+    this.live = { capture, track };
+    this.liveHear = hear;
+    // The user clicked the browser's "Stop sharing" (or closed the tab).
+    capture.onEnded(() => {
+      if (this.live?.capture !== capture) return;
+      const i = this.stopLive();
+      this.onLiveEnded?.(i);
+    });
+    return this.tracks.length - 1;
+  },
+
+  get isLive() {
+    return !!this.live;
+  },
+
+  /** Hear the live sound (true) or only see it (false). */
+  setLiveHear(on) {
+    this.liveHear = on;
+    for (const s of this.sources.values()) if (s.live) s.setHear(on);
+  },
+
+  /**
+   * Ends the live capture: fades its sound out, stops the stream and removes the track. Returns the index it had, or -1.
+   * The caller loads another track afterwards. The live track is always last, so no other index moves.
+   */
+  stopLive() {
+    if (!this.live) return -1;
+    const { capture, track } = this.live;
+    this.live = null;
+    for (const [id, s] of [...this.sources]) {
+      if (!s.live) continue;
+      s.stop(0.2);
+      this.sources.delete(id);
+      this.analysers.perSource.delete(id);
+      this.followers.delete(id);
+    }
+    capture.stop();
+    const i = this.tracks.indexOf(track);
+    if (i >= 0) this.tracks.splice(i, 1);
+    return i;
+  },
+
   get latency() {
     if (!this.ctx) return { base: 0, output: 0 };
     return { base: this.ctx.baseLatency ?? 0, output: this.ctx.outputLatency ?? 0 };
@@ -88,16 +146,20 @@ export const engine = {
 
   /** Builds SoundSources for a track; returns source descriptors for the store. */
   loadTrack(index, { silent = false } = {}) {
+    const track = this.tracks[index];
+    // Leaving the live tab for a normal track ends the sharing, so the browser's indicator goes away.
+    // (The live track is last, so `index` is still right after it is removed.)
+    if (this.live && track !== this.live.track) this.stopLive();
     for (const s of this.sources.values()) s.stop(0.2);
     this.sources.clear();
     this.analysers.perSource.clear();
     this.followers.clear();
-    const track = this.tracks[index];
     const startAt = this.ctx.currentTime + 0.05;
-    this.transport = createTransport({ duration: Math.max(...track.stems.map((st) => st.buffer.duration)), speed: this.speed, now: startAt });
+    // A live sound has no length, so no music clock: the deck is switched off for it.
+    this.transport = track.live ? null : createTransport({ duration: Math.max(...track.stems.map((st) => st.buffer.duration)), speed: this.speed, now: startAt });
     this._lastLoopAt = -1;
     return track.stems.map((stem, id) => {
-      const src = new SoundSource(this, { id, name: stem.name, buffer: stem.buffer, startAt, silent });
+      const src = new SoundSource(this, { id, name: stem.name, buffer: stem.buffer, stream: stem.stream, hear: track.live ? this.liveHear : true, startAt, silent });
       src.setSpatialMode(this.spatialMode);
       src.setOutput(this.outputMode);
       src.setPosition(stem.az, stem.el, stem.dist);
