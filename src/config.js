@@ -56,6 +56,16 @@ export const CONFIG = {
     CUES_PER_TRACK: 4,
   },
   UI: { TIP_KEY: 'gsam.tipSeen', TIP_MS: 9000 }, // first-run welcome tip (UI_PLAN.md step 5)
+  // Listen to another browser tab (see LIVE_AUDIO_PLAN.md)
+  LIVE: {
+    START_GAIN: 0.8, // level the live sound ramps up to
+    RAMP_S: 0.3,
+    VIDEO_FPS: 1, // the picker needs video; we keep it tiny and stop it
+    WIDE_AZ: 35, // "Wide" mode: left and right as two sounds at -35 and +35 degrees
+    BANDS: [200, 2500], // Hz: Bass | Mid | High crossovers
+    TRACK_NAME: 'Live sound',
+  },
+
   // Built-in demo recording (see RECORDING_PLAN.md)
   RECORD: {
     MAX_MINUTES: 10,
