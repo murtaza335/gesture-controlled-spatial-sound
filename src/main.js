@@ -1155,3 +1155,36 @@ if (savedCal) ui.setCalibState('calibrated');
 ui.setSeg(ui.els.spatialSeg, 'hrtf');
 ui.setSeg(ui.els.outputSeg, 'orbs');
 ui.setSeg(ui.els.inputSeg, 'mouse');
+
+// Development only (removed by the build): try listening to a browser tab from the console before the real button
+// exists (LIVE_AUDIO_PLAN.md, phase 2). `await gsamLive.start()` visualizes; `gsamLive.start({ hear: true })` plays it in
+// 3D and silences the shared tab; `gsamLive.hear(true/false)` switches; `gsamLive.stop()` ends it.
+if (import.meta.env.DEV) {
+  engine.onLiveEnded = () => {
+    store.set({ tracks: engine.tracks.map((t) => ({ name: t.name })) });
+    actions.setTrack(0);
+    ui.toast('Tab sharing stopped', { ms: 2500 });
+  };
+  window.gsamLive = {
+    async start({ hear = false } = {}) {
+      const { startLiveCapture, describeCaptureError } = await import('./audio/liveCapture.js');
+      try {
+        const cap = await startLiveCapture({ silenceTab: hear });
+        const idx = engine.addLiveTrack(cap, { hear });
+        store.set({ tracks: engine.tracks.map((t) => ({ name: t.name })) });
+        actions.setTrack(idx);
+        return 'listening';
+      } catch (err) {
+        const msg = describeCaptureError(err);
+        if (msg) ui.toast(msg, { warn: true, ms: 5000 });
+        return msg ?? 'cancelled';
+      }
+    },
+    hear(on) { engine.setLiveHear(on); return on; },
+    stop() {
+      const i = engine.stopLive();
+      if (i >= 0) engine.onLiveEnded();
+      return i >= 0 ? 'stopped' : 'not listening';
+    },
+  };
+}
