@@ -11,11 +11,11 @@
       <header class="toolbar" id="toolbar" role="toolbar" aria-label="Main controls">
         <div class="tb-brand"><span class="tb-logo" aria-hidden="true"></span><h1>Spatial Mixer</h1></div>
 
-        <div class="tb-group" role="group" aria-label="Track">
-          <button class="btn tb-sq" id="btnPrev" aria-label="Previous track" title="Previous track ( [ )">◀</button>
+        <div class="tb-track" role="group" aria-label="Track">
+          <button class="tb-ico" id="btnPrev" aria-label="Previous track" title="Previous track ( [ )" data-icon="prev" data-icon-size="18"></button>
           <select id="trackSelect" class="select tb-select" aria-label="Track"></select>
-          <button class="btn tb-sq" id="btnNext" aria-label="Next track" title="Next track ( ] )">▶</button>
-          <button class="btn" id="btnUpload" title="Add your own audio file (or drop it on the window)">+ Add file</button>
+          <button class="tb-ico" id="btnNext" aria-label="Next track" title="Next track ( ] )" data-icon="next" data-icon-size="18"></button>
+          <button class="tb-ico" id="btnUpload" aria-label="Add your own audio file" title="Add your own audio file (or drop it on the window)" data-icon="plus" data-icon-size="18"></button>
           <input type="file" id="fileInput" accept="audio/*" hidden />
         </div>
 
@@ -25,38 +25,17 @@
           <span class="lbl-pause">Pause</span><span class="lbl-play">Play</span>
         </button>
 
-        <div class="tb-group">
-          <span class="tb-cap" id="capSound">Sound</span>
-          <div class="seg tb-seg" id="spatialSeg" role="group" aria-labelledby="capSound">
-            <button class="seg-btn active" data-mode="hrtf" title="Sounds are placed around your head: use headphones (S)">3D</button>
-            <button class="seg-btn" data-mode="stereo" title="Plain left / right stereo (S)">Stereo</button>
-            <span class="seg-thumb"></span>
-          </div>
-        </div>
-
-        <div class="tb-group">
-          <span class="tb-cap" id="capOutput">Output</span>
-          <div class="seg tb-seg" id="outputSeg" role="group" aria-labelledby="capOutput">
-            <button class="seg-btn active" data-mode="orbs" title="Each sound comes from its own spot (O)">Orbs</button>
-            <button class="seg-btn" data-mode="speakers" title="Sound comes out of the club's six speakers: Club world, 3D mode (O)">Speakers</button>
-            <span class="seg-thumb"></span>
-          </div>
-        </div>
-
-        <div class="tb-group">
-          <span class="tb-cap" id="capInput">Control with</span>
-          <div class="seg tb-seg" id="inputSeg" role="group" aria-labelledby="capInput">
-            <button class="seg-btn" data-mode="camera" title="Use your hands in front of the camera (M)">Hands</button>
-            <button class="seg-btn active" data-mode="mouse" title="Use the mouse (M)">Mouse</button>
-            <span class="seg-thumb"></span>
-          </div>
-        </div>
-
-        <button class="btn rec-btn" id="btnRecord" title="Record the tab with the app's own 3D audio (R)"><i class="rec-dot"></i><span id="btnRecordText">Record</span></button>
-
         <div class="tb-spacer"></div>
-        <button class="btn tb-help" id="btnSettings" aria-haspopup="dialog" aria-expanded="false" title="Display, accessibility, head tracking, calibration, recording, study ( , )">⚙ Settings</button>
-        <button class="btn tb-help" id="btnHelp" aria-label="Show help" title="Help and shortcuts (H)">? Help</button>
+
+        <div class="tb-chips" role="group" aria-label="How you hear and control (click to change)">
+          <button class="tb-chip" id="chipListen" title="How you hear: click to change (S switches 3D / stereo)"><span class="chip-ico" data-icon="headphones" data-icon-size="18"></span><span id="chipListenText">3D sound</span></button>
+          <button class="tb-chip" id="chipControl" title="How you control: click to change (M switches hands / mouse)"><span class="chip-ico" data-icon="mouse" data-icon-size="18"></span><span id="chipControlText">Mouse</span></button>
+        </div>
+        <span class="tb-div" aria-hidden="true"></span>
+        <button class="btn rec-btn" id="btnRecord" title="Record the tab with the app's own 3D audio (R)"><i class="rec-dot"></i><span id="btnRecordText">Record</span></button>
+        <button class="btn tb-watch" id="btnWatch" title="Watch mode: full screen, just the room and the waves (F)"><span class="chip-ico" data-icon="watch" data-icon-size="18"></span><span>Watch</span><kbd>F</kbd></button>
+        <button class="tb-ico" id="btnSettings" aria-haspopup="dialog" aria-expanded="false" aria-label="Setup" title="Setup: how you hear, control and see ( , )" data-icon="gear" data-icon-size="20"></button>
+        <button class="tb-ico" id="btnHelp" aria-label="Show help" title="Help and shortcuts (H)" data-icon="help" data-icon-size="20"></button>
       </header>
 
       <main class="main" id="main" data-view="stage">
@@ -161,6 +140,27 @@
         <nav class="dr-tabs" role="tablist" aria-label="Settings sections"><button class="dr-tab active" role="tab" data-tab="display" aria-selected="true">Display</button><button class="dr-tab" role="tab" data-tab="access" aria-selected="false">Accessibility</button><button class="dr-tab" role="tab" data-tab="head" aria-selected="false">Head tracking</button><button class="dr-tab" role="tab" data-tab="calib" aria-selected="false">Calibration</button><button class="dr-tab" role="tab" data-tab="record" aria-selected="false">Recording</button><button class="dr-tab" role="tab" data-tab="study" aria-selected="false">Study</button></nav>
         <div class="dr-body">
           <section class="dr-sec" data-tab="display" role="tabpanel">
+        <div class="group" id="hearGroup">
+          <div class="group-label">How you hear</div>
+          <div class="seg" id="spatialSeg" role="group" aria-label="Sound">
+            <button class="seg-btn active" data-mode="hrtf" title="Sounds are placed around your head: use headphones (S)">Headphones 3D</button>
+            <button class="seg-btn" data-mode="stereo" title="Plain left / right stereo (S)">Stereo</button>
+            <span class="seg-thumb"></span>
+          </div>
+          <div class="group-label">Sound comes from</div>
+          <div class="seg" id="outputSeg" role="group" aria-label="Output">
+            <button class="seg-btn active" data-mode="orbs" title="Each sound comes from its own spot (O)">Each sound</button>
+            <button class="seg-btn" data-mode="speakers" title="Sound comes out of the club's six speakers: Club world, 3D mode (O)">Club speakers</button>
+            <span class="seg-thumb"></span>
+          </div>
+          <div class="group-label">How you control</div>
+          <div class="seg" id="inputSeg" role="group" aria-label="Control with">
+            <button class="seg-btn" data-mode="camera" title="Use your hands in front of the camera (M)">Hands</button>
+            <button class="seg-btn active" data-mode="mouse" title="Use the mouse (M)">Mouse</button>
+            <span class="seg-thumb"></span>
+          </div>
+        </div>
+
         <div class="group">
           <div class="group-label">Visuals <span class="muted">V swaps 2D / 3D</span></div>
           <div class="seg" id="qualitySeg" role="group" aria-label="Visual quality">

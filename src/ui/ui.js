@@ -1,6 +1,8 @@
 import { sourceColor } from '../visuals/sourceColors.js';
 import { CONFIG } from '../config.js';
 import { PARAMS, PARAM_KEYS } from '../audio/params.js';
+import { hydrateIcons, icon } from './icons.js';
+import { listenChip, controlChip } from './links.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -42,6 +44,7 @@ export function createUI({ store, actions }) {
     dropzone: $('dropzone'),
     fileInput: $('fileInput'),
   };
+  hydrateIcons(document);
   const chips = Object.fromEntries(CHIPS.map((id) => [id, $(id)]));
   for (const id of ['g-select', 'g-adjust', 'g-fist']) chips[id].classList.add('left');
 
@@ -115,6 +118,23 @@ export function createUI({ store, actions }) {
     const b = e.target.closest('.seg-btn');
     if (b) actions.setQuality(b.dataset.mode);
   });
+  // ---------- status chips: say what is on, open the place to change it ----------
+  function setChip(btnId, textId, { icon: name, label }) {
+    const holder = $(btnId).querySelector('.chip-ico');
+    if (holder.dataset.icon !== name) {
+      holder.dataset.icon = name;
+      holder.textContent = '';
+      holder.append(icon(name, 18));
+    }
+    $(textId).textContent = label;
+  }
+  function renderChips(s) {
+    setChip('chipListen', 'chipListenText', listenChip(s));
+    setChip('chipControl', 'chipControlText', controlChip(s));
+  }
+  $('chipListen').addEventListener('click', () => actions.showSettings(true, 'display'));
+  $('chipControl').addEventListener('click', () => actions.showSettings(true, 'display'));
+  $('btnWatch').addEventListener('click', () => actions.toggleWatch());
   // ---------- head tracking (optional add-on) ----------
   const HEAD_TEXT = { off: 'Off', tracking: 'Tracking', holding: 'Looking for your face…', centring: 'Centring…', lost: 'Face lost' };
   $('tglHead').addEventListener('click', () => actions.toggleHead());
@@ -363,6 +383,7 @@ export function createUI({ store, actions }) {
       pop(els.pillInput);
     }
     if ('head' in patch) renderHead(s.head);
+    if ('head' in patch || 'inputMode' in patch || 'spatialMode' in patch || 'outputMode' in patch) renderChips(s);
     if ('room' in patch) {
       $('roomAmount').value = String(s.room);
       $('roomAmount').style.setProperty('--fill', `${s.room * 100}%`);
@@ -397,6 +418,7 @@ export function createUI({ store, actions }) {
 
   // ---------- per-frame updates ----------
   let frames = 0;
+  renderChips(store.state);
   return {
     toast,
     setSeg,

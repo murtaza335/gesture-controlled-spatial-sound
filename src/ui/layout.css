@@ -456,7 +456,6 @@ kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); borde
 .tb-cap { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .tb-select { width: 190px; }
 .tb-sq { width: 40px; padding: 0; font-size: 13px; }
-.tb-seg { width: 168px; }
 .tb-spacer { flex: 1; }
 .transport { display: inline-flex; align-items: center; gap: 8px; padding: 0 18px; font-weight: 700; font-size: 15px; background: var(--accent); border-color: var(--accent); color: #0a0c12; }
 .transport:hover { background: #a3bdff; border-color: #a3bdff; }
@@ -467,7 +466,7 @@ kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); borde
 .toolbar .rec-btn { width: auto; padding: 0 16px; font-weight: 700; border-color: #ff9a9a; }
 .toolbar .rec-btn.on { background: rgba(255, 90, 90, 0.25); }
 .tb-help { font-weight: 600; }
-@media (max-width: 1100px) { .tb-cap { display: none; } .tb-select { width: 140px; } .tb-seg { width: 150px; } }
+@media (max-width: 1100px) { .tb-select { width: 140px; } .tb-chip span:not(.chip-ico) { display: none; } }
 
 /* ---------- settings drawer: rarely used options, one topic at a time ---------- */
 .drawer { position: fixed; right: 0; top: var(--bar-h, 61px); bottom: 0; z-index: 30; width: 340px; display: flex; flex-direction: column; background: var(--panel); border-left: 1px solid var(--edge); box-shadow: -16px 0 40px rgba(0, 0, 0, 0.5); animation: drawer-in 0.3s var(--ease) both; }
@@ -497,3 +496,28 @@ kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); borde
 .quick-more { margin: 0 0 8px; font-size: 13px; }
 .toolbar :focus-visible, .dr-tab:focus-visible, .seg-btn:focus-visible { outline-offset: 3px; }
 .seg-btn:focus-visible { box-shadow: none; }
+
+/* ---------- UX plan U1: top bar with icons and status chips ---------- */
+.toolbar { flex-wrap: nowrap; gap: 12px; padding: 10px 16px; overflow-x: auto; scrollbar-width: none; }
+.toolbar > * { flex: none; }
+.tb-track { display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--edge); }
+.tb-track .select { border: 0; background: transparent; font-weight: 600; }
+.tb-ico { width: 40px; height: 40px; padding: 0; display: inline-grid; place-items: center; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--text); cursor: pointer; transition: background 0.2s, border-color 0.2s, transform 0.18s var(--spring); }
+.tb-ico:hover { background: rgba(255, 255, 255, 0.12); }
+.tb-ico:active { transform: scale(0.92); }
+.tb-ico.on { border-color: var(--accent); background: rgba(122, 162, 255, 0.25); }
+#btnSettings, #btnHelp { border-color: var(--edge); }
+.tb-chips { display: flex; gap: 8px; }
+.tb-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--edge); background: rgba(255, 255, 255, 0.05); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.2s, border-color 0.2s, transform 0.18s var(--spring); }
+.tb-chip:hover { background: rgba(255, 255, 255, 0.12); border-color: var(--text); }
+.tb-chip:active { transform: scale(0.96); }
+.tb-chip .chip-ico { display: inline-grid; color: var(--ok); }
+#chipControl .chip-ico { color: var(--left); }
+.tb-div { width: 1px; height: 28px; background: var(--edge); opacity: 0.6; }
+.tb-watch { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; border-color: var(--accent); background: rgba(122, 162, 255, 0.18); }
+.tb-watch:hover { background: rgba(122, 162, 255, 0.32); }
+.tb-watch kbd { font-size: 12px; color: var(--muted); border: 1px solid var(--edge); border-radius: 4px; padding: 0 5px; background: none; }
+.toolbar .transport { width: 48px; height: 48px; min-height: 48px; padding: 0; justify-content: center; border-radius: 50%; }
+.toolbar .transport .lbl-pause, .toolbar .transport .lbl-play { display: none !important; }
+.toolbar .rec-btn { width: auto; }
+.ico { flex: none; }

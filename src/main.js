@@ -394,6 +394,8 @@ const actions = {
   skipStory() {
     return story.skip();
   },
+  /** The Watch button: for now the same as immersive mode (UX_PLAN.md U4 gives it its own full-screen view). */
+  toggleWatch() { return actions.toggleImmersive(); },
   async toggleImmersive() {
     if (store.state.immersive) return actions.setImmersive(false);
     if (store.state.study.running) return actions.setImmersive(true); // shows the study message
