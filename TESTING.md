@@ -203,3 +203,15 @@ Automatic: `tests/links.test.js` (plain-words helpers, orbit button, club-speake
 - [ ] **Narrow window (< 1100 px):** the tool panel floats over the stage instead of squeezing it.
 - [ ] A person who has never seen the app can start, play, pick a sound, move it and find Watch mode without opening Setup or Help.
 
+
+
+## Listen to a tab (LIVE_AUDIO_PLAN.md, phases 2 and 3)
+Needs Chrome or Edge and a second tab playing music (Spotify web, YouTube). Automated: `npm test` covers the capture helper and the status chip wording; the sound itself can only be checked by listening.
+1. Sounds tool → **Listen to a tab** → the three-step card opens; press it again and it closes. In Firefox or Safari the whole section is missing.
+2. **Choose tab**, pick the music tab, tick **Share tab audio** → a "Live sound" track, a red **LIVE** badge, the chip says **Live · visualizing**, the room reacts, the studio makes **no** sound, and the music tab keeps playing as normal.
+3. **Hear it here** → the music tab goes quiet, the studio plays it in 3D, and you can grab and move the sound. If the browser cannot silence the tab mid-share you get "Choose the tab again to hear it here" and the picker opens again. **Not yet confirmed in a real browser.**
+4. While live: the deck is greyed with "Not available for live sound"; the Tempo and cues group and the Pitch slider are greyed; **Record** is disabled with its tooltip; pressing `R` shows "Recording is off while you listen to a tab".
+5. **Stop** (or Chrome's **Stop sharing**, or closing the music tab) → toast, back to the first track, deck and Record work again, Chrome's sharing indicator is gone.
+6. Choose a normal track while live (`]`) → sharing ends the same way.
+7. Cancel the picker → nothing changes and no error. Share without ticking audio → the message about **Share tab audio**.
+8. Pause the music in its tab → the room calms. Resume → it returns.

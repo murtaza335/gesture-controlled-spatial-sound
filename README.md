@@ -36,6 +36,7 @@ Camera access needs `localhost` or HTTPS.
 | Change it | **Left hand** pinch and drag up / down (relative); fist (hold) resets |
 | Sliders | Picked-sound card (right); synced with gestures. Whole-song tone is in the Mix tool |
 | Add your own audio | `+ Add` or drag a file onto the window |
+| Use music from another browser tab (Spotify web, YouTube…) | **Sounds** tool → **Listen to a tab** → choose the tab and tick **Share tab audio**. **Just visualize** keeps the tab playing as normal while the room reacts; **Hear it here** silences the tab and plays it in 3D so you can move it. Needs Chrome or Edge. The deck, pitch and Record are off while it runs. Plan: [LIVE_AUDIO_PLAN.md](LIVE_AUDIO_PLAN.md) |
 | Help | `H` or `?` |
 | Pick a sound | Click it in the Sounds tool or on the stage |
 | Play / pause | `Space` or the button |

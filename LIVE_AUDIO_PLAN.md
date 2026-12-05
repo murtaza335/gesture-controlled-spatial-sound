@@ -111,7 +111,7 @@ Add `CONFIG.LIVE = { START_GAIN: 0.8, RAMP_S: 0.3, VIDEO_FPS: 1, WIDE_AZ: 35, BA
 
 **Done when:** from the console you can load a live track, hear it in 3D, switch the gate, and stop it cleanly with no errors and no leftover audio.
 
-### Phase 3: The button and the states (1 day)
+### Phase 3: The button and the states (1 day) — BUILT 2026-12-05 (Sounds panel checked in a real browser without sharing; the sharing itself needs the manual list in TESTING.md)
 
 In the **Sounds** tool ([src/ui/toolPanels.js](src/ui/toolPanels.js)):
 
