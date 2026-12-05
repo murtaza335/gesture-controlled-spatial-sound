@@ -1,4 +1,5 @@
 import { CONFIG } from '../config.js';
+import { liveEchoRisks } from '../audio/liveCapture.js';
 
 const TUNABLES = [
   { label: 'Smooth cutoff', obj: CONFIG.SMOOTH, key: 'minCutoff', min: 0.1, max: 5, step: 0.05 },
@@ -10,6 +11,18 @@ const TUNABLES = [
 ];
 
 const PLOT_N = 150;
+
+/** The live tab's echo check (engine.liveDiagnostics + liveEchoRisks), a few lines in the panel. */
+function liveLines(d, fmt) {
+  const yn = (v) => (v === null ? 'unknown' : v ? 'yes' : 'NO');
+  const ms = (s) => (s === null ? '–' : `${fmt(s * 1000, 0)} ms`);
+  return [
+    `live         ${d.hear ? 'hear it here' : 'just visualize'} · tab silenced ${yn(d.tabSilenced)} · ${d.liveSources} live sound(s)`,
+    `live gains   gate ${fmt(d.maxOutGate)} · reverb ${fmt(d.maxWet)} · room send ${fmt(d.maxRoomSend)} · room ${fmt(d.roomAmount)} · mixer echo ${fmt(d.mixerEcho)}`,
+    `live timing  track ${ms(d.trackLatency)} · output ${ms(d.outputLatency)} · rate ${d.trackRate ?? '–'} / ${d.ctxRate ?? '–'} Hz`,
+    ...liveEchoRisks(d).map((r) => `  ! ${r}`),
+  ];
+}
 
 /** Debug panel (toggle with D): stats, raw vs filtered plot, and live tuning sliders. */
 export function createDebug(el) {
@@ -99,6 +112,7 @@ export function createDebug(el) {
         `detail       ${info.cpu?.tier ?? '–'}`,
         `panners      ${info.cpu?.panners ?? '–'} active (goal ≤ 16)`,
         `latency      base ${fmt(info.latency.base * 1000, 0)} ms · output ${fmt(info.latency.output * 1000, 0)} ms`,
+        ...(info.live ? liveLines(info.live, fmt) : []),
         `input        ${info.inputMode}   spatial ${info.spatialMode}`,
         `right hand   ${hand(info.gests?.right)}`,
         `left hand    ${hand(info.gests?.left)}`,

@@ -3,7 +3,7 @@ import './ui/dj.css';
 import { CONFIG } from './config.js';
 import { store } from './state/store.js';
 import { engine } from './audio/engine.js';
-import { startLiveCapture, describeCaptureError, isLiveCaptureSupported } from './audio/liveCapture.js';
+import { startLiveCapture, describeCaptureError, isLiveCaptureSupported, liveEchoRisks } from './audio/liveCapture.js';
 import { startCamera } from './input/camera.js';
 import { createHandTracker } from './input/handTracker.js';
 import { createMouseSimulator } from './input/mouseSimulator.js';
@@ -610,8 +610,19 @@ const actions = {
       const idx = engine.addLiveTrack(cap, { hear });
       store.set({ live: { on: true, hear }, tracks: engine.tracks.map((t) => ({ name: t.name })) });
       actions.setTrack(idx);
-      ui.toast(hear ? 'Listening to the tab. You hear it here now.' : 'Listening to the tab. Your music keeps playing there.', { ms: 3500 });
-      logger.log('live_start', { extra: { hear } });
+      if (hear && cap.silenced === false) {
+        // Chrome says it did not silence the tab: both copies would play (an echo). Say so instead of leaving a mystery.
+        ui.toast('Chrome did not silence that tab, so you may hear the song twice. Pause it there or use Just visualize.', { warn: true, ms: 7000 });
+      } else {
+        ui.toast(hear ? 'Listening to the tab. You hear it here now.' : 'Listening to the tab. Your music keeps playing there.', { ms: 3500 });
+      }
+      logger.log('live_start', { extra: { hear, silenced: cap.silenced } });
+      // Echo check for the console (and the debug panel, D): after the fade-in, what the live sound path really does.
+      setTimeout(() => {
+        if (!engine.isLive) return;
+        const d = engine.liveDiagnostics();
+        console.info('[live] echo check', d, liveEchoRisks(d));
+      }, 1000);
     } catch (err) {
       const msg = describeCaptureError(err);
       if (msg) ui.toast(msg, { warn: true, ms: 5000 });
@@ -1201,6 +1212,7 @@ function loop(now) {
     trackMs: tracker?.stats.trackMs,
     delegate: tracker?.stats.delegate ?? 'n/a',
     latency: engine.latency,
+    live: engine.isLive ? engine.liveDiagnostics() : null,
     inputMode: st.inputMode,
     spatialMode: st.spatialMode,
     head: { ...st.head, trackMs: headAddon?.stats?.trackMs, delegate: headAddon?.stats?.delegate ?? 'n/a' },

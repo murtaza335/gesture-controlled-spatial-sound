@@ -147,6 +147,31 @@ export const engine = {
     return i;
   },
 
+  /**
+   * What the live sound path is doing right now, for the echo check (liveEchoRisks) and the debug panel.
+   * Reads the real gain values, so it shows what the graph does, not what the app meant to do.
+   */
+  liveDiagnostics() {
+    const live = [...this.sources.values()].filter((s) => s.live);
+    const max = (f) => live.reduce((m, s) => Math.max(m, f(s)), 0);
+    const settings = this.live?.capture?.settings ?? {};
+    return {
+      live: !!this.live,
+      hear: this.liveHear,
+      tabSilenced: this.live ? (this.live.capture.silenced ?? null) : null,
+      liveSources: live.length,
+      maxOutGate: max((s) => s.outGate.gain.value),
+      maxWet: max((s) => s.wet.gain.value),
+      maxRoomSend: max((s) => s.roomSend.gain.value),
+      roomAmount: this.roomAmount,
+      mixerEcho: this.mixerState?.echoMix ?? 0,
+      trackLatency: settings.latency ?? null,
+      trackRate: settings.sampleRate ?? null,
+      ctxRate: this.ctx?.sampleRate ?? null,
+      outputLatency: this.ctx?.outputLatency ?? null,
+    };
+  },
+
   get latency() {
     if (!this.ctx) return { base: 0, output: 0 };
     return { base: this.ctx.baseLatency ?? 0, output: this.ctx.outputLatency ?? 0 };
@@ -384,6 +409,7 @@ export const engine = {
 
   /** Pushes the DJ mixer settings (EQ, filter, echo, flanger, width) into the effects chain. */
   applyMixer(mixer, bpm = 0) {
+    this.mixerState = mixer; // kept for liveDiagnostics
     this.fx?.apply(mixer, { bpm, speed: this.speed });
   },
 
