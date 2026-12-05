@@ -38,6 +38,33 @@ export function describeCaptureError(err) {
   return 'Could not listen to the tab. Please try again.';
 }
 
+/**
+ * Did the browser really silence the shared tab? Reads the audio track's settings after picking.
+ * true = Chrome reports it silenced, false = it reports it is NOT silenced, null = it does not say.
+ */
+export function tabSilenced(settings) {
+  const v = settings?.suppressLocalAudioPlayback;
+  return typeof v === 'boolean' ? v : null;
+}
+
+/**
+ * Everything that could make a live tab sound like an echo or a reverb, in plain words (empty = nothing found).
+ * `d` comes from engine.liveDiagnostics(). In the studio's own sound path a live tab is clean by default
+ * (measured with a click, NOTES.md "Echo hunt"), so each line here names something switched on, or the tab still audible.
+ */
+export function liveEchoRisks(d) {
+  if (!d?.live) return [];
+  const out = [];
+  if (d.hear && d.tabSilenced === false) out.push('The browser did not silence the shared tab: you hear the tab and the studio together (two copies, a short echo).');
+  if (d.hear && d.tabSilenced === null) out.push('The browser does not say whether the tab was silenced. If you hear the song twice, the tab is still playing too.');
+  if (d.liveSources > 1) out.push(`${d.liveSources} live sounds are playing the same tab.`);
+  if (!d.hear && d.maxOutGate > 0.01) out.push('Just visualize is on but the studio is still playing the tab.');
+  if (d.hear && d.maxWet > 0.01) out.push(`Reverb on the live sound is at ${Math.round(d.maxWet * 100)}%.`);
+  if (d.hear && d.roomAmount > 0) out.push(`Room ambience is on (${Math.round(d.roomAmount * 100)}%): wall echoes and a room tail.`);
+  if (d.hear && d.mixerEcho > 0) out.push(`The mixer Echo is on (${Math.round(d.mixerEcho * 100)}%).`);
+  return out;
+}
+
 /** Error with a name that describeCaptureError understands. */
 function noAudioError() {
   const e = new Error('The shared source has no audio track');
@@ -70,9 +97,13 @@ export async function startLiveCapture({ silenceTab = false, nav = navigator, St
   let stopped = false;
   const fire = () => { if (!stopped) { stopped = true; endedCbs.forEach((cb) => cb()); } };
   track.addEventListener('ended', fire); // the user clicked the browser's "Stop sharing"
+  let settings = {};
+  try { settings = track.getSettings?.() ?? {}; } catch { /* not available */ }
   return {
     stream,
     label: CONFIG.LIVE.TRACK_NAME,
+    settings, // what the browser applied (suppressLocalAudioPlayback, sampleRate, channelCount, latency...)
+    silenced: tabSilenced(settings),
     stop() {
       stopped = true;
       audioTracks.forEach((t) => t.stop());

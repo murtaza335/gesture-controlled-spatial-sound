@@ -1,10 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { isLiveCaptureSupported, buildCaptureConstraints, describeCaptureError, startLiveCapture } from '../src/audio/liveCapture.js';
+import { isLiveCaptureSupported, buildCaptureConstraints, describeCaptureError, startLiveCapture, tabSilenced, liveEchoRisks } from '../src/audio/liveCapture.js';
 
-function fakeTrack() {
+function fakeTrack(settings) {
   const listeners = {};
   return {
     stopped: false,
+    ...(settings ? { getSettings: () => settings } : {}),
 
     stop() { this.stopped = true; },
     addEventListener(type, cb) { listeners[type] = cb; },
@@ -117,5 +118,56 @@ describe('startLiveCapture', () => {
     a[0].emit('ended');
     expect(a.every((t) => t.stopped)).toBe(true);
     expect(cb).not.toHaveBeenCalled();
+  });
+});
+
+describe('tabSilenced', () => {
+  it('reads what the browser applied, and says unknown when it does not say', () => {
+    expect(tabSilenced({ suppressLocalAudioPlayback: true })).toBe(true);
+    expect(tabSilenced({ suppressLocalAudioPlayback: false })).toBe(false);
+    expect(tabSilenced({})).toBeNull();
+    expect(tabSilenced(undefined)).toBeNull();
+  });
+
+  it('startLiveCapture reports it from the audio track', async () => {
+    const { nav, a } = fakeNav();
+    a[0].getSettings = () => ({ suppressLocalAudioPlayback: false, sampleRate: 48000 });
+    const cap = await startLiveCapture({ nav, StreamCtor: FakeStream, silenceTab: true });
+    expect(cap.silenced).toBe(false);
+    expect(cap.settings.sampleRate).toBe(48000);
+  });
+
+  it('startLiveCapture says unknown when the track has no settings', async () => {
+    const { nav } = fakeNav();
+    const cap = await startLiveCapture({ nav, StreamCtor: FakeStream });
+    expect(cap.silenced).toBeNull();
+  });
+});
+
+describe('liveEchoRisks', () => {
+  const clean = { live: true, hear: true, tabSilenced: true, liveSources: 1, maxOutGate: 1, maxWet: 0, roomAmount: 0, mixerEcho: 0 };
+
+  it('finds nothing in the default hear-it-here path, or when nothing is live', () => {
+    expect(liveEchoRisks(clean)).toEqual([]);
+    expect(liveEchoRisks({ ...clean, live: false })).toEqual([]);
+    expect(liveEchoRisks(null)).toEqual([]);
+  });
+
+  it('names a tab the browser did not silence as two copies', () => {
+    expect(liveEchoRisks({ ...clean, tabSilenced: false })[0]).toMatch(/did not silence/);
+    expect(liveEchoRisks({ ...clean, tabSilenced: null })[0]).toMatch(/does not say/);
+  });
+
+  it('a tab that keeps playing is fine in Just visualize, as long as the studio is silent', () => {
+    expect(liveEchoRisks({ ...clean, hear: false, tabSilenced: false, maxOutGate: 0 })).toEqual([]);
+    expect(liveEchoRisks({ ...clean, hear: false, tabSilenced: false, maxOutGate: 1 })[0]).toMatch(/still playing/);
+  });
+
+  it('names doubled live sounds, reverb, room ambience and the mixer echo', () => {
+    const r = liveEchoRisks({ ...clean, liveSources: 2, maxWet: 0.15, roomAmount: 0.6, mixerEcho: 0.3 });
+    expect(r.join(' ')).toMatch(/2 live sounds/);
+    expect(r.join(' ')).toMatch(/Reverb .* 15%/);
+    expect(r.join(' ')).toMatch(/Room ambience is on \(60%\)/);
+    expect(r.join(' ')).toMatch(/Echo is on \(30%\)/);
   });
 });
