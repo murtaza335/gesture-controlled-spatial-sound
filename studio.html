@@ -86,9 +86,11 @@
           <div class="tool-body"></div>
           <p class="tool-link"><b>Connected</b> Low, Mid and High here are the same three ranges the room lights up with (see Lights).</p>
         </section>
-        <section class="tool" data-tool="room" aria-labelledby="th-room" hidden>
-          <header class="tool-head"><h2 id="th-room">Room</h2><p>Choose where you are listening. The echo of the place changes too.</p></header>
-          <div class="tool-body">
+        <section class="tool" data-tool="scene" aria-labelledby="th-scene" hidden>
+          <header class="tool-head"><h2 id="th-scene">Scene</h2><p>Where you are listening, and how the room lights up with the music.</p></header>
+          <div class="scene-sec" data-section="room" aria-labelledby="sh-room">
+          <header class="scene-sec-head"><h3 id="sh-room">Room</h3><p>Choose where you are listening. The echo of the place changes too.</p></header>
+          <div class="tool-body" data-section="room">
             <div class="tool-page room-pick">
               <div class="seg head-cam" id="camSeg" role="group" aria-label="3D camera">
             <button class="seg-btn active" data-mode="outside" title="Watch the scene from outside">Outside</button>
@@ -109,12 +111,12 @@
           <div class="sl head-room"><label for="roomAmount">Room ambience</label><input id="roomAmount" type="range" min="0" max="1" step="0.05" value="0"><output id="roomOut">off</output></div>
             </div>
           </div>
-          <p class="tool-link"><b>Connected</b> The room you pick here is what Watch mode shows full screen.</p>
-        </section>
-        <section class="tool" data-tool="lights" aria-labelledby="th-lights" hidden>
-          <header class="tool-head"><h2 id="th-lights">Lights</h2><p>See which part of the sound drives each light and wave.</p></header>
-          <div class="tool-body"></div>
-          <p class="tool-link"><b>Connected</b> Kill Bass in Mix and the bass lights go still, so you can see and hear it at once.</p>
+          </div>
+          <div class="scene-sec" data-section="lights" aria-labelledby="sh-lights">
+            <header class="scene-sec-head"><h3 id="sh-lights">Lights</h3><p>How bright the room is, and which part of the sound drives each light and wave.</p></header>
+            <div class="tool-body" data-section="lights"></div>
+          </div>
+          <p class="tool-link"><b>Connected</b> The room you pick here is what Watch mode shows full screen. Kill Bass in Mix and the bass lights go still, so you can see and hear it at once.</p>
         </section>
       </aside>
 
@@ -162,21 +164,14 @@
 
       <section class="deck" id="deck" aria-label="Playback and DJ controls" hidden></section>
 
-      <section class="scope" aria-hidden="true">
-        <canvas id="wave"></canvas>
-        <canvas id="spectrum"></canvas>
-      </section>
-
-      <section class="hud" id="hud">
-        <div class="param-card" id="paramCard">
+      <section class="hud" id="hud" data-input="mouse">
+        <div class="param-card off" id="paramCard">
           <div class="param-top"><span class="param-name" id="paramName">Bass</span><span class="param-val" id="paramVal">+0.0 dB</span></div>
           <div class="param-bar"><i id="paramFill"></i><b></b></div>
           <div class="param-sub" id="paramSub">Left hand: hold up 1–5 fingers to switch</div>
         </div>
 
         <div class="hud-main">
-          <div class="hint" id="hint"><span id="hintText">Pinch near a sound and move your hand</span></div>
-          <div class="readout" id="readout"></div>
           <div class="mouse-tips" id="mouseTips">
             <span><kbd>Drag</kbd> move a sound</span>
             <span><kbd>Wheel</kbd> nearer / farther</span>
@@ -201,10 +196,17 @@
       </section>
 
       <aside class="panel" id="panel" aria-label="Picked sound">
-        <div class="group">
-          <div class="group-label">Tone <span class="muted">for this sound</span></div>
-          <div class="sliders" id="sliders"></div>
+        <div class="panel-scroll" id="panelScroll">
+          <div class="group">
+            <div class="group-label">Tone <span class="muted">for this sound</span></div>
+            <div class="sliders" id="sliders"></div>
+          </div>
         </div>
+        <section class="panel-scope" aria-hidden="true">
+          <div class="group-label">Output <span class="muted">wave · spectrum</span></div>
+          <canvas id="wave"></canvas>
+          <canvas id="spectrum"></canvas>
+        </section>
       </aside>
 
       <aside class="drawer" id="drawer" role="dialog" aria-label="Setup" hidden>
@@ -393,7 +395,7 @@
               <tr><td><kbd>T</kbd></td><td>Head tracking on / off (optional)</td></tr>
               <tr><td><kbd>Z</kbd></td><td>Recentre head</td></tr>
               <tr><td><kbd>F</kbd></td><td>Watch mode: the room and waves full screen</td></tr>
-              <tr><td><kbd>Alt</kbd> + <kbd>1</kbd>–<kbd>5</kbd></td><td>Open a tool: Sounds, Move, Mix, Room, Lights</td></tr>
+              <tr><td><kbd>Alt</kbd> + <kbd>1</kbd>–<kbd>4</kbd></td><td>Open a tool: Sounds, Move, Mix, Scene</td></tr>
               <tr><td><kbd>I</kbd></td><td>Immersive mode (full screen, with head tracking)</td></tr>
               <tr><td><kbd>L</kbd></td><td>Look to listen (with head tracking)</td></tr>
               <tr><td><kbd>W</kbd></td><td>Simulated lean (<code>?headsim</code> only)</td></tr>

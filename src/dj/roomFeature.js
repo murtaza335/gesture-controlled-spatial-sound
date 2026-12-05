@@ -82,8 +82,8 @@ export function roomFeature() {
         group('Room style', 'the whole look in one go',
           h('div', { class: 'dj-stack' }, ctl.style.el, ctl.palette.el, ctl.custom, ctl.follow.el)),
         h('hr', { class: 'dj-sep' }),
-        group('Lighting', '',
-          h('div', { class: 'dj-stack' }, ctl.light.el, ctl.neon.el, ctl.haze.el, h('div', { class: 'dj-grid' }, h('span', { class: 'dj-label', text: 'Floor' }), ctl.floor.el))),
+        group('Haze and floor', '',
+          h('div', { class: 'dj-stack' }, ctl.haze.el, h('div', { class: 'dj-grid' }, h('span', { class: 'dj-label', text: 'Floor' }), ctl.floor.el))),
         h('hr', { class: 'dj-sep' }),
         group('Parts of the room', 'switch each on or off',
           h('div', { class: 'dj-stack' }, partsBox, ctl.crowd.el, h('div', { class: 'dj-grid' }, h('span', { class: 'dj-label', text: 'Screen' }), ctl.screen.el),
@@ -99,6 +99,13 @@ export function roomFeature() {
             ctl.pip.el,
             h('p', { class: 'dj-note', text: 'The left cup glows with what your left ear hears, the right cup with your right.' }),
             button({ label: 'Reset listener', onClick: () => set({ scale: 1.6, skin: 'warm', phones: '#3b4a8c', faceCue: true, pip: false }) }))),
+      );
+      // how bright the room is lives at the top of Scene › Lights, next to how it reacts to the music
+      const lightsPage = dj.drawer.addPage('roomLights', 'Lights');
+      lightsPage.append(
+        group('Brightness', 'the big coloured lights and the neon',
+          h('div', { class: 'dj-stack' }, ctl.light.el, ctl.neon.el)),
+        h('hr', { class: 'dj-sep' }),
       );
       paint();
     },

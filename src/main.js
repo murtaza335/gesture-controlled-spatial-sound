@@ -844,7 +844,7 @@ const st0 = () => store.state;
 installKeyboard(actions);
 const watchMode = createWatchMode({ store, actions, mainEl: $('main'), getDj: () => dj, getScene: () => scene3, getEngine: () => engine });
 const tour = createTour({ store });
-const soundCard = createSoundCard({ store, panelEl: $('panel'), getDj: () => dj });
+const soundCard = createSoundCard({ store, panelEl: $('panelScroll'), getDj: () => dj }); // scrolls with Tone, above the pinned scope
 const tools = createToolPanels({ railEl: $('rail'), panelEl: $('toolPanel'), appEl: appEl });
 const dj = createDj({ store, engine, ui, actions, getScene: () => scene3, blocked: () => storyLocked, deckEl: $('deck'), tools });
 dj.use(transportFeature());
@@ -1187,7 +1187,7 @@ function loop(now) {
     });
     overlay.render(frame, gests);
   }
-  ui.frame(levels, !!(frame.right || frame.left), { gests, now, flash: controller.flash, bump: controller.bump });
+  ui.frame(levels, !!(frame.right || frame.left), { gests, now, flash: controller.flash, bump: controller.bump, leftHand: !!frame.left });
   demoHud.update(now);
   if (draw2d) scope.render(engine.analysers.master, engine.ctx.sampleRate, st.visCfg);
   cpu.draw2dMs = ease(cpu.draw2dMs, draw2d ? performance.now() - t2d0 : 0);

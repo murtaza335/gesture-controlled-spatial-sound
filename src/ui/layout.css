@@ -34,8 +34,8 @@ button, select, input { font: inherit; color: inherit; }
   height: 100%;
   display: grid;
   grid-template-columns: 76px auto 1fr 300px;
-  grid-template-rows: auto 1fr auto 64px 128px;
-  grid-template-areas: 'bar bar bar bar' 'rail tool main panel' 'rail tool deck panel' 'rail tool scope panel' 'rail tool hud panel';
+  grid-template-rows: auto 1fr auto auto;
+  grid-template-areas: 'bar bar bar bar' 'rail tool main panel' 'rail tool deck panel' 'rail tool hud panel';
   opacity: 0;
   transform: scale(0.985);
   transition: opacity 0.7s var(--ease), transform 0.7s var(--ease);
@@ -122,8 +122,8 @@ button, select, input { font: inherit; color: inherit; }
 .app.immersive .imm-hud.show span { animation: imm-fade 0.6s 3.2s forwards; }
 @keyframes imm-fade { to { opacity: 0; max-width: 0; } }
 /* immersive: clear everything except the scene */
-.app.immersive { grid-template-columns: 0 0 1fr 0; grid-template-rows: 0 1fr 0 0 0; }
-.app.immersive .toolbar, .app.immersive .rail, .app.immersive .toolpanel, .app.immersive .panel, .app.immersive .scope, .app.immersive .hud, .app.immersive .cam-card, .app.immersive .stage-legend { display: none; }
+.app.immersive { grid-template-columns: 0 0 1fr 0; grid-template-rows: 0 1fr 0 0; }
+.app.immersive .toolbar, .app.immersive .rail, .app.immersive .toolpanel, .app.immersive .panel, .app.immersive .hud, .app.immersive .cam-card, .app.immersive .stage-legend { display: none; }
 .app.immersive .main[data-view='3d'] .stage-view { display: none; }
 @media (prefers-reduced-motion: reduce) { .app.immersive .imm-hud span { animation-duration: 0.01s; } }
 .head-cam { margin-top: 10px; }
@@ -146,14 +146,8 @@ button, select, input { font: inherit; color: inherit; }
 @keyframes toast-out { to { opacity: 0; transform: translateY(-8px) scale(0.96); } }
 
 /* ---------- HUD ---------- */
-.hud { grid-area: hud; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 24px; background: linear-gradient(0deg, var(--bg2), var(--bg)); border-top: 1px solid var(--line); }
+.hud { grid-area: hud; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 24px; min-height: 56px; background: linear-gradient(0deg, var(--bg2), var(--bg)); border-top: 1px solid var(--line); }
 .hud-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.hint { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
-.hint span { display: inline-block; transition: opacity 0.2s, transform 0.3s var(--ease); }
-.hint.swap span { opacity: 0; transform: translateY(6px); }
-.hint.active span { color: var(--accent); }
-.readout { color: var(--muted); font-variant-numeric: tabular-nums; min-height: 1.4em; }
-.readout b { color: var(--text); font-weight: 600; }
 .pills { display: flex; gap: 8px; flex-shrink: 0; }
 .pill { padding: 4px 11px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--edge); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; transition: color 0.3s, border-color 0.3s, background 0.3s, transform 0.3s var(--spring); }
 .pill.pop { transform: scale(1.12); color: var(--text); border-color: var(--accent); background: rgba(228, 255, 79, 0.15); }
@@ -161,7 +155,9 @@ button, select, input { font: inherit; color: inherit; }
 .pill.bad { color: var(--danger); }
 
 /* ---------- side panel ---------- */
-.panel { grid-area: panel; background: var(--panel); border-left: 1px solid var(--line); padding: 18px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+/* the panel itself doesn't scroll: the Tone card scrolls in .panel-scroll, the scope is pinned below it */
+.panel { grid-area: panel; background: var(--panel); border-left: 1px solid var(--line); min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.panel-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 18px 16px; display: flex; flex-direction: column; gap: 18px; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; }
 .panel h1 { font-size: 17px; margin: 0; letter-spacing: -0.02em; }
 .group-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between; }
@@ -245,14 +241,21 @@ button, select, input { font: inherit; color: inherit; }
 .help b { color: var(--text); }
 kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; font: 12px ui-monospace, monospace; color: var(--text); }
 
-/* ---------- scope ---------- */
-.scope { grid-area: scope; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border-top: 1px solid var(--line); }
-.scope { min-height: 0; overflow: hidden; }
-.scope canvas { width: 100%; height: 64px; display: block; background: var(--bg2); }
+/* ---------- scope: waveform + spectrum pinned to the bottom of the right sidebar ---------- */
+.panel-scope { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
+.panel-scope .group-label { margin-bottom: 2px; }
+.panel-scope canvas { display: block; width: 100%; border-radius: 4px; background: var(--bg2); }
+#wave { height: 56px; }
+#spectrum { height: 80px; }
 
 /* ---------- param card + gesture chips ---------- */
 .hud { gap: 20px; }
 .param-card { flex: 0 0 230px; padding: 10px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); transition: border-color 0.3s, box-shadow 0.3s, background 0.3s; }
+/* shown only in camera mode while a left hand is tracked (ui.js); in camera mode it keeps its
+   space when hidden so the gesture chips beside it don't jump, in mouse mode it takes none */
+.param-card { opacity: 1; visibility: visible; transition: border-color 0.3s, box-shadow 0.3s, background 0.3s, opacity 0.22s ease, visibility 0s linear 0s; }
+.param-card.off { opacity: 0; visibility: hidden; transition: border-color 0.3s, box-shadow 0.3s, background 0.3s, opacity 0.3s ease, visibility 0s linear 0.3s; }
+.hud[data-input='mouse'] .param-card { display: none; }
 .param-card.bump { border-color: var(--accent); box-shadow: 0 0 22px rgba(228, 255, 79, 0.35); background: rgba(228, 255, 79, 0.08); }
 .param-card.changed .param-name { animation: name-pop 0.45s var(--spring); }
 @keyframes name-pop { from { transform: scale(0.85); opacity: 0.4; } }
@@ -544,6 +547,14 @@ kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); borde
 .tool-link b { color: var(--accent); margin-right: 6px; }
 .tool.dj-locked .tool-head::after { content: 'Locked during a study run, so results stay comparable'; display: block; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
 .tool.dj-locked .tool-body { opacity: 0.55; filter: grayscale(0.7); }
+/* Scene = two sections (Room, Lights) in one tool, split by a hairline */
+.scene-sec { display: flex; flex-direction: column; gap: 14px; }
+.scene-sec + .scene-sec { margin-top: 6px; padding-top: 20px; border-top: 1px solid var(--line); }
+.scene-sec-head h3 { margin: 0; font-size: 17px; letter-spacing: -0.01em; }
+.scene-sec-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+/* a study run locks only the visuals pages of Lights, as it locked the old Lights tool */
+.scene-sec.dj-locked .scene-sec-head::after { content: 'Locked during a study run, so results stay comparable'; display: block; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.scene-sec.dj-locked .tool-page[data-page='visuals'] { opacity: 0.55; filter: grayscale(0.7); }
 .room-pick .head-cam:first-child { margin-top: 0; }
 @media (max-width: 1100px) {
   .toolpanel { position: fixed; left: 76px; top: var(--bar-h, 61px); bottom: 0; z-index: 25; box-shadow: 16px 0 40px rgba(0, 0, 0, 0.5); }
@@ -565,8 +576,8 @@ kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); borde
 .pick-btn.on { border-color: var(--accent); background: rgba(228, 255, 79, 0.28); color: #fff; }
 
 /* ---------- UX plan U4: Watch mode ---------- */
-.app.watch { grid-template-columns: 0 0 1fr 0; grid-template-rows: 0 1fr 0 0 0; }
-.app.watch .toolbar, .app.watch .rail, .app.watch .toolpanel, .app.watch .panel, .app.watch .scope, .app.watch .hud, .app.watch .deck, .app.watch .cam-card, .app.watch .stage-legend, .app.watch .drawer { display: none; }
+.app.watch { grid-template-columns: 0 0 1fr 0; grid-template-rows: 0 1fr 0 0; }
+.app.watch .toolbar, .app.watch .rail, .app.watch .toolpanel, .app.watch .panel, .app.watch .hud, .app.watch .deck, .app.watch .cam-card, .app.watch .stage-legend, .app.watch .drawer { display: none; }
 .app.watch .main[data-view='3d'] .stage-view { display: none; }
 .wm[hidden] { display: none; }
 .wm { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
