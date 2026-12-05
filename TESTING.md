@@ -215,3 +215,4 @@ Needs Chrome or Edge and a second tab playing music (Spotify web, YouTube). Auto
 6. Choose a normal track while live (`]`) → sharing ends the same way.
 7. Cancel the picker → nothing changes and no error. Share without ticking audio → the message about **Share tab audio**.
 8. Pause the music in its tab → the room calms. Resume → it returns.
+9. **If you hear an echo:** press `D` and read the three `live` lines. `tab silenced NO` (or a warning toast after picking) = Chrome kept the tab playing, so two copies play. `room`, `reverb` or `mixer echo` above 0 = an effect is on (Room tool, Immersive mode or a scene turn the room on; the mixer Echo is saved between visits). `2 live sound(s)` = a bug. The same check is printed in the console as `[live] echo check`. Also try: pause the song in its tab; if the echo stops but the studio still plays, the tab was not silenced.
