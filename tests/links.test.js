@@ -24,6 +24,10 @@ describe('status chips', () => {
   it('shows what is on in plain words', () => {
     expect(listenChip({ spatialMode: 'hrtf', outputMode: 'orbs' }).label).toBe('3D sound');
     expect(listenChip({ spatialMode: 'hrtf', outputMode: 'speakers' }).label).toContain('club speakers');
+    expect(listenChip({ spatialMode: 'hrtf', outputMode: 'orbs', live: { on: true, hear: false } }).label).toBe('Live · visualizing');
+    expect(listenChip({ spatialMode: 'hrtf', outputMode: 'orbs', live: { on: true, hear: true } }).label).toBe('Live · 3D sound');
+    expect(listenChip({ spatialMode: 'stereo', outputMode: 'orbs', live: { on: true, hear: true } }).label).toBe('Live · Stereo');
+    expect(listenChip({ spatialMode: 'hrtf', outputMode: 'orbs', live: { on: false, hear: false } }).label).toBe('3D sound');
     expect(listenChip({ spatialMode: 'stereo', outputMode: 'orbs' }).label).toBe('Stereo');
     expect(controlChip({ inputMode: 'mouse', head: { enabled: false } }).label).toBe('Mouse');
     expect(controlChip({ inputMode: 'camera', head: { enabled: false } }).label).toBe('Hands');

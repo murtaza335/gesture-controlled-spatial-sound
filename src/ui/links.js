@@ -23,6 +23,10 @@ export function placeText(s) {
 
 /** The status chip for how you hear: what is on, in plain words. */
 export function listenChip(st) {
+  if (st.live?.on) {
+    if (!st.live.hear) return { icon: 'eye', label: 'Live · visualizing' };
+    return { icon: st.spatialMode === 'stereo' ? 'speaker' : 'headphones', label: st.spatialMode === 'stereo' ? 'Live · Stereo' : 'Live · 3D sound' };
+  }
   if (st.spatialMode === 'stereo') return { icon: 'speaker', label: 'Stereo' };
   return { icon: 'headphones', label: st.outputMode === 'speakers' ? '3D · club speakers' : '3D sound' };
 }

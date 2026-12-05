@@ -49,6 +49,28 @@
               <button class="btn" id="btnCloneSound" title="Copy the picked sound into an empty spot (+)"><span class="chip-ico" data-icon="copy" data-icon-size="18"></span>Copy sound</button>
               <button class="btn" id="btnAddFile" title="Add your own audio file"><span class="chip-ico" data-icon="plus" data-icon-size="18"></span>Add a file</button>
             </div>
+            <div class="live-box" id="liveBox" hidden>
+              <button class="btn" id="btnListenTab" aria-expanded="false" aria-controls="liveHelp" title="Use the music playing in another Chrome tab, for example Spotify"><span class="chip-ico" data-icon="headphones" data-icon-size="18"></span>Listen to a tab</button>
+              <div class="live-help" id="liveHelp" hidden>
+                <p><b>Use music you already play.</b></p>
+                <ol>
+                  <li>Play music in another Chrome tab.</li>
+                  <li>Press <b>Choose tab</b>.</li>
+                  <li>Pick that tab and tick <b>Share tab audio</b>.</li>
+                </ol>
+                <button class="btn primary" id="btnChooseTab">Choose tab</button>
+                <small>Your music stays on this computer.</small>
+              </div>
+              <div class="live-on" id="liveOn" hidden>
+                <span class="live-badge">LIVE</span>
+                <div class="seg" id="liveSeg" role="group" aria-label="What to do with the tab's sound">
+                  <button class="seg-btn active" data-mode="watch" title="The tab keeps playing as normal; the room reacts to it">Just visualize</button>
+                  <button class="seg-btn" data-mode="hear" title="The tab goes quiet; you hear it here in 3D and can move it">Hear it here</button>
+                  <span class="seg-thumb"></span>
+                </div>
+                <button class="btn" id="btnStopLive">Stop</button>
+              </div>
+            </div>
           </div>
           <p class="tool-link"><b>Connected</b> The sound you pick here lights up on the stage and fills the Tone card on the right.</p>
         </section>

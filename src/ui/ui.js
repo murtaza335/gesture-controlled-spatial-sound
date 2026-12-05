@@ -3,6 +3,7 @@ import { CONFIG } from '../config.js';
 import { PARAMS, PARAM_KEYS } from '../audio/params.js';
 import { hydrateIcons, icon } from './icons.js';
 import { listenChip, controlChip } from './links.js';
+import { isLiveCaptureSupported } from '../audio/liveCapture.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -143,6 +144,26 @@ export function createUI({ store, actions }) {
   $('btnWatch').addEventListener('click', () => actions.toggleWatch());
   $('btnCloneSound').addEventListener('click', () => actions.cloneFocused());
   $('btnAddFile').addEventListener('click', () => els.fileInput.click());
+  // ---------- listen to another browser tab (LIVE_AUDIO_PLAN.md) ----------
+  $('liveBox').hidden = !isLiveCaptureSupported(); // Firefox and Safari can't share tab sound: no button at all
+  $('btnListenTab').addEventListener('click', () => {
+    const help = $('liveHelp');
+    help.hidden = !help.hidden;
+    $('btnListenTab').setAttribute('aria-expanded', String(!help.hidden));
+  });
+  $('btnChooseTab').addEventListener('click', () => actions.startLive());
+  $('liveSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('.seg-btn');
+    if (b) actions.setLiveHear(b.dataset.mode === 'hear');
+  });
+  $('btnStopLive').addEventListener('click', () => actions.stopLive());
+  function renderLive(s) {
+    const on = s.live.on;
+    $('btnListenTab').hidden = on;
+    if (on) $('liveHelp').hidden = true;
+    $('liveOn').hidden = !on;
+    setSeg($('liveSeg'), s.live.hear ? 'hear' : 'watch');
+  }
   // ---------- head tracking (optional add-on) ----------
   const HEAD_TEXT = { off: 'Off', tracking: 'Tracking', holding: 'Looking for your face…', centring: 'Centring…', lost: 'Face lost' };
   $('tglHead').addEventListener('click', () => actions.toggleHead());
@@ -391,7 +412,8 @@ export function createUI({ store, actions }) {
       pop(els.pillInput);
     }
     if ('head' in patch) renderHead(s.head);
-    if ('head' in patch || 'inputMode' in patch || 'spatialMode' in patch || 'outputMode' in patch) renderChips(s);
+    if ('live' in patch) renderLive(s);
+    if ('head' in patch || 'inputMode' in patch || 'spatialMode' in patch || 'outputMode' in patch || 'live' in patch) renderChips(s);
     if ('quality' in patch || 'detail' in patch || 'a11yMode' in patch) renderLookAccess(s);
     if ('study' in patch) renderStudyTab(s);
     if ('room' in patch) {
@@ -425,6 +447,7 @@ export function createUI({ store, actions }) {
   // ---------- per-frame updates ----------
   let frames = 0;
   renderChips(store.state);
+  renderLive(store.state);
   renderLookAccess(store.state);
   renderStudyTab(store.state);
   return {
