@@ -2,15 +2,14 @@
 // It owns: the Deck, the extra settings pages, loading/saving, and the study lock. Each feature adds itself through
 // `dj.use(feature)`, where a feature is { init(dj), update(now, dt), onSettings(settings, patch) }.
 import { createDeck } from '../ui/deck.js';
-import { createDjDrawer } from '../ui/djDrawer.js';
 import { load, save, update as updateSettings, defaults } from '../state/djSettings.js';
 
 const SAVE_DELAY_MS = 400;
 
-export function createDj({ store, engine, ui, actions, getScene, blocked, deckEl, drawerEl }) {
+export function createDj({ store, engine, ui, actions, getScene, blocked, deckEl, tools }) {
   const NEUTRAL = defaults();
   const deck = createDeck(deckEl);
-  const drawer = createDjDrawer(drawerEl);
+  const drawer = tools; // the tool panels stand in for the old settings-drawer pages (UX_PLAN.md U2)
   const features = [];
   const byId = {};
   const listeners = new Set();
@@ -56,9 +55,8 @@ export function createDj({ store, engine, ui, actions, getScene, blocked, deckEl
       feature.init?.(dj);
       return feature;
     },
-    /** Opens the settings drawer on one of the DJ pages. */
+    /** Opens the tool that holds one of the DJ pages. */
     openTab(id) {
-      ui.showSettings(true);
       drawer.activate(id);
     },
     /** After Start: loads the saved settings and shows the Deck. */

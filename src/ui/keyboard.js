@@ -5,6 +5,11 @@ const BY_FINGERS = Object.fromEntries(PARAM_KEYS.filter((k) => PARAMS[k].fingers
 /** Global shortcuts. Ignored while typing in an input. `actions.state()` returns the store state. */
 export function installKeyboard(actions) {
   window.addEventListener('keydown', (e) => {
+    if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[1-5]$/.test(e.code) && actions.state().started) { // Alt+1…5: open a tool
+      actions.openTool(Number(e.code.slice(5)) - 1);
+      e.preventDefault();
+      return;
+    }
     const tag = e.target?.tagName;
     if (tag === 'TEXTAREA' || (tag === 'INPUT' && e.target.type !== 'range') || e.ctrlKey || e.metaKey || e.altKey) return;
     const st = actions.state();

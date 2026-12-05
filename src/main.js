@@ -49,6 +49,7 @@ import { legendFeature } from './dj/legendFeature.js';
 import { spinFeature } from './dj/spinFeature.js';
 import { roomFeature } from './dj/roomFeature.js';
 import { mixerFeature } from './dj/mixerFeature.js';
+import { createToolPanels, TOOLS } from './ui/toolPanels.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
@@ -227,6 +228,7 @@ const actions = {
   nudgeSpeed: (dir) => dj.f.transport?.nudgeSpeed(dir),
   toggleSpin: () => dj.f.spin?.toggle(),
   openMixer: () => dj.openTab('mixer'),
+  openTool: (i) => tools.open(TOOLS[i]?.id ?? null),
   killBand: (band) => dj.f.mixer?.kill(band),
   cloneFocused: () => controller.cloneSource(),
   removeFocused: () => controller.removeSource(),
@@ -719,7 +721,8 @@ const loc = createLocalizationTest({
 let lastPointAt = 0;
 const st0 = () => store.state;
 installKeyboard(actions);
-const dj = createDj({ store, engine, ui, actions, getScene: () => scene3, blocked: () => storyLocked, deckEl: $('deck'), drawerEl: $('drawer') });
+const tools = createToolPanels({ railEl: $('rail'), panelEl: $('toolPanel'), appEl: appEl });
+const dj = createDj({ store, engine, ui, actions, getScene: () => scene3, blocked: () => storyLocked, deckEl: $('deck'), tools });
 dj.use(transportFeature());
 dj.use(visFeature());
 dj.use(legendFeature());

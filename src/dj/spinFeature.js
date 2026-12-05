@@ -113,7 +113,6 @@ export function spinFeature() {
         },
       });
       ctl.lap = slider({ label: 'Lap', min: S.LAP_MIN_S, max: S.LAP_MAX_S, step: 1, value: S.DEFAULT_LAP_S, reset: S.DEFAULT_LAP_S, fmt: secs, title: 'Seconds for one full turn around you', onInput: (v) => dj.set({ spin: { lapS: v } }) });
-      dj.deck.rows.knobs.append(h('span', { class: 'deck-orbit' }, ctl.mode.el), ctl.lap.el);
 
       // Motion page
       ctl.pageOn = toggle({ label: 'Orbit: sounds circle you', kbd: 'G', onChange: (on) => dj.set({ spin: { on } }) });
@@ -133,6 +132,8 @@ export function spinFeature() {
 
       const page = dj.drawer.addPage('motion', 'Motion');
       page.append(
+        h('div', { class: 'dj-stack tool-first' }, ctl.mode.el, ctl.lap.el),
+        h('hr', { class: 'dj-sep' }),
         group('Orbit', 'sounds circle around you',
           h('div', { class: 'dj-stack' },
             ctl.pageOn.el,

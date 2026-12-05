@@ -38,6 +38,64 @@
         <button class="tb-ico" id="btnHelp" aria-label="Show help" title="Help and shortcuts (H)" data-icon="help" data-icon-size="20"></button>
       </header>
 
+      <nav class="rail" id="rail" aria-label="Tools"></nav>
+
+      <aside class="toolpanel" id="toolPanel" aria-label="Tool panel">
+        <section class="tool" data-tool="sounds" aria-labelledby="th-sounds">
+          <header class="tool-head"><h2 id="th-sounds">Sounds</h2><p>Pick a sound here or on the stage. Everything else then works on it.</p></header>
+          <div class="tool-body">
+            <ul class="sources" id="sourceList"></ul>
+            <div class="tool-actions">
+              <button class="btn" id="btnCloneSound" title="Copy the picked sound into an empty spot (+)"><span class="chip-ico" data-icon="copy" data-icon-size="18"></span>Copy sound</button>
+              <button class="btn" id="btnAddFile" title="Add your own audio file"><span class="chip-ico" data-icon="plus" data-icon-size="18"></span>Add a file</button>
+            </div>
+          </div>
+          <p class="tool-link"><b>Connected</b> The sound you pick here lights up on the stage and fills the Tone card on the right.</p>
+        </section>
+        <section class="tool" data-tool="move" aria-labelledby="th-move" hidden>
+          <header class="tool-head"><h2 id="th-move">Move</h2><p>Let sounds circle your head on their own.</p></header>
+          <div class="tool-body"></div>
+          <p class="tool-link"><b>Connected</b> Orbiting sounds show a ring on the stage. Grab one and it stops; let go and it carries on from there.</p>
+        </section>
+        <section class="tool" data-tool="mix" aria-labelledby="th-mix" hidden>
+          <header class="tool-head"><h2 id="th-mix">Mix</h2><p>Shape the whole song. The picked sound has its own tone on the right.</p></header>
+          <div class="tool-body"></div>
+          <p class="tool-link"><b>Connected</b> Low, Mid and High here are the same three ranges the room lights up with (see Lights).</p>
+        </section>
+        <section class="tool" data-tool="room" aria-labelledby="th-room" hidden>
+          <header class="tool-head"><h2 id="th-room">Room</h2><p>Choose where you are listening. The echo of the place changes too.</p></header>
+          <div class="tool-body">
+            <div class="tool-page room-pick">
+              <div class="seg head-cam" id="camSeg" role="group" aria-label="3D camera">
+            <button class="seg-btn active" data-mode="outside" title="Watch the scene from outside">Outside</button>
+            <button class="seg-btn" data-mode="inside" title="Stand in the middle of the sounds">Inside</button>
+            <span class="seg-thumb"></span>
+          </div>
+          <div class="world-picker head-cam" id="worldSeg" role="group" aria-label="3D space (N cycles)">
+            <button class="seg-btn world-card active" data-mode="dj" title="A club with speakers and visible sound waves (N)"><i class="wc-thumb wc-dj"></i><span>DJ Space</span></button>
+            <button class="seg-btn world-card" data-mode="lake" title="A quiet night lake (N)"><i class="wc-thumb wc-lake"></i><span>Still Lake</span></button>
+            <button class="seg-btn world-card" data-mode="hall" title="A long stone hall with columns, haze and a long echo (N)"><i class="wc-thumb wc-hall"></i><span>Stone Hall</span></button>
+          </div>
+          <div class="group-label head-cam">Scenes <span class="muted">place, music, output and echo in one tap</span></div>
+          <div class="scene-row" id="sceneRow" role="group" aria-label="Scenes">
+            <button class="btn scene-btn" data-preset="club" title="Loud and tight: the band through the club speakers">Club</button>
+            <button class="btn scene-btn" data-preset="forest" title="A quiet night by the lake, sounds all around you">Forest</button>
+            <button class="btn scene-btn" data-preset="cathedral" title="Rain and bells in a long stone hall">Cathedral</button>
+          </div>
+          <div class="sl head-room"><label for="roomAmount">Room ambience</label><input id="roomAmount" type="range" min="0" max="1" step="0.05" value="0"><output id="roomOut">off</output></div>
+            </div>
+          </div>
+          <p class="tool-link"><b>Connected</b> The room you pick here is what Watch mode shows full screen.</p>
+        </section>
+        <section class="tool" data-tool="lights" aria-labelledby="th-lights" hidden>
+          <header class="tool-head"><h2 id="th-lights">Lights</h2><p>See which part of the sound drives each light and wave.</p></header>
+          <div class="tool-body"></div>
+          <p class="tool-link"><b>Connected</b> Kill Bass in Mix and the bass lights go still, so you can see and hear it at once.</p>
+        </section>
+      </aside>
+
+      
+
       <main class="main" id="main" data-view="stage">
         <div class="view stage-view" id="stageWrap">
           <canvas id="stage" aria-label="Sound stage: shows where each sound sits around your head"></canvas>
@@ -118,12 +176,7 @@
         </div>
       </section>
 
-      <aside class="panel" id="panel">
-        <div class="group">
-          <div class="group-label">Sounds <span class="muted">click to focus</span></div>
-          <ul class="sources" id="sourceList"></ul>
-        </div>
-
+      <aside class="panel" id="panel" aria-label="Picked sound">
         <div class="group">
           <div class="group-label">Tone <span class="muted" id="toneTarget">focused sound</span></div>
           <div class="seg" id="toneSeg" role="group" aria-label="Apply tone to">
@@ -208,23 +261,7 @@
           <button class="btn head-intro-btn" id="btnIntro" title="Play the short head tracking introduction again">Replay introduction</button>
           <button class="btn head-intro-btn" id="btnStory" title="A 90-second guided piece by the lake at night (Esc skips it)">Play First Night (90 s)</button>
           <button class="btn head-imm" id="btnImmersive" title="Full screen, inside view, room ambience and look to listen (I)">Enter immersive mode <kbd>I</kbd></button>
-          <div class="seg head-cam" id="camSeg" role="group" aria-label="3D camera">
-            <button class="seg-btn active" data-mode="outside" title="Watch the scene from outside">Outside</button>
-            <button class="seg-btn" data-mode="inside" title="Stand in the middle of the sounds">Inside</button>
-            <span class="seg-thumb"></span>
-          </div>
-          <div class="world-picker head-cam" id="worldSeg" role="group" aria-label="3D space (N cycles)">
-            <button class="seg-btn world-card active" data-mode="dj" title="A club with speakers and visible sound waves (N)"><i class="wc-thumb wc-dj"></i><span>DJ Space</span></button>
-            <button class="seg-btn world-card" data-mode="lake" title="A quiet night lake (N)"><i class="wc-thumb wc-lake"></i><span>Still Lake</span></button>
-            <button class="seg-btn world-card" data-mode="hall" title="A long stone hall with columns, haze and a long echo (N)"><i class="wc-thumb wc-hall"></i><span>Stone Hall</span></button>
-          </div>
-          <div class="group-label head-cam">Scenes <span class="muted">place, music, output and echo in one tap</span></div>
-          <div class="scene-row" id="sceneRow" role="group" aria-label="Scenes">
-            <button class="btn scene-btn" data-preset="club" title="Loud and tight: the band through the club speakers">Club</button>
-            <button class="btn scene-btn" data-preset="forest" title="A quiet night by the lake, sounds all around you">Forest</button>
-            <button class="btn scene-btn" data-preset="cathedral" title="Rain and bells in a long stone hall">Cathedral</button>
-          </div>
-          <div class="sl head-room"><label for="roomAmount">Room ambience</label><input id="roomAmount" type="range" min="0" max="1" step="0.05" value="0"><output id="roomOut">off</output></div>
+          
           <div class="muted head-note">Uses the camera to follow your head. Hand gestures pause while it is on; use the mouse.</div>
         </div>
 

@@ -135,6 +135,8 @@ export function createUI({ store, actions }) {
   $('chipListen').addEventListener('click', () => actions.showSettings(true, 'display'));
   $('chipControl').addEventListener('click', () => actions.showSettings(true, 'display'));
   $('btnWatch').addEventListener('click', () => actions.toggleWatch());
+  $('btnCloneSound').addEventListener('click', () => actions.cloneFocused());
+  $('btnAddFile').addEventListener('click', () => els.fileInput.click());
   // ---------- head tracking (optional add-on) ----------
   const HEAD_TEXT = { off: 'Off', tracking: 'Tracking', holding: 'Looking for your face…', centring: 'Centring…', lost: 'Face lost' };
   $('tglHead').addEventListener('click', () => actions.toggleHead());

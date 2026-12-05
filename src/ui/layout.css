@@ -33,9 +33,9 @@ button, select, input { font: inherit; color: inherit; }
 .app {
   height: 100%;
   display: grid;
-  grid-template-columns: 1fr 300px;
+  grid-template-columns: 76px auto 1fr 300px;
   grid-template-rows: auto 1fr auto 64px 128px;
-  grid-template-areas: 'bar bar' 'main panel' 'deck panel' 'scope panel' 'hud panel';
+  grid-template-areas: 'bar bar bar bar' 'rail tool main panel' 'rail tool deck panel' 'rail tool scope panel' 'rail tool hud panel';
   opacity: 0;
   transform: scale(0.985);
   transition: opacity 0.7s var(--ease), transform 0.7s var(--ease);
@@ -122,8 +122,8 @@ button, select, input { font: inherit; color: inherit; }
 .app.immersive .imm-hud.show span { animation: imm-fade 0.6s 3.2s forwards; }
 @keyframes imm-fade { to { opacity: 0; max-width: 0; } }
 /* immersive: clear everything except the scene */
-.app.immersive { grid-template-columns: 1fr 0; grid-template-rows: 0 1fr 0 0 0; }
-.app.immersive .toolbar, .app.immersive .panel, .app.immersive .scope, .app.immersive .hud, .app.immersive .cam-card, .app.immersive .stage-legend { display: none; }
+.app.immersive { grid-template-columns: 0 0 1fr 0; grid-template-rows: 0 1fr 0 0 0; }
+.app.immersive .toolbar, .app.immersive .rail, .app.immersive .toolpanel, .app.immersive .panel, .app.immersive .scope, .app.immersive .hud, .app.immersive .cam-card, .app.immersive .stage-legend { display: none; }
 .app.immersive .main[data-view='3d'] .stage-view { display: none; }
 @media (prefers-reduced-motion: reduce) { .app.immersive .imm-hud span { animation-duration: 0.01s; } }
 .head-cam { margin-top: 10px; }
@@ -521,3 +521,31 @@ kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); borde
 .toolbar .transport .lbl-pause, .toolbar .transport .lbl-play { display: none !important; }
 .toolbar .rec-btn { width: auto; }
 .ico { flex: none; }
+
+/* ---------- UX plan U2: the tool rail and its panels ---------- */
+.rail { grid-area: rail; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 0; background: var(--bg2); border-right: 1px solid var(--line); overflow-y: auto; }
+.rail-btn { width: 60px; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1px solid transparent; border-radius: 14px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.18s var(--spring); }
+.rail-btn:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+.rail-btn:active { transform: scale(0.94); }
+.rail-btn.active { background: rgba(122, 162, 255, 0.22); border-color: var(--accent); color: #fff; }
+.rail-btn.locked::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--left); position: absolute; margin: -22px -34px 0 0; }
+.toolpanel { grid-area: tool; width: 300px; background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; display: flex; flex-direction: column; animation: tool-in 0.25s var(--ease) both; }
+.toolpanel[hidden] { display: none; }
+@keyframes tool-in { from { opacity: 0; transform: translateX(-12px); } }
+.tool { display: flex; flex-direction: column; gap: 14px; padding: 18px 16px; min-height: 100%; }
+.tool[hidden] { display: none; }
+.tool-head h2 { margin: 0; font-size: 19px; letter-spacing: -0.02em; }
+.tool-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.tool-body { display: flex; flex-direction: column; gap: 14px; }
+.tool-page { display: flex; flex-direction: column; gap: 4px; }
+.tool-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tool-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 10px; font-size: 13px; font-weight: 600; border-style: dashed; }
+.tool-link { margin: auto 0 0; padding: 12px; border-radius: 12px; background: rgba(122, 162, 255, 0.08); border: 1px solid var(--line); font-size: 12.5px; line-height: 1.5; color: #c9d0e2; }
+.tool-link b { color: var(--accent); margin-right: 6px; }
+.tool.dj-locked .tool-head::after { content: 'Locked during a study run, so results stay comparable'; display: block; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.tool.dj-locked .tool-body { opacity: 0.55; filter: grayscale(0.7); }
+.room-pick .head-cam:first-child { margin-top: 0; }
+@media (max-width: 1100px) {
+  .toolpanel { position: fixed; left: 76px; top: var(--bar-h, 61px); bottom: 0; z-index: 25; box-shadow: 16px 0 40px rgba(0, 0, 0, 0.5); }
+}
+@media (prefers-reduced-motion: reduce) { .toolpanel { animation: none; } }

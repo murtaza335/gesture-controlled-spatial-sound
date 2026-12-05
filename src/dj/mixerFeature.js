@@ -253,7 +253,7 @@ export function mixerFeature() {
       const st = dj.store.state;
       if (st.sources.length) buildStrips();
       apply();
-      if (dj.drawer.isClosed() || ctl.meter.offsetParent === null) return;
+      if (ctl.meter.offsetParent === null) return; // its tool is folded away
       const an = engine.analysers.master;
       if (!an) return;
       meterBuf ??= new Float32Array(an.fftSize);

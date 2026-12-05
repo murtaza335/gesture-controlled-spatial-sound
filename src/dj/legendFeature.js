@@ -127,7 +127,7 @@ export function legendFeature() {
       const lv = dj.getScene?.()?.levels();
       if (!lv) return;
       if (mini && !mini.el.hidden) for (const m of mini.meters) m.i.style.transform = `scaleX(${Math.min(1, lv[m.k]).toFixed(3)})`;
-      if (page.hidden || dj.drawer.isClosed()) return;
+      if (page.offsetParent === null) return; // its tool is folded away
       for (const r of rows) if (r.meter.isConnected) r.meter.style.transform = `scaleX(${Math.min(1, lv[r.l.driver] ?? 0).toFixed(3)})`;
     },
   };

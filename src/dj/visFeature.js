@@ -22,7 +22,6 @@ export function visFeature() {
 
   function paint() {
     const v = dj.settings.vis;
-    ctl.deckSens.set(v.sens);
     ctl.sens.set(v.sens);
     ctl.gate.set(v.gate);
     ctl.smooth.set(v.smoothing);
@@ -43,9 +42,6 @@ export function visFeature() {
         title: 'How strongly the picture reacts to the sound. The sound itself does not change. Double-click to reset.',
         onInput: (v) => set({ sens: v }),
       };
-      ctl.deckSens = slider({ label: 'Sensitivity', ...sensOpts });
-      dj.deck.rows.knobs.append(ctl.deckSens.el);
-
       ctl.sens = slider({ label: 'Sensitivity', ...sensOpts });
       ctl.gate = slider({ label: 'Hiss gate', min: 0, max: 0.2, step: 0.01, value: 0, reset: 0, fmt: pct, title: 'Ignore very quiet sound, so hiss and room noise do not move the picture', onInput: (v) => set({ gate: v }) });
       ctl.smooth = chips({
@@ -62,7 +58,7 @@ export function visFeature() {
 
       const page = dj.drawer.addPage('visuals', 'Visuals');
       page.append(
-        group('Sensitivity', 'picture only, never the sound',
+        group('How strongly the room reacts', 'picture only, never the sound',
           h('div', { class: 'dj-stack' },
             ctl.sens.el,
             ctl.gate.el,
