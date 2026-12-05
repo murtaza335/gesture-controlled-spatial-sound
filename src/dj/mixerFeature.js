@@ -159,6 +159,17 @@ export function mixerFeature() {
   return {
     id: 'mixer',
     kill,
+    /** The mute / solo state of one sound, for the picked-sound card. */
+    channel: (id) => chan.get(id) ?? { mute: false, solo: false, vol: 1 },
+    /** Flips 'mute' or 'solo' for one sound and repaints the mixer strips. */
+    toggleChannel(id, key) {
+      if (locked()) return dj.ui.toast('The mixer is off during study runs', { warn: true, ms: 1500 });
+      const c = chan.get(id);
+      if (!c) return;
+      c[key] = !c[key];
+      stripKey = '';
+      buildStrips();
+    },
 
     init(d) {
       dj = d;

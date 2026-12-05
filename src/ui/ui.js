@@ -27,8 +27,6 @@ export function createUI({ store, actions }) {
     spatialSeg: $('spatialSeg'),
     outputSeg: $('outputSeg'),
     inputSeg: $('inputSeg'),
-    toneSeg: $('toneSeg'),
-    toneTarget: $('toneTarget'),
     pillInput: $('pillInput'),
     pillFps: $('pillFps'),
     pillSpatial: $('pillSpatial'),
@@ -105,10 +103,6 @@ export function createUI({ store, actions }) {
   els.inputSeg.addEventListener('click', (e) => {
     const b = e.target.closest('.seg-btn');
     if (b) actions.setInputMode(b.dataset.mode);
-  });
-  els.toneSeg.addEventListener('click', (e) => {
-    const b = e.target.closest('.seg-btn');
-    if (b) actions.setApplyTone(b.dataset.mode);
   });
   $('detailSeg').addEventListener('click', (e) => {
     const b = e.target.closest('.seg-btn');
@@ -399,10 +393,6 @@ export function createUI({ store, actions }) {
       setSeg($('qualitySeg'), s.quality);
     }
     if ('detail' in patch) setSeg($('detailSeg'), s.detail);
-    if ('applyToneTo' in patch) {
-      setSeg(els.toneSeg, s.applyToneTo);
-      els.toneTarget.textContent = s.applyToneTo === 'all' ? 'all sounds' : 'focused sound';
-    }
     if ('selectedParam' in patch && s.selectedParam !== prevParam) {
       prevParam = s.selectedParam;
       els.paramCard.classList.remove('changed');

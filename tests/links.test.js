@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { directionWord, placeText, listenChip, controlChip, speakersNeed, followUps } from '../src/ui/links.js';
+import { directionWord, placeText, listenChip, controlChip, speakersNeed, followUps, orbitsNow, toggleOrbitPatch } from '../src/ui/links.js';
 import { ICONS } from '../src/ui/icons.js';
 
 describe('directionWord / placeText', () => {
@@ -55,5 +55,28 @@ describe('club speakers rules', () => {
     const on = followUps({ head: { enabled: false } }, { head: { enabled: true } });
     expect(on[0].type).toBe('toast');
     expect(followUps({ head: { enabled: true } }, { head: { enabled: true } })).toEqual([]);
+  });
+});
+
+describe('orbit button for the picked sound', () => {
+  const sources = [{ id: 1 }, { id: 2 }, { id: 3 }];
+  const spin = (o) => ({ on: false, who: 'all', ids: [], ...o });
+  it('knows who is orbiting', () => {
+    expect(orbitsNow(spin({ on: true }), sources, 1, 2)).toBe(true);
+    expect(orbitsNow(spin({ on: false }), sources, 1, 2)).toBe(false);
+    expect(orbitsNow(spin({ on: true, who: 'focused' }), sources, 1, 2)).toBe(false);
+    expect(orbitsNow(spin({ on: true, who: 'chosen', ids: [2] }), sources, 1, 2)).toBe(true);
+  });
+  it('starts the orbit for just this sound when it is off', () => {
+    expect(toggleOrbitPatch(spin(), sources, 1, 2)).toEqual({ on: true, who: 'chosen', ids: [2] });
+  });
+  it('takes one sound out and keeps the others', () => {
+    expect(toggleOrbitPatch(spin({ on: true }), sources, 1, 2)).toEqual({ on: true, who: 'chosen', ids: [1, 3] });
+  });
+  it('turns the orbit off when the last orbiter is taken out', () => {
+    expect(toggleOrbitPatch(spin({ on: true, who: 'chosen', ids: [2] }), sources, 1, 2)).toEqual({ on: false, who: 'chosen', ids: [] });
+  });
+  it('adds a sound to a running orbit', () => {
+    expect(toggleOrbitPatch(spin({ on: true, who: 'chosen', ids: [1] }), sources, 1, 3)).toEqual({ on: true, who: 'chosen', ids: [1, 3] });
   });
 });

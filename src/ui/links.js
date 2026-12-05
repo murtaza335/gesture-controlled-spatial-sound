@@ -1,6 +1,8 @@
 // Plain-words helpers and the "connected features" rules (UX_PLAN.md §6). Pure: no DOM, no audio.
 // The picked sound is `store.state.focusedSourceId`; every panel reads it, so picking once picks everywhere.
 
+import { spinnerIds } from '../mapping/spin.js';
+
 /** Where a sound is, in words: "Front-left". Azimuth is in degrees, 0 = straight ahead, negative = left. */
 export function directionWord(az) {
   const a = Math.abs(az);
@@ -56,4 +58,20 @@ export function followUps(prev, next) {
   }
   if (prev.world === 'dj' && next.world !== 'dj' && next.outputMode === 'speakers') out.push({ type: 'set', patch: { outputMode: 'orbs' }, text: 'Back to each sound in its own spot: the club speakers only exist in the DJ Space.' });
   return out;
+}
+
+/** Is this sound in the orbit right now? (False whenever the orbit is off.) */
+export function orbitsNow(spin, sources, focusedId, id) {
+  return !!spin.on && spinnerIds(spin, sources, focusedId, null).includes(id);
+}
+
+/**
+ * The spin patch for the picked sound's Orbit button: take this one sound in or out of the orbit and leave the
+ * others as they are. Switching to "chosen" keeps whoever was orbiting, so nothing else changes.
+ */
+export function toggleOrbitPatch(spin, sources, focusedId, id) {
+  // while the orbit is off nobody is orbiting, so the first click starts it for this one sound only
+  const now = new Set(spin.on ? spinnerIds(spin, sources, focusedId, null) : []);
+  if (now.has(id)) now.delete(id); else now.add(id);
+  return { on: now.size > 0, who: 'chosen', ids: [...now] };
 }

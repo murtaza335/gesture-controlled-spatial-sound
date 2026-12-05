@@ -50,6 +50,7 @@ import { spinFeature } from './dj/spinFeature.js';
 import { roomFeature } from './dj/roomFeature.js';
 import { mixerFeature } from './dj/mixerFeature.js';
 import { createToolPanels, TOOLS } from './ui/toolPanels.js';
+import { createSoundCard } from './ui/soundCard.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
@@ -600,9 +601,6 @@ const actions = {
     ui.setCalibState('default range');
     ui.toast('Calibration reset to defaults', { ms: 2000 });
   },
-  setApplyTone(mode) {
-    store.set({ applyToneTo: mode });
-  },
   setParam: (k, v) => controller.setParam(k, v),
   resetParam: (k) => controller.resetParam(k),
   setPosition: (id, p) => controller.setPosition(id, p),
@@ -721,6 +719,7 @@ const loc = createLocalizationTest({
 let lastPointAt = 0;
 const st0 = () => store.state;
 installKeyboard(actions);
+const soundCard = createSoundCard({ store, panelEl: $('panel'), getDj: () => dj });
 const tools = createToolPanels({ railEl: $('rail'), panelEl: $('toolPanel'), appEl: appEl });
 const dj = createDj({ store, engine, ui, actions, getScene: () => scene3, blocked: () => storyLocked, deckEl: $('deck'), tools });
 dj.use(transportFeature());
@@ -888,6 +887,7 @@ async function start(useCamera) {
       spatialMode: 'hrtf',
     });
     dj.start();
+    soundCard.update(true);
     dj.onTrack(engine.tracks[0].name, 0);
     const mode = hasCamera ? 'camera' : 'mouse';
     mouse.setEnabled(mode === 'mouse');
@@ -1020,6 +1020,7 @@ function loop(now) {
   if (controller.adjusting || controller.grabbing || st0().cursor.right) store.state.lastInputAt = now; // a hand in view is input too
   engine.updatePaths(store.state.sources, now); // sounds that move by themselves
   dj.update(now, dt);
+  soundCard.update();
   headAddon?.update(now);
 
   // one answer for both the picture and the ears

@@ -549,3 +549,17 @@ kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); borde
   .toolpanel { position: fixed; left: 76px; top: var(--bar-h, 61px); bottom: 0; z-index: 25; box-shadow: 16px 0 40px rgba(0, 0, 0, 0.5); }
 }
 @media (prefers-reduced-motion: reduce) { .toolpanel { animation: none; } }
+
+/* ---------- UX plan U3: the picked-sound card ---------- */
+.pick-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: rgba(122, 162, 255, 0.08); border: 1px solid var(--edge); }
+.pick-card[hidden] { display: none; }
+.pick-head { display: flex; align-items: center; gap: 12px; }
+.pick-dot { width: 36px; height: 36px; border-radius: 50%; flex: none; box-shadow: 0 0 18px rgba(255, 255, 255, 0.18); }
+.pick-cap { display: block; font-size: 12px; color: var(--muted); }
+.pick-name { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+.pick-where { margin: 0; font-size: 13px; color: #c9d0e2; }
+.pick-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.pick-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 6px 4px; border-radius: 12px; border: 1px solid var(--edge); background: rgba(255, 255, 255, 0.06); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; transition: background 0.2s, border-color 0.2s, transform 0.18s var(--spring); }
+.pick-btn:hover { background: rgba(255, 255, 255, 0.14); }
+.pick-btn:active { transform: scale(0.94); }
+.pick-btn.on { border-color: var(--accent); background: rgba(122, 162, 255, 0.28); color: #fff; }
