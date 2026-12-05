@@ -633,21 +633,18 @@ const actions = {
     actions.liveEnded();
     ui.toast('Stopped listening to the tab', { ms: 2000 });
   },
-  /** true = play the tab's sound here in 3D (the tab itself goes quiet); false = only watch it. */
+  /**
+   * true = play the tab's sound here in 3D (the tab itself goes quiet); false = only watch it.
+   * Whether the tab is silenced is decided when it is picked, and that is the only way confirmed to work (NOTES.md).
+   * Changing it while sharing was not reliable and left two copies of the song (an echo), so the tab is chosen again.
+   */
   async setLiveHear(on) {
     const live = store.state.live;
-    if (!live.on || live.hear === on || !engine.live) return;
-    const ok = await engine.live.capture.setSilenceTab(on);
-    if (!ok) {
-      // This browser would not change the tab's sound while sharing: choose the tab again.
-      ui.toast(on ? 'Choose the tab again to hear it here' : 'Choose the tab again to hear it there', { ms: 3500 });
-      if (engine.stopLive() >= 0) store.set({ live: { on: false, hear: false } });
-      await actions.beginLive(on);
-      return;
-    }
-    engine.setLiveHear(on);
-    store.set({ live: { on: true, hear: on } });
-    ui.toast(on ? 'You hear it here now. Move the sound around you.' : 'Just watching. The tab plays as normal.', { ms: 2500 });
+    if (!live.on || live.hear === on) return;
+    ui.toast(on ? 'Choose the tab again. It will go quiet and play here in 3D.' : 'Choose the tab again. It will keep playing as normal while the room reacts.', { ms: 4500 });
+    if (engine.stopLive() >= 0) store.set({ live: { on: false, hear: false }, tracks: engine.tracks.map((t) => ({ name: t.name })) });
+    await actions.beginLive(on);
+    if (!store.state.live.on) actions.setTrack(0); // the picker was cancelled: back to a normal track
   },
   async upload(file) {
     ui.toast(`Adding ${file.name}…`, { ms: 1500 });

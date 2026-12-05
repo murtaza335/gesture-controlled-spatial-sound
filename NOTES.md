@@ -123,3 +123,5 @@
 | Echo length in the master effects | tempo × deck speed | no change (speed stays 1) |
 | `src/main.js` `setTrack`, `changeTrack`, track select | tracks are known when the app starts, and uploads are added with `addUploadedTrack` | **Phase 3:** add the live track the same way; `stopLive` must switch to the previous track |
 | Stage / room visuals | one analyser per source | no change: the live source has its own analyser like any other |
+
+- **Echo report (2026-12-05):** the first real use of **Hear it here** gave an echo (the song twice). Cause: the mode was switched while sharing with `applyConstraints({ suppressLocalAudioPlayback })`, which was never confirmed in a browser (Phase 0 only tested it at the moment of picking). The switch now stops the capture and asks for the tab again with the right setting, the one path that was confirmed. `setSilenceTab` was removed. If an echo is still heard, check which mode is on: in **Just visualize** nothing from the studio should play.
