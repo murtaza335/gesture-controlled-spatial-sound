@@ -52,6 +52,7 @@ import { mixerFeature } from './dj/mixerFeature.js';
 import { createToolPanels, TOOLS } from './ui/toolPanels.js';
 import { createSoundCard } from './ui/soundCard.js';
 import { createWatchMode } from './ui/watchMode.js';
+import { speakersNeed } from './ui/links.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
@@ -195,8 +196,18 @@ const actions = {
     if (mode === store.state.outputMode) return;
     if (mode === 'speakers') {
       if (store.state.study.running) { ui.toast('Speakers are off during study runs', { warn: true }); store.set({ outputMode: 'orbs' }); return; }
-      if (store.state.world !== 'dj') { ui.toast('Speakers are only in the club (press N to change world)', { warn: true }); store.set({ outputMode: 'orbs' }); return; }
-      if (store.state.spatialMode !== 'hrtf') { ui.toast('Speakers need 3D sound, not plain stereo', { warn: true }); store.set({ outputMode: 'orbs' }); return; }
+      // connected: rather than refuse, bring along what the club speakers need (3D sound and the club)
+      const need = speakersNeed(store.state);
+      if (need) {
+        ui.toast(`The club speakers need ${need.join(' and ')}: switching`, { ms: 2200 });
+        if (store.state.spatialMode !== 'hrtf') actions.setSpatialMode('hrtf');
+        if (store.state.world !== 'dj') {
+          afterWorld = () => actions.setOutput('speakers');
+          actions.setWorld('dj');
+          if (store.state.world !== 'dj' && !worldFade.busy) afterWorld = null; // the change was blocked (First Night)
+          return;
+        }
+      }
     }
     engine.setOutput(mode);
     store.set({ outputMode: mode });

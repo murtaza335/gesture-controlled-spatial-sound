@@ -37,6 +37,7 @@ export function createSoundCard({ store, panelEl, getDj }) {
   });
 
   const last = { text: '', mute: null, solo: null, orbit: null, id: null };
+  const listMarks = new Map(); // sound id → was it marked as orbiting
   const mark = (b, on, key) => {
     if (last[key] === on) return;
     last[key] = on;
@@ -67,6 +68,12 @@ export function createSoundCard({ store, panelEl, getDj }) {
       mark(mute, !!ch.mute, 'mute');
       mark(solo, !!ch.solo, 'solo');
       mark(orbit, spinning, 'orbit');
+      // every row of the Sounds list shows who is orbiting, not just the picked one
+      for (const li of document.querySelectorAll('#sourceList .source')) {
+        const id = Number(li.dataset.id);
+        const on = orbitsNow(dj.settings.spin, store.state.sources, store.state.focusedSourceId, id);
+        if (listMarks.get(li) !== on) { listMarks.set(li, on); li.classList.toggle('orbiting', on); }
+      }
     },
   };
 }

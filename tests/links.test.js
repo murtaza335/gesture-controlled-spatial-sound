@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { directionWord, placeText, listenChip, controlChip, speakersNeed, followUps, orbitsNow, toggleOrbitPatch } from '../src/ui/links.js';
+import { directionWord, placeText, listenChip, controlChip, speakersNeed, orbitsNow, toggleOrbitPatch } from '../src/ui/links.js';
 import { ICONS } from '../src/ui/icons.js';
 
 describe('directionWord / placeText', () => {
@@ -40,21 +40,6 @@ describe('club speakers rules', () => {
     expect(speakersNeed({ spatialMode: 'hrtf', world: 'dj' })).toBeNull();
     expect(speakersNeed({ spatialMode: 'stereo', world: 'dj' })).toEqual(['3D sound']);
     expect(speakersNeed({ spatialMode: 'stereo', world: 'lake' })).toEqual(['3D sound', 'the DJ Space room']);
-  });
-  it('offers a fix when speakers are chosen without what they need', () => {
-    const r = followUps({ outputMode: 'orbs', world: 'lake', head: {} }, { outputMode: 'speakers', world: 'lake', spatialMode: 'hrtf', head: {} });
-    expect(r).toHaveLength(1);
-    expect(r[0].type).toBe('offer');
-    expect(r[0].fix).toEqual({ spatialMode: 'hrtf', world: 'dj' });
-  });
-  it('goes back to orbs when leaving the club while on its speakers', () => {
-    const r = followUps({ outputMode: 'speakers', world: 'dj', head: {} }, { outputMode: 'speakers', world: 'lake', spatialMode: 'hrtf', head: {} });
-    expect(r.find((x) => x.type === 'set').patch).toEqual({ outputMode: 'orbs' });
-  });
-  it('welcomes head control once', () => {
-    const on = followUps({ head: { enabled: false } }, { head: { enabled: true } });
-    expect(on[0].type).toBe('toast');
-    expect(followUps({ head: { enabled: true } }, { head: { enabled: true } })).toEqual([]);
   });
 });
 

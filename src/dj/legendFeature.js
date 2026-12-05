@@ -67,7 +67,10 @@ export function legendFeature() {
   /** Re-reads switches and the pitch ranges (after a settings change). */
   function paint() {
     const flags = dj.settings.vis.layers;
+    const kill = dj.settings.mixer.kill;
+    const KILL_KEY = { bass: 'low', mid: 'mid', high: 'high' }; // the visuals say bass, the mixer says low
     for (const r of rows) {
+      r.row.classList.toggle('killed', !!kill[KILL_KEY[r.l.driver]]);
       r.t.set(flags[r.l.id] !== false);
       r.drvEl.textContent = driverText(r.l);
     }

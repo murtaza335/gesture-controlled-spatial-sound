@@ -45,21 +45,6 @@ export function speakersNeed(st) {
   return need.length ? need : null;
 }
 
-/**
- * Cross-feature follow-ups for a store change: returns the extra things the interface should do, as plain data,
- * so the rules can be tested without a page. `prev` and `next` are store states (or just the fields that matter).
- */
-export function followUps(prev, next) {
-  const out = [];
-  if (!prev.head?.enabled && next.head?.enabled) out.push({ type: 'toast', text: 'Head control on. Look to listen is now available in Setup.' });
-  if (next.outputMode === 'speakers' && prev.outputMode !== 'speakers') {
-    const need = speakersNeed(next);
-    if (need) out.push({ type: 'offer', text: `The club speakers need ${need.join(' and ')}.`, fix: { spatialMode: 'hrtf', world: 'dj' } });
-  }
-  if (prev.world === 'dj' && next.world !== 'dj' && next.outputMode === 'speakers') out.push({ type: 'set', patch: { outputMode: 'orbs' }, text: 'Back to each sound in its own spot: the club speakers only exist in the DJ Space.' });
-  return out;
-}
-
 /** Is this sound in the orbit right now? (False whenever the orbit is off.) */
 export function orbitsNow(spin, sources, focusedId, id) {
   return !!spin.on && spinnerIds(spin, sources, focusedId, null).includes(id);

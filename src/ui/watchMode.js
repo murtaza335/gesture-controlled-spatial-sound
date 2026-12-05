@@ -60,8 +60,9 @@ export function createWatchMode({ store, actions, mainEl, getDj, getScene, getEn
   const meterBox = h('div', { class: 'wm-meters', role: 'img', 'aria-label': 'Bass, mid and high levels' },
     ...meters.map((m) => h('span', { class: `wm-meter wm-${m.k}` }, h('span', { class: 'wm-bar' }, m.fill), h('b', { text: m.k[0].toUpperCase() + m.k.slice(1) }))));
 
+  const recDot = h('div', { class: 'wm-rec', hidden: true, role: 'status', 'aria-label': 'Recording' }, h('i', { class: 'rec-dot' }), h('span', { text: '00:00' }));
   const hint = h('p', { class: 'wm-hint', text: 'Controls hide after 2 s. Move the mouse or press any key to bring them back.' });
-  const root = h('div', { class: 'wm', id: 'watchUi', hidden: true }, leave, meterBox, hint, island);
+  const root = h('div', { class: 'wm', id: 'watchUi', hidden: true }, leave, meterBox, recDot, hint, island);
   mainEl.append(root);
 
   const reduced = matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -98,6 +99,10 @@ export function createWatchMode({ store, actions, mainEl, getDj, getScene, getEn
         last.cursor = s.hideCursor;
         mainEl.classList.toggle('wm-hide-cursor', s.hideCursor);
       }
+      // a recording shows even when the controls have faded: you should always know it is running
+      const rec = st.recording.phase === 'recording';
+      if (recDot.hidden === rec) recDot.hidden = !rec;
+      if (rec && recDot.lastChild.textContent !== st.recording.time) recDot.lastChild.textContent = st.recording.time;
       const lv = getScene()?.levels?.();
       if (lv) for (const m of meters) m.fill.style.transform = `scaleY(${Math.min(1, lv[m.k] ?? 0).toFixed(3)})`;
       if (s.alpha === 0) return; // nothing else is visible
