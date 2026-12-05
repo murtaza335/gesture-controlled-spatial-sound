@@ -188,3 +188,18 @@ Automatic: `tests/contrast.test.js` (text ≥ 4.5:1, control edges and focus rin
 - [ ] Browser zoom 200%: still usable. Windows high-contrast or a bright room: buttons are still easy to spot.
 - [ ] The welcome tip appears once (clear `gsam.tipSeen` in local storage to see it again).
 - [ ] Study mode and recording still work with the controls in their new places (Study tools: Settings → Study; recording options: Settings → Recording).
+
+### Connected interface (UX_PLAN.md)
+Automatic: `tests/links.test.js` (plain-words helpers, orbit button, club-speaker rules), `tests/watchMode.test.js` (auto-hide timing), `tests/tour.test.js` and the extended `tests/contrast.test.js`. The rest is by hand.
+
+- [ ] **Top bar:** the two chips read "3D sound" and "Mouse" at start. Pressing `S` and `M` changes them. Clicking a chip opens Setup on the matching card.
+- [ ] **Tools:** each of Sounds, Move, Mix, Room, Lights opens with its controls (`Alt+1`…`5` too). Clicking the open tool folds the panel. Every control from the old Motion, Mixer, Room and Visuals tabs is still reachable.
+- [ ] **Picked-sound card:** picking a sound in the list, on the map and in the 3D view all update it. Mute, Solo and Orbit work and agree with the Mix tool's channel strips and the Move tool.
+- [ ] **Watch mode:** `F` fills the screen with the 3D room (fullscreen may be refused by the browser; it still hides everything). The island fades after about 2 s without moving the mouse and the pointer hides; moving or any key brings it back. `Esc` and `F` leave and restore the previous view. The Bass / Mid / High meters move with the music. A recording shows a red dot even when the island is hidden.
+- [ ] **Watch mode limits:** not available in Light picture mode (a message says so) and during a study run. During a front/back trial `F` answers "front" instead.
+- [ ] **Setup:** four cards, each showing its current setting. Choosing Speakers or the club speakers changes the chip and the card text. Asking for "The club speakers" while in Stereo or the Lake switches to 3D sound and the DJ Space by itself. Study tools are hidden until `?study` is in the address.
+- [ ] **Connections:** silence Bass in Mix and the bass rows in Lights grey out ("silenced in Mix"). An orbiting sound shows a purple orbit mark in the Sounds list.
+- [ ] **Tour:** shows once after Start (clear `gsam.tour` to see it again), three tips, `Esc` or Skip ends it. "Replay the quick tour" is in Setup → Help and access. It never shows during a study run.
+- [ ] **Narrow window (< 1100 px):** the tool panel floats over the stage instead of squeezing it.
+- [ ] A person who has never seen the app can start, play, pick a sound, move it and find Watch mode without opening Setup or Help.
+

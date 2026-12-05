@@ -17,10 +17,12 @@ The hand model is committed at `public/models/hand_landmarker.task`. If it is mi
 Camera access needs `localhost` or HTTPS.
 
 ## Where things are
-- **Top toolbar** (always visible): track arrows and list, **+ Add file**, **Play / Pause**, **Sound: 3D | Stereo**, **Control with: Hands | Mouse**, **Record**, **Settings**, **Help**.
-- **Right panel**: the sounds list and the tone sliders for the picked sound (what you use while mixing).
-- **Bottom bar**: one instruction line that changes with what you are doing and with mouse or hands, plus tips (mouse) or gesture badges (camera).
-- **Settings** (`,`): tabs for Display, Accessibility, Head tracking, Calibration, Recording and Study. The stage stays visible while it is open. Plan and reasoning: [UI_PLAN.md](UI_PLAN.md).
+- **Top bar** (always visible): track pill (previous, title, next, **+** add file), a round **Play / Pause**, two status chips that say how you hear (**3D sound** / **Stereo**) and control (**Mouse** / **Hands** / **Head**) and open Setup when clicked, **Record**, **Watch** (`F`), **Setup** (gear) and **Help**.
+- **Tool rail** (left): five icon tools, one open at a time. **Sounds** (pick one, copy, add a file), **Move** (orbit), **Mix** (EQ, kills, filter, echo, saved mixes), **Room** (worlds, club style, colours, scenes, echo) and **Lights** (how strongly the room reacts, what moves with what). `Alt+1`…`5` open them; click the open tool again to fold the panel away. Each panel ends with a **Connected** note.
+- **Picked-sound card** (right): the sound's colour, name and place in words, **Mute / Solo / Orbit**, and its tone sliders.
+- **Deck and bottom bar**: the timeline (seek, speed, loop, hot cues) and one instruction line that changes with mouse or hands.
+- **Watch mode** (`F`): the room and waves full screen. One island of controls (play, track, how strongly the room reacts, room, orbit) and Bass / Mid / High meters fade after 2 s of no input. `Esc` or `F` leaves.
+- **Setup** (`,`): four cards: How you control (mouse, hands, head, calibration), How you hear, How it looks, Help and access (accessibility, recording, guides). Study tools appear with `?study` in the address. Plans: [UX_PLAN.md](UX_PLAN.md), [UI_PLAN.md](UI_PLAN.md).
 
 ## Use (MVP)
 
@@ -32,15 +34,17 @@ Camera access needs `localhost` or HTTPS.
 | Change track | **Right hand** quick swipe, or `[` / `]` |
 | Pick a setting | **Left hand** hold up 1–5 fingers: Bass, Treble, Pitch, Filter, Reverb |
 | Change it | **Left hand** pinch and drag up / down (relative); fist (hold) resets |
-| Sliders | Side panel; synced with gestures. Tone applies to the focused sound or all |
+| Sliders | Picked-sound card (right); synced with gestures. Whole-song tone is in the Mix tool |
 | Add your own audio | `+ Add` or drag a file onto the window |
 | Help | `H` or `?` |
-| Focus a sound | Click it in the side panel |
+| Pick a sound | Click it in the Sounds tool or on the stage |
 | Play / pause | `Space` or the button |
 | HRTF ↔ stereo | `S` |
 | Camera ↔ mouse mode | `M` |
 | Record a demo (start / stop) | `R` |
-| Settings | `,` |
+| Setup | `,` |
+| Watch mode (full screen room) | `F` |
+| Open a tool | `Alt+1`…`5` |
 | Debug stats | `D` |
 
 ### Mouse mode (no camera)
