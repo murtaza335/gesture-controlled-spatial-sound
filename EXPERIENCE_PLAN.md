@@ -65,7 +65,7 @@ tone chain → room send → early reflections (turn with the head) ──┐
                        → tail (fixed around the listener) ────────┴→ sourcesBus
 after the panner → echo send → echo bus ──────────────────────────→ sourcesBus
 
-sourcesBus → limiter (bypassed outside immersive and DJ) → master gain → master analyser → headphones + recorder
+sourcesBus → limiter (always on; immersive adds 3 dB headroom before it) → master gain → master analyser → headphones + recorder
 ```
 
 - The recorder taps after the master analyser, so it captures all of this without changes.

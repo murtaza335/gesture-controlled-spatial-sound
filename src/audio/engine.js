@@ -43,9 +43,11 @@ export const engine = {
     this.masterGain = new GainNode(ctx, { gain: 0.8 });
     const master = new AnalyserNode(ctx, { fftSize: CONFIG.ANALYSER_FFT, smoothingTimeConstant: 0.8 });
     this.analysers.master = master;
-    // Safety limiter: neutral (ratio 1, threshold 0) until setLimiter(true); it is a compressor, not a true peak
-    // limiter, so setLimiter also leaves 3 dB of headroom before it.
-    this.limiter = new DynamicsCompressorNode(ctx, { threshold: 0, knee: 0, ratio: 1, attack: 0.002, release: 0.1 });
+    // Safety limiter, always on: commercial songs and live tabs are mastered close to full scale, so any boost after them
+    // (mixer EQ, echo, HRTF, channel volume) would clip at the output and crackle. It only acts on peaks above −3 dB, so
+    // normal playback passes untouched. It is a compressor, not a true peak limiter, so immersive (setLimiter) also leaves
+    // 3 dB of headroom before it.
+    this.limiter = new DynamicsCompressorNode(ctx, { threshold: -3, knee: 0, ratio: 20, attack: 0.002, release: 0.1 });
     this.fx = createMasterFx(ctx); // DJ effects for the whole mix (neutral = a straight path around it)
     this.sourcesBus.connect(this.fx.input);
     this.fx.output.connect(this.limiter).connect(this.masterGain).connect(master).connect(ctx.destination);
@@ -392,13 +394,10 @@ export const engine = {
     this.room?.setRoom(name);
   },
 
-  /** Safety limiter on (immersive) or off. Leaves 3 dB of headroom while on. */
+  /** Immersive adds 3 dB of headroom before the limiter (its room echo and leaning in add level). The limiter itself is always on. */
   setLimiter(on) {
     if (!this.limiter) return;
-    const t = this.ctx.currentTime;
-    this.limiter.threshold.setTargetAtTime(on ? -3 : 0, t, 0.05);
-    this.limiter.ratio.setTargetAtTime(on ? 20 : 1, t, 0.05);
-    this.sourcesBus.gain.setTargetAtTime(on ? 0.708 : 1, t, 0.05);
+    this.sourcesBus.gain.setTargetAtTime(on ? 0.708 : 1, this.ctx.currentTime, 0.05);
   },
 
   /** Room ambience amount 0..1 (0 = off). */
