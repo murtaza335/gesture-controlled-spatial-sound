@@ -99,3 +99,13 @@
 - **Verified in a real browser (mouse mode, ~1568×720 and a wider window):** all five tools open with their controls, card buttons, Watch mode enter / fade / return / leave with `F` and `Esc`, Setup cards and chips, the club-speakers flow, orbit marks, tour and help. **Not verified:** camera mode and head tracking with the new layout, real browser full screen (it was refused in the test browser), narrow windows below 1100 px, phones, screen readers, and the sound itself (this work changed the interface only).
 - **Open:** Setup search; merge immersive into Watch; per-tool "locked" tooltips during study runs are only a dot on the rail; the Lights legend does not yet follow custom room colours.
 
+
+## Listen to a tab (LIVE_AUDIO_PLAN.md): Phase 0 done (2026-12-05)
+- **Test:** a throwaway page (not committed) shared a Chrome tab playing **Spotify web** with `getDisplayMedia({ video:{frameRate:1}, audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false, suppressLocalAudioPlayback:true}, selfBrowserSurface:'exclude', systemAudio:'exclude' })`. Chrome 150 on Linux (Fedora).
+- **Q1 protected audio:** works. Spotify web's sound came through (peak level 0.45). No fallback to the Linux monitor input is needed as the main route.
+- **Q2 stopping video:** the audio track stays live and loud after the video track is stopped (peak 0.64). So we can stop the video right away.
+- **Q3 local silence:** `suppressLocalAudioPlayback` is accepted (`getSettings()` reports `true`), and the Spotify tab went silent for the listener. So "Hear it here" will not double the sound.
+- **Q4 delay:** `baseLatency` 10.7 ms and `outputLatency` 48 ms; the track reports `latency` 0.021 s. With both copies audible, no echo was heard. **Not measured** precisely. The listener could not tell, so the delay is small; measure it before promising a number.
+- **Q5 plain stream:** a `MediaStreamAudioSourceNode` made from the stream works with no hidden audio element.
+- **Track details to know:** label is `Tab audio`; 2 channels, 48 000 Hz, 16 bit; `deviceId` looks like `web-contents-media-stream://…`. The label does not contain the tab's title, so the live track is named **Live sound**.
+- **Plan impact:** all five answers are good, so Phases 1 to 4 go ahead as written. Phase 7 (Linux monitor input) stays optional, for Spotify in Firefox or the desktop app.
