@@ -98,7 +98,7 @@ Add `CONFIG.LIVE = { START_GAIN: 0.8, RAMP_S: 0.3, VIDEO_FPS: 1, WIDE_AZ: 35, BA
 
 **Done when:** `npm test` passes and a console call in the running app can start and stop a capture.
 
-### Phase 2: A live source in the engine (1 day)
+### Phase 2: A live source in the engine (1 day) — BUILT 2026-12-05; waiting for the manual console check below
 
 1. **`SoundSource`** accepts either `buffer` or `stream`. With `stream`, the head of the chain is `new MediaStreamAudioSourceNode(ctx, { mediaStream })`. The buffer-only parts (`restartAt`, `position`, `setSpeed`, the pitch → `playbackRate` link) become safe no-ops when `this.live` is true.
 2. **Add an output gate** after the analyser and before the bus: `analyser → gate → attentionGain → bus`. Hold it at 1 normally, 0 in *Just visualize*. The analyser sits **before** the gate, so the visuals keep moving while nothing is heard.
@@ -223,3 +223,14 @@ For Spotify in **Firefox** or the **Spotify desktop app**.
 - Seeking, looping, pitch or speed on a live sound.
 - Saving or exporting anything captured from a tab.
 - Capturing from a non-Chromium browser's tab.
+
+---
+
+## Phase 2 manual check (needs a person with Chrome)
+1. `npm run dev`, open `http://localhost:5173/studio.html`, press Start (mouse mode is fine).
+2. Play music in another Chrome tab.
+3. In the studio tab's console: `await gsamLive.start()`, choose the music tab, tick **Share tab audio**. Expect: a track named "Live sound", the room reacting, **no** sound from the studio, and the music still playing normally in its own tab.
+4. `gsamLive.stop()`, then `await gsamLive.start({ hear: true })`. Expect: the music tab goes quiet and the studio plays it in 3D. Grab the sound and move it.
+5. `gsamLive.hear(false)` then `gsamLive.hear(true)` switches between watching and hearing.
+6. Click Chrome's **Stop sharing**. Expect: the toast "Tab sharing stopped" and the first track back.
+7. Start again, then press `]` to change track. Expect: sharing ends (Chrome's indicator disappears).
