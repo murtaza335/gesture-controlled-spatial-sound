@@ -739,8 +739,15 @@ const recorder = createRecorder({
 });
 const recFormat = formatLabel();
 const recSupported = isRecordingSupported();
-const refreshRecording = () => ui.renderRecording(store.state.recording, !!store.state.study.running, recSupported, recFormat);
-store.subscribe((_s, patch) => ('recording' in patch || 'study' in patch) && refreshRecording());
+const refreshRecording = () => ui.renderRecording(store.state.recording, !!store.state.study.running, recSupported, recFormat, store.state.live.on);
+store.subscribe((_s, patch) => ('recording' in patch || 'study' in patch || 'live' in patch) && refreshRecording());
+// A live tab has no start, end or speed: grey out the deck and every control tagged data-live-off while one is connected.
+store.subscribe((s, patch) => {
+  if (!('live' in patch)) return;
+  dj.deck.setLive(s.live.on);
+  appEl.classList.toggle('live', s.live.on);
+  for (const el of document.querySelectorAll('[data-live-off]')) el.toggleAttribute('inert', s.live.on);
+});
 refreshRecording();
 const logger = createLogger();
 const headIntro = createHeadIntro({ store, engine, speak: (t) => a11y.speak(t), mount: $('main') });

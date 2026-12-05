@@ -9,6 +9,9 @@ const dB = (v) => `${v > 0 ? '+' : ''}${v.toFixed(1)} dB`;
 const pct = (v) => `${Math.round(v * 100)}%`;
 const fmtFilter = (v) => (Math.abs(v) < 0.02 ? 'Off' : v < 0 ? `Darker ${Math.round(-v * 100)}%` : `Thinner ${Math.round(v * 100)}%`);
 
+/** Tags a control that makes no sense for a live tab; main.js greys every tagged control while one is connected. */
+const liveOff = (el) => { el.dataset.liveOff = ''; return el; };
+
 export function mixerFeature() {
   let dj;
   let engine;
@@ -227,12 +230,12 @@ export function mixerFeature() {
         h('hr', { class: 'dj-sep' }),
         group('Sounds', 'mute, solo and volume for each', ctl.strips),
         h('hr', { class: 'dj-sep' }),
-        group('Tempo and cues', 'jump around the track',
+        liveOff(group('Tempo and cues', 'jump around the track',
           h('div', { class: 'dj-stack' },
             h('div', { class: 'dj-grid' }, ctl.bpm, h('span', { class: 'dj-chips' }, button({ label: 'Tap tempo', title: 'Tap along with the beat', onClick: tap }), button({ label: 'Reset', onClick: () => { taps.length = 0; mset({ bpm: 0 }); } }))),
             h('div', { class: 'dj-grid' }, h('span', { class: 'dj-label', text: 'Beat jump' }), h('span', { class: 'dj-chips' },
               ...[-4, -1, 1, 4].map((n) => button({ label: n > 0 ? `+${n}` : `−${-n}`, title: `Jump ${Math.abs(n)} beat${Math.abs(n) > 1 ? 's' : ''} ${n > 0 ? 'ahead' : 'back'}`, onClick: () => jumpBeats(n) })))),
-            h('div', { class: 'dj-grid' }, h('span', { class: 'dj-label', text: 'Hot cues' }), h('span', { class: 'dj-chips' }, ...ctl.cues)))),
+            h('div', { class: 'dj-grid' }, h('span', { class: 'dj-label', text: 'Hot cues' }), h('span', { class: 'dj-chips' }, ...ctl.cues))))),
         h('hr', { class: 'dj-sep' }),
         group('Saved mixes', 'the look and sound, not the room',
           h('div', { class: 'dj-stack' },

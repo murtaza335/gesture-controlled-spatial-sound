@@ -209,13 +209,14 @@ export function createUI({ store, actions }) {
     $('recMicOut').textContent = `${Math.round(v * 100)}%`;
     actions.setMicGain(v);
   });
-  function renderRecording(r, studyRunning, supported, format) {
+  function renderRecording(r, studyRunning, supported, format, live = false) {
     const btn = $('btnRecord');
     btn.classList.toggle('on', r.phase !== 'idle');
     $('btnRecordText').textContent = { idle: 'Record', picking: "Pick 'This tab'…", countdown: 'Cancel', recording: 'Stop recording' }[r.phase];
-    btn.disabled = (studyRunning && r.phase === 'idle') || !supported || r.phase === 'picking';
+    btn.disabled = (studyRunning && r.phase === 'idle') || !supported || r.phase === 'picking' || (live && r.phase === 'idle');
     btn.title = !supported
       ? 'This browser can\'t record the tab'
+      : live ? 'Recording is off while you listen to a tab'
       : studyRunning ? 'Recording is off during study runs' : 'Record the tab with the app\'s own 3D audio (R)';
     $('recFormat').textContent = format ? `${format} · R` : 'R';
     $('recMic').disabled = r.phase !== 'idle';
@@ -335,6 +336,7 @@ export function createUI({ store, actions }) {
       const row = document.createElement('div');
       row.className = `sl${i === POS_SLIDERS.length ? ' sep' : ''}`;
       row.dataset.key = d.key;
+      if (d.key === 'pitch') row.dataset.liveOff = ''; // a live tab can't be retuned
       row.innerHTML = `<label for="sl-${d.key}">${d.label}</label><input id="sl-${d.key}" type="range" min="${d.min}" max="${d.max}" step="${d.step}"><output></output>`;
       const input = row.querySelector('input');
       const out = row.querySelector('output');

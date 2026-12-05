@@ -29,7 +29,14 @@ export function createDeck(root) {
   });
   paintFold();
 
-  let locked = false;
+  let locked = false; // a study run
+  let live = false; // a live tab is connected: no timeline, loop or speed
+  function paintLock() {
+    root.classList.toggle('locked', locked || live);
+    body.toggleAttribute('inert', locked || live);
+    note.hidden = !(locked || live);
+    note.textContent = locked ? 'Locked during a study run, so results stay comparable' : 'Not available for live sound';
+  }
   return {
     el: root,
     rows: { transport, knobs },
@@ -38,9 +45,13 @@ export function createDeck(root) {
     setLocked(on) {
       if (on === locked) return;
       locked = on;
-      root.classList.toggle('locked', on);
-      body.toggleAttribute('inert', on);
-      note.hidden = !on;
+      paintLock();
+    },
+    /** Greys the deck out while a live tab is connected (a stream has no start, end or speed). */
+    setLive(on) {
+      if (on === live) return;
+      live = on;
+      paintLock();
     },
     get locked() { return locked; },
   };
