@@ -563,3 +563,40 @@ kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); borde
 .pick-btn:hover { background: rgba(255, 255, 255, 0.14); }
 .pick-btn:active { transform: scale(0.94); }
 .pick-btn.on { border-color: var(--accent); background: rgba(122, 162, 255, 0.28); color: #fff; }
+
+/* ---------- UX plan U4: Watch mode ---------- */
+.app.watch { grid-template-columns: 0 0 1fr 0; grid-template-rows: 0 1fr 0 0 0; }
+.app.watch .toolbar, .app.watch .rail, .app.watch .toolpanel, .app.watch .panel, .app.watch .scope, .app.watch .hud, .app.watch .deck, .app.watch .cam-card, .app.watch .stage-legend, .app.watch .drawer { display: none; }
+.app.watch .main[data-view='3d'] .stage-view { display: none; }
+.wm[hidden] { display: none; }
+.wm { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+.wm-hide-cursor, .wm-hide-cursor * { cursor: none !important; }
+.wm-island { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: calc(100% - 24px); padding: 8px 14px; border-radius: 24px; background: rgba(16, 19, 28, 0.88); backdrop-filter: blur(14px); border: 1px solid var(--edge); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); transition: opacity 0.2s; }
+.wm-btn { width: 44px; height: 44px; display: inline-grid; place-items: center; border: 0; border-radius: 12px; background: transparent; color: var(--text); cursor: pointer; transition: background 0.2s, transform 0.18s var(--spring); }
+.wm-btn:hover { background: rgba(255, 255, 255, 0.12); }
+.wm-btn:active { transform: scale(0.92); }
+.wm-play { width: 52px; height: 52px; border-radius: 50%; background: var(--text); color: #0a0c12; }
+.wm-play:hover { background: #fff; }
+.wm-info { display: flex; flex-direction: column; min-width: 110px; padding: 0 8px; }
+.wm-track { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.wm-time { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wm-sep { width: 1px; height: 34px; background: var(--edge); opacity: 0.7; margin: 0 4px; }
+.wm-react { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.wm-react input { width: 120px; }
+.wm-rooms { display: inline-flex; gap: 4px; }
+.wm-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid transparent; background: transparent; color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.2s, border-color 0.2s; }
+.wm-pill:hover { background: rgba(255, 255, 255, 0.1); }
+.wm-pill.on { border-color: var(--accent); background: rgba(122, 162, 255, 0.24); }
+.wm-leave { position: absolute; left: 24px; top: 24px; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; border-radius: 22px; background: rgba(16, 19, 28, 0.82); backdrop-filter: blur(10px); border: 1px solid var(--edge); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+.wm-leave:hover { background: rgba(40, 48, 70, 0.9); }
+.wm-leave kbd { font-size: 12px; background: none; border: 1px solid var(--edge); color: var(--muted); }
+.wm-meters { position: absolute; right: 24px; top: 24px; display: flex; gap: 14px; padding: 12px 16px; border-radius: 16px; background: rgba(16, 19, 28, 0.82); backdrop-filter: blur(10px); border: 1px solid var(--edge); transition: opacity 0.2s; }
+.wm-meter { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.wm-meter b { font-size: 12px; color: #c9d0e2; font-weight: 700; }
+.wm-bar { width: 14px; height: 56px; border-radius: 7px; background: rgba(255, 255, 255, 0.14); display: flex; align-items: flex-end; overflow: hidden; }
+.wm-bar i { display: block; width: 100%; height: 100%; transform-origin: bottom; transform: scaleY(0); background: var(--c); border-radius: 7px; }
+.wm-bass { --c: #ff8a5c; }
+.wm-mid { --c: #5ee0a0; }
+.wm-high { --c: #7aa2ff; }
+.wm-hint { position: absolute; left: 50%; bottom: 104px; transform: translateX(-50%); margin: 0; padding: 6px 14px; border-radius: 12px; background: rgba(16, 19, 28, 0.7); color: #c9d0e2; font-size: 13px; transition: opacity 0.3s; opacity: 0; }
+@media (max-width: 900px) { .wm-info, .wm-react span { display: none; } .wm-react input { width: 80px; } }

@@ -105,12 +105,12 @@ Timeline with the waveform drawn in it, hot cues as numbered flags on the timeli
 
 A full-screen view of just the room and the waves.
 
-- **Enter:** `F`, the Watch button, or double-click the stage. `F` (and `B`) already answer "front" / "back" in the study's front/back test (`keyboard.js`); keep that while a front/back trial is running and use `F` for Watch mode the rest of the time. Uses the Fullscreen API on the whole app root; if refused (iframe, Safari quirks), falls back to hiding all chrome in the window.
+- **Enter:** `F` or the Watch button. *(Built: no double-click entry, because double-clicking the 3D view already recentres head tracking.)* `F` (and `B`) already answer "front" / "back" in the study's front/back test (`keyboard.js`); keep that while a front/back trial is running and use `F` for Watch mode the rest of the time. Uses the Fullscreen API on the whole app root; if refused (iframe, Safari quirks), falls back to hiding all chrome in the window.
 - **Shows:** the current 3D world filling the screen, the outside camera slowly drifting (inside camera if head tracking is on). The 2D map is hidden.
 - **Controls island** at the bottom centre: previous, play/pause, next, track name and time, *React* slider (sensitivity), room switch (Club / Lake / Hall), Orbit on/off. Top-left: *Leave Watch mode (Esc)*. Top-right: three small Bass / Mid / High meters in the legend colours.
 - **Auto-hide:** after 2 s without mouse movement the island, meters and cursor fade out (`controlsFade`, 400 ms). Any mouse move, touch or key brings them back. With *Calm motion* on, fades are instant.
 - **Keys still work:** Space, `[` `]`, `G`, `N`, `Shift+1/2/3` kills, `R` record.
-- **Immersive mode** becomes "Watch mode + head tracking": pressing `I` enters Watch mode and turns head tracking on, so there is one full-screen mode, not two.
+- **Immersive mode** becomes "Watch mode + head tracking": pressing `I` enters Watch mode and turns head tracking on, so there is one full-screen mode, not two. *(Built as a first step: Watch mode is its own state; `I` still opens immersive mode, and the Watch button or `F` steps back out of it. Merging the two touches First Night and head tracking, so it is left for a later step.)*
 - Quality: Watch mode uses the same detail level as the studio; the quality governor keeps working.
 
 ---

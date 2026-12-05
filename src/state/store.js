@@ -48,6 +48,7 @@ export const store = createStore({
   view: 'stage', // which view is large: 'stage' (2D map) or '3d'
   hint: '',
   immersive: false,
+  watch: false, // Watch mode: the room and the waves full screen, with one island of controls (UX_PLAN.md §4)
   world: 'dj', // which 3D space: 'dj' (club) | 'lake'
   room: 0, // room ambience amount 0..1
   dj: djDefaults(), // DJ controls (DJ_PLAN.md); replaced by setDj(), read each frame, so it is changed without notifying subscribers

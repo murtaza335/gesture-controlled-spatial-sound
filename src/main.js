@@ -51,6 +51,7 @@ import { roomFeature } from './dj/roomFeature.js';
 import { mixerFeature } from './dj/mixerFeature.js';
 import { createToolPanels, TOOLS } from './ui/toolPanels.js';
 import { createSoundCard } from './ui/soundCard.js';
+import { createWatchMode } from './ui/watchMode.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
@@ -94,6 +95,8 @@ let headBusy = false;
 let headRestore = 'mouse';
 let immersivePrev = null; // what to restore when leaving immersive mode
 let immersiveFs = false;
+let watchPrev = null; // what to restore when leaving Watch mode
+let watchFs = false;
 let lastPanelUse = -Infinity; // look to listen stays quiet for a while after panel use
 const headSim = new URLSearchParams(location.search).has('headsim'); // test without a camera: Q / E turn a fake head
 
@@ -397,8 +400,37 @@ const actions = {
   skipStory() {
     return story.skip();
   },
-  /** The Watch button: for now the same as immersive mode (UX_PLAN.md U4 gives it its own full-screen view). */
-  toggleWatch() { return actions.toggleImmersive(); },
+  /** Watch mode: the 3D room fills the screen, everything else steps aside, one island of controls fades when idle. */
+  async setWatch(on) {
+    on = !!on;
+    if (on === store.state.watch) return;
+    if (on) {
+      if (store.state.study.running) return ui.toast('Watch mode is off during study runs', { warn: true });
+      if (store.state.immersive) await actions.setImmersive(false);
+      if (!scene3 || store.state.quality !== 'high') return ui.toast('Watch mode needs the 3D room: switch Picture to Full 3D in Setup', { warn: true });
+      watchPrev = { view: store.state.view };
+      ui.showSettings(false);
+      ui.showHelp(false);
+      appEl.classList.add('watch');
+      store.set({ watch: true, view: '3d' });
+      watchMode.show(true);
+      try {
+        await document.documentElement.requestFullscreen?.();
+        watchFs = !!document.fullscreenElement;
+      } catch {
+        watchFs = false; // still Watch mode, just inside the window
+      }
+    } else {
+      appEl.classList.remove('watch');
+      watchMode.show(false);
+      store.set({ watch: false, view: watchPrev?.view ?? store.state.view });
+      if (watchFs && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+      watchFs = false;
+      watchPrev = null;
+    }
+  },
+  /** The Watch button and F. From immersive mode it simply steps back out. */
+  toggleWatch() { return store.state.immersive ? actions.setImmersive(false) : actions.setWatch(!store.state.watch); },
   async toggleImmersive() {
     if (store.state.immersive) return actions.setImmersive(false);
     if (store.state.study.running) return actions.setImmersive(true); // shows the study message
@@ -528,8 +560,11 @@ const actions = {
       if (!silent) ui.toast('Study run stopped', { ms: 1800 });
     }
   },
+  /** Answers a front/back trial; returns false when none is running (so F can mean Watch mode instead). */
   fb(choice) {
-    if (loc.running) loc.respondFB(choice, performance.now());
+    if (!loc.running) return false;
+    loc.respondFB(choice, performance.now());
+    return true;
   },
   exportLog() {
     if (!logger.count) {
@@ -719,6 +754,7 @@ const loc = createLocalizationTest({
 let lastPointAt = 0;
 const st0 = () => store.state;
 installKeyboard(actions);
+const watchMode = createWatchMode({ store, actions, mainEl: $('main'), getDj: () => dj, getScene: () => scene3, getEngine: () => engine });
 const soundCard = createSoundCard({ store, panelEl: $('panel'), getDj: () => dj });
 const tools = createToolPanels({ railEl: $('rail'), panelEl: $('toolPanel'), appEl: appEl });
 const dj = createDj({ store, engine, ui, actions, getScene: () => scene3, blocked: () => storyLocked, deckEl: $('deck'), tools });
@@ -847,6 +883,7 @@ function controllerReset() {
 
 document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement && immersiveFs && store.state.immersive) actions.setImmersive(false);
+  if (!document.fullscreenElement && watchFs && store.state.watch) actions.setWatch(false);
 });
 
 // ---------- start ----------
@@ -949,7 +986,7 @@ function loop(now) {
     // performance pass: sustained slow rendering with 3D on → Light mode
     // (immersive mode never drops to 2D: losing the world mid-session is worse than losing detail)
     // (only as a last resort: detail is already at its lowest, nothing was forced by hand, and it is still slow)
-    if (store.state.quality === 'high' && scene3 && !store.state.immersive && !document.hidden && now > 6000 && renderFps < 20 && governor.tier === 'low' && !governor.manual) lowFpsStreak++;
+    if (store.state.quality === 'high' && scene3 && !store.state.immersive && !store.state.watch && !document.hidden && now > 6000 && renderFps < 20 && governor.tier === 'low' && !governor.manual) lowFpsStreak++;
     else lowFpsStreak = 0;
     if (lowFpsStreak >= 8) {
       lowFpsStreak = 0;
@@ -1021,6 +1058,7 @@ function loop(now) {
   engine.updatePaths(store.state.sources, now); // sounds that move by themselves
   dj.update(now, dt);
   soundCard.update();
+  watchMode.update(now);
   headAddon?.update(now);
 
   // one answer for both the picture and the ears
@@ -1043,7 +1081,7 @@ function loop(now) {
   cpu.audioMs = ease(cpu.audioMs, performance.now() - tAudio0);
   const st = store.state;
   // the 2D map, camera overlay and scope are hidden in immersive mode: don't spend frame time drawing them
-  const draw2d = !(st.immersive && scene3 && st.quality === 'high');
+  const draw2d = !((st.immersive || st.watch) && scene3 && st.quality === 'high');
   const t2d0 = performance.now();
   if (draw2d) {
     stage.render(now, dt, {

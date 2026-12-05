@@ -56,7 +56,7 @@ export function installKeyboard(actions) {
       case 'c': actions.startCalibration(); break;
       case 'a': actions.toggleA11y(); break;
       case 'x': actions.toggleScreenOff(); break;
-      case 'f': actions.fb('front'); break;
+      case 'f': if (!actions.fb('front')) actions.toggleWatch(); break; // F answers a front/back trial; otherwise it is Watch mode
       case 'b': actions.fb('back'); break;
       case 'enter':
         if (tag === 'BUTTON' || tag === 'SELECT') return;
@@ -67,6 +67,7 @@ export function installKeyboard(actions) {
         actions.stopIntro();
         actions.cancelCountdown();
         if (st.immersive) actions.setImmersive(false);
+        if (st.watch) actions.setWatch(false);
         actions.cancelCalibration();
         actions.cancelStudy();
         break;
