@@ -6,7 +6,7 @@ Grab a sound with your hand and move it around your head. Hand tracking (MediaPi
 
 ```bash
 npm install     # also copies the MediaPipe wasm into public/mediapipe/
-npm run dev     # http://localhost:5173
+npm run dev     # http://localhost:5173 (landing page); the studio is at /studio.html
 npm test        # unit tests
 npm run build   # production build
 ```
@@ -76,7 +76,7 @@ Click **Start without camera**. Move the mouse over the stage (the cursor is you
 | Inside view | Side panel → 3D camera → Inside, or Enter immersive mode |
 | Immersive mode | `I`: full screen, inside view, room ambience and look to listen. Press `I` or Esc to leave; everything is put back |
 | Introduction | Shown the first time you turn head tracking on. Replay from the panel |
-| Try it without a camera | Open `http://localhost:5173/?headsim`, press `T`, then hold `Q` / `E` to turn a fake head and `W` to lean |
+| Try it without a camera | Open `http://localhost:5173/studio.html?headsim`, press `T`, then hold `Q` / `E` to turn a fake head and `W` to lean |
 
 With it on, sounds **stay where they are in the room** when you turn your head: turn left and a sound in front moves to your right ear. It works in both 3D · HRTF and Stereo. The 2D map shows a **YOU** marker for where you face and the 3D head turns with you.
 

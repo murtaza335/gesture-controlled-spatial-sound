@@ -133,7 +133,7 @@ Send me: step number, what you saw/heard vs. expected, browser, GPU/CPU delegate
 
 
 ## Head tracking (optional add-on) — needs a camera and wired headphones
-Automated: `npm test` covers the pose maths, the filter and the camera-ownership rules. Without a camera, open `/?headsim`, start without camera, press `T`, hold `Q` / `E`.
+Automated: `npm test` covers the pose maths, the filter and the camera-ownership rules. Without a camera, open `/studio.html?headsim`, start without camera, press `T`, hold `Q` / `E`.
 
 - [ ] Switch on with `T`. The camera card shows you. Status turns **Tracking** after a moment (Centring… first).
 - [ ] Turn your head left: a sound in front moves to the **right** ear. Right: to the left ear. If it is the other way round, fix the sign in `matrixToPose`.
@@ -148,7 +148,7 @@ Automated: `npm test` covers the pose maths, the filter and the camera-ownership
 - [ ] Start a study run while on: head tracking turns off.
 
 ### Lean, look to listen, room, inside view, immersive mode, introduction
-Without a camera use `/?headsim` (`Q` / `E` turn, `W` leans).
+Without a camera use `/studio.html?headsim` (`Q` / `E` turn, `W` leans).
 
 - [ ] **Lean:** move towards the screen; a sound at 1.5 m gets closer and a little louder. Lean back: it recedes. No distortion with all sounds close (if there is, lower `NEAR_GAIN_MAX`).
 - [ ] **Look to listen (`L`):** face a sound for half a second: a ring fills, the sound comes forward by about 3 dB and the others dip. Look away clearly (25°) and it relaxes. Drag a sound, or click the side panel, and focus does not change by surprise for a few seconds.
