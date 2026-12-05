@@ -1,4 +1,4 @@
-// The first-run tour (UX_PLAN.md §7): three short tips, each pointing at the part of the screen it is about.
+// The first-run tour (UX_PLAN.md §7): three short tips (terse: the studio explains itself through labels and ?), each pointing at the part of the screen it is about.
 // Shown once after Start, skippable with Esc, never during a study run. Replayable from Setup → Help and access.
 import { h } from './dom.js';
 
@@ -10,13 +10,13 @@ export function tourSteps(inputMode) {
     {
       target: '#main',
       place: 'center',
-      title: 'This is you',
+      title: 'The stage',
       text: inputMode === 'camera'
-        ? 'Pinch a coloured ball with your right hand and move it around your head.'
-        : 'Drag a coloured ball to move a sound around your head. The wheel brings it nearer or farther.',
+        ? 'You are in the centre. Pinch a coloured ball with your right hand and move it to place the sound.'
+        : 'You are in the centre. Drag a ball left, right, up or down to place it. The wheel sets its distance.',
     },
-    { target: '#rail', place: 'right', title: 'Five tools', text: 'Each one changes the sound you picked or the room: Sounds, Move, Mix, Room and Lights.' },
-    { target: '#btnWatch', place: 'below', title: 'Sit back and watch', text: 'Press F to fill the screen with the room and let it move to the music. Esc leaves.' },
+    { target: '#rail', place: 'right', title: 'Tools', text: 'Sounds, Move, Mix and Scene. Pick a sound, then shape it in the Tone panel on the right.' },
+    { target: '#btnWatch', place: 'below', title: 'Watch mode', text: 'F fills the screen with the room. Esc leaves.' },
   ];
 }
 
@@ -37,7 +37,7 @@ export function createTour({ store, hostEl = document.body }) {
   const text = h('p', { class: 'tour-text' });
   const count = h('span', { class: 'tour-count' });
   const next = h('button', { class: 'btn primary', type: 'button' });
-  const skip = h('button', { class: 'btn ghost', type: 'button', text: 'Skip' });
+  const skip = h('button', { class: 'btn', type: 'button', text: 'Skip' });
   const card = h('div', { class: 'tour', role: 'dialog', 'aria-label': 'Quick tour', hidden: true }, count, title, text, h('div', { class: 'tour-actions' }, skip, next));
   hostEl.append(card);
 
@@ -65,8 +65,8 @@ export function createTour({ store, hostEl = document.body }) {
     if (s.target !== '#main') el?.classList.add('tour-hl');
     title.textContent = s.title;
     text.textContent = s.text;
-    count.textContent = `${i + 1} of ${steps.length}`;
-    next.textContent = i === steps.length - 1 ? 'Got it' : 'Next';
+    count.textContent = `${String(i + 1).padStart(2, '0')} / ${String(steps.length).padStart(2, '0')}`;
+    next.textContent = i === steps.length - 1 ? 'Done' : 'Next';
     card.hidden = false;
     if (el) place(el, s.place);
     next.focus({ preventScroll: true });

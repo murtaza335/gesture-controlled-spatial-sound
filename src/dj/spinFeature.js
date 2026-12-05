@@ -1,14 +1,14 @@
 // Auto orbit (DJ_PLAN.md D4): sounds revolve around the listener at a set rate.
 // Each frame the chosen sounds are turned by a small angle (added to their azimuth), so dragging, paths and the
 // grab/drop rules keep working: a held sound is skipped and carries on from wherever it is dropped.
-import { h, slider, toggle, chips, group, button } from '../ui/dom.js';
+import { h, slider, toggle, chips, field, button } from '../ui/dom.js';
+import { fmt } from '../ui/format.js';
 import { CONFIG } from '../config.js';
 import { lapSeconds, targetDegPerSec, easeSpeed, waveOffsets, spinnerIds, spreadAz, turned } from '../mapping/spin.js';
 
 const S = CONFIG.DJ.SPIN;
 const MAP = CONFIG.MAP;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-const secs = (v) => `${Math.round(v)} s`;
 
 export function spinFeature() {
   let dj;
@@ -18,8 +18,6 @@ export function spinFeature() {
   let speedNow = 0; // degrees per second, eased
   let angle = 0; // accumulated turn (radians), drives the optional height and distance waves
   let lastWave = { el: 0, dist: 0 };
-  let listKey = '';
-  let checks = new Map();
 
   const bpm = () => dj.settings.mixer.bpm || engine.tracks[dj.store.state.trackIndex]?.bpm || 0;
 
@@ -29,10 +27,10 @@ export function spinFeature() {
   }
 
   function toggleSpin() {
-    if (dj.locked) return dj.ui.toast('Orbit is off during study runs', { warn: true, ms: 1500 });
+    if (dj.locked) return dj.ui.toast('Auto-orbit is off during study runs', { warn: true, ms: 1500 });
     const on = !dj.settings.spin.on;
     dj.set({ spin: { on } });
-    dj.ui.toast(on ? 'Orbit on' : 'Orbit off', { ms: 900 });
+    dj.ui.toast(on ? 'Auto-orbit on' : 'Auto-orbit off', { ms: 900 });
   }
 
   function place(src, az) {
@@ -45,15 +43,14 @@ export function spinFeature() {
     const st = dj.store.state;
     const ids = spinnerIds(dj.settings.spin, st.sources, st.focusedSourceId, st.grabbedSourceId);
     const list = st.sources.filter((s) => ids.includes(s.id));
-    if (list.length < 2) return dj.ui.toast('Pick at least two sounds to spread', { warn: true, ms: 1800 });
+    if (list.length < 2) return dj.ui.toast('Needs two or more orbiting sources', { warn: true, ms: 1800 });
     const az = spreadAz(list.length, list[0].az);
     list.forEach((s, i) => place(s, az[i]));
-    dj.ui.toast('Sounds spread evenly around you', { ms: 1400 });
+    dj.ui.toast('Spread evenly', { ms: 1200 });
   }
 
   function paint() {
     const s = dj.settings.spin;
-    ctl.mode.set(s.on ? s.dir : 'off');
     ctl.lap.set(s.lapS);
     ctl.lap.input.disabled = s.sync !== 'off' && bpm() > 0;
     ctl.pageOn.set(s.on);
@@ -63,33 +60,12 @@ export function spinFeature() {
     ctl.height.set(s.heightWave);
     ctl.dist.set(s.distBreathe);
     ctl.paused.set(s.whilePaused);
+    ctl.lap.el.classList.toggle('is-off', ctl.lap.input.disabled);
+    // tempo line only when it adds information: the effective rate under beat sync, or why sync cannot apply
     ctl.tempo.textContent = bpm() > 0
-      ? `Tempo ${Math.round(bpm())} BPM${s.sync !== 'off' ? `: one lap every ${lap().toFixed(1)} s` : ''}`
-      : 'Tempo unknown for this track, so Beat lock uses the lap time above (tap a tempo in the Mixer).';
-    ctl.chosen.hidden = s.who !== 'chosen';
-    for (const [id, c] of checks) c.set(s.ids.includes(id));
-  }
-
-  function buildChosen() {
-    const st = dj.store.state;
-    const key = st.sources.map((s) => `${s.id}:${s.name}`).join('|');
-    if (key === listKey) return;
-    listKey = key;
-    ctl.chosen.textContent = '';
-    checks = new Map();
-    for (const s of st.sources) {
-      const t = toggle({
-        label: s.name,
-        on: dj.settings.spin.ids.includes(s.id),
-        onChange: (on) => {
-          const ids = new Set(dj.settings.spin.ids);
-          if (on) ids.add(s.id); else ids.delete(s.id);
-          dj.set({ spin: { ids: [...ids] } });
-        },
-      });
-      checks.set(s.id, t);
-      ctl.chosen.append(t.el);
-    }
+      ? (s.sync !== 'off' ? `${Math.round(bpm())} BPM · ${lap().toFixed(1)} s/rev` : '')
+      : (s.sync !== 'off' ? 'Tempo unknown: using Rate. Tap tempo in Mix.' : '');
+    ctl.tempo.hidden = !ctl.tempo.textContent;
   }
 
   return {
@@ -102,51 +78,39 @@ export function spinFeature() {
       dj = d;
       engine = d.engine;
 
-      // Deck: Off / clockwise / anticlockwise, and the lap time
-      ctl.mode = chips({
-        label: 'Orbit',
-        options: [{ id: 'off', label: 'Orbit off', title: 'Sounds stay where you put them (G)' }, { id: 'cw', label: '↻', title: 'Sounds circle you clockwise (G)' }, { id: 'ccw', label: '↺', title: 'Sounds circle you anticlockwise' }],
-        value: 'off',
-        onChange: (id) => {
-          if (dj.locked) { paint(); return dj.ui.toast('Orbit is off during study runs', { warn: true, ms: 1500 }); }
-          dj.set(id === 'off' ? { spin: { on: false } } : { spin: { on: true, dir: id } });
-        },
-      });
-      ctl.lap = slider({ label: 'Lap', min: S.LAP_MIN_S, max: S.LAP_MAX_S, step: 1, value: S.DEFAULT_LAP_S, reset: S.DEFAULT_LAP_S, fmt: secs, title: 'Seconds for one full turn around you', onInput: (v) => dj.set({ spin: { lapS: v } }) });
-
-      // Motion page
-      ctl.pageOn = toggle({ label: 'Orbit: sounds circle you', kbd: 'G', onChange: (on) => dj.set({ spin: { on } }) });
-      ctl.dir = chips({ label: 'Direction', options: [{ id: 'cw', label: '↻ Clockwise' }, { id: 'ccw', label: '↺ Anticlockwise' }], value: 'cw', onChange: (id) => dj.set({ spin: { dir: id } }) });
+      // MOTION group of the Source tab. One control per setting, no duplicates: which sources orbit is set on
+      // each channel strip (the ring button), so there is no separate checklist here.
+      ctl.pageOn = toggle({ label: 'Auto-orbit', kbd: 'G', title: 'Sources circle the listener  G', onChange: (on) => {
+        if (dj.locked) { paint(); return dj.ui.toast('Auto-orbit is off during study runs', { warn: true, ms: 1500 }); }
+        dj.set({ spin: { on } });
+      } });
+      ctl.dir = chips({ label: 'Direction', options: [{ id: 'cw', label: '↻ CW', title: 'Clockwise' }, { id: 'ccw', label: '↺ CCW', title: 'Anticlockwise' }], value: 'cw', onChange: (id) => dj.set({ spin: { dir: id } }) });
+      ctl.lap = slider({ label: 'Rate', min: S.LAP_MIN_S, max: S.LAP_MAX_S, step: 1, value: S.DEFAULT_LAP_S, reset: S.DEFAULT_LAP_S, fmt: fmt.rev, title: 'Seconds per revolution (used when Sync is Free)', onInput: (v) => dj.set({ spin: { lapS: v } }) });
       ctl.sync = chips({
-        label: 'Lock to the beat',
-        options: [{ id: 'off', label: 'Free', title: 'Use the lap time' }, { id: '1', label: '1 bar' }, { id: '2', label: '2 bars' }, { id: '4', label: '4 bars' }, { id: '8', label: '8 bars' }],
+        label: 'Sync',
+        options: [{ id: 'off', label: 'Free', title: 'Use Rate' }, { id: '1', label: '1' }, { id: '2', label: '2' }, { id: '4', label: '4' }, { id: '8', label: '8' }],
         value: 'off',
         onChange: (id) => dj.set({ spin: { sync: id } }),
       });
-      ctl.who = chips({ label: 'Which sounds', options: [{ id: 'all', label: 'All' }, { id: 'focused', label: 'Focused' }, { id: 'chosen', label: 'Chosen' }], value: 'all', onChange: (id) => dj.set({ spin: { who: id } }) });
-      ctl.chosen = h('div', { class: 'dj-stack' });
-      ctl.height = toggle({ label: 'Rise and fall once per lap', title: 'Sounds gently move up and down as they circle', onChange: (on) => dj.set({ spin: { heightWave: on } }) });
-      ctl.dist = toggle({ label: 'Move in and out', title: 'Sounds come a little nearer and go a little further twice per lap', onChange: (on) => dj.set({ spin: { distBreathe: on } }) });
-      ctl.paused = toggle({ label: 'Keep circling while paused', onChange: (on) => dj.set({ spin: { whilePaused: on } }) });
-      ctl.tempo = h('p', { class: 'dj-note', text: '' });
+      ctl.who = chips({ label: 'Sources', options: [{ id: 'all', label: 'All' }, { id: 'focused', label: 'Selected' }, { id: 'chosen', label: 'Marked', title: 'The sources marked with the orbit button on their strip' }], value: 'all', onChange: (id) => dj.set({ spin: { who: id } }) });
+      ctl.height = toggle({ label: 'Rise and fall', title: 'Elevation follows the orbit, once per revolution', onChange: (on) => dj.set({ spin: { heightWave: on } }) });
+      ctl.dist = toggle({ label: 'Move in and out', title: 'Distance breathes twice per revolution', onChange: (on) => dj.set({ spin: { distBreathe: on } }) });
+      ctl.paused = toggle({ label: 'Orbit while paused', onChange: (on) => dj.set({ spin: { whilePaused: on } }) });
+      ctl.tempo = h('p', { class: 'block-note mono', text: '' });
 
       const page = dj.drawer.addPage('motion', 'Motion');
       page.append(
-        h('div', { class: 'dj-stack tool-first' }, ctl.mode.el, ctl.lap.el),
-        h('hr', { class: 'dj-sep' }),
-        group('Orbit', 'sounds circle around you',
-          h('div', { class: 'dj-stack' },
-            ctl.pageOn.el,
-            h('div', { class: 'dj-grid' }, h('span', { class: 'dj-label', text: 'Direction' }), ctl.dir.el),
-            h('div', { class: 'dj-grid' }, h('span', { class: 'dj-label', text: 'Beat lock' }), ctl.sync.el),
-            ctl.tempo,
-            reduced ? h('p', { class: 'dj-note', text: 'Reduced motion is on, so the orbit never goes faster than 10° a second.' }) : null)),
-        h('hr', { class: 'dj-sep' }),
-        group('Who orbits', 'a sound you are holding stays put',
-          h('div', { class: 'dj-stack' }, ctl.who.el, ctl.chosen, button({ label: 'Spread evenly', title: 'Space these sounds at equal angles around you', onClick: spread }))),
-        h('hr', { class: 'dj-sep' }),
-        group('Extras', '',
-          h('div', { class: 'dj-stack' }, ctl.height.el, ctl.dist.el, ctl.paused.el)),
+        ctl.pageOn.el,
+        field('Direction', ctl.dir.el),
+        ctl.lap.el,
+        field('Sync · bars', ctl.sync.el),
+        ctl.tempo,
+        field('Sources', ctl.who.el),
+        ctl.height.el,
+        ctl.dist.el,
+        ctl.paused.el,
+        h('div', { class: 'row' }, button({ label: 'Spread evenly', title: 'Equal angles between the orbiting sources', onClick: spread })),
+        reduced ? h('p', { class: 'block-note', text: 'Reduced motion: at most 10°/s.' }) : null,
       );
       paint();
     },
@@ -156,12 +120,10 @@ export function spinFeature() {
     onTrack() {
       // sound ids belong to a track, so a "chosen" list from the last track would point at the wrong sounds
       if (dj.settings.spin.ids.length) dj.set({ spin: { ids: [] } });
-      listKey = '';
     },
 
     update(now, dt) {
       const st = dj.store.state;
-      if (st.sources.length) buildChosen();
       const s = dj.active.spin;
       const blocked = dj.blocked?.() ?? false; // First Night needs the sounds where its script put them
       const holdPaused = !st.playing && !s.whilePaused;

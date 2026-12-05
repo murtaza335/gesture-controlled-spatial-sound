@@ -215,3 +215,31 @@ kbd { border-radius: 2px; font-family: var(--f-mono); }
 
 /* Scene tool: section titles in the display face, one step below the tool title */
 .scene-sec-head h3 { font-family: var(--f-display); font-weight: 400; font-size: 26px; line-height: 1; letter-spacing: 0.02em; text-transform: uppercase; }
+
+/* ---------- panel building blocks used by the Mix / Move / Lights panels (dom.js fold + field) ---------- */
+.fold { border-top: 1px solid var(--line); }
+.fold:last-of-type { border-bottom: 1px solid var(--line); }
+.fold-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 2px; cursor: pointer; list-style: none; font-family: var(--f-mono); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.fold-head::-webkit-details-marker { display: none; }
+.fold-head::after { content: '+'; font-size: 16px; line-height: 1; color: var(--muted); transition: transform 0.2s var(--ease); }
+.fold[open] > .fold-head { color: var(--text); }
+.fold[open] > .fold-head::after { content: '\2212'; color: var(--lime); }
+.fold-head:hover { color: var(--text); }
+.fold-body { display: flex; flex-direction: column; gap: 8px; padding: 2px 0 16px; }
+.field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.field > .dj-label, .field-label { min-width: 84px; font-size: 13px; color: var(--muted); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.row.end { justify-content: flex-end; }
+.block-note { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.mono, .readout { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.readout { min-width: 64px; color: var(--text); }
+.is-off { opacity: 0.45; }
+.kill-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.kill-row .toggle { padding: 8px; min-height: 44px; gap: 6px; }
+.kill-row .toggle kbd { display: none; }
+.btn.cue { min-width: 44px; min-height: 44px; padding: 0; font-family: var(--f-mono); }
+.mix-list { display: flex; flex-direction: column; gap: 6px; }
+.master-meter { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.master-meter .meter { position: relative; flex: 1; display: block; height: 8px; background: rgba(242, 239, 230, 0.12); overflow: hidden; }
+.master-meter .meter i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, var(--ok), var(--lime) 75%, var(--danger)); -webkit-mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px); mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px); }
+.master-meter .meter.hot { outline: 1px solid var(--danger); }
