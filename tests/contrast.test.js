@@ -29,6 +29,19 @@ describe('text contrast (≥ 4.5:1)', () => {
   it('dark text on the accent fill of primary buttons', () => expect(ratio(token('bg'), token('accent'))).toBeGreaterThanOrEqual(4.5));
 });
 
+describe('colours added by the connected interface (UX_PLAN.md)', () => {
+  const surfaces = ['bg', 'bg2', 'panel'];
+  for (const bg of surfaces) {
+    it(`soft text #c9d0e2 on ${bg}`, () => expect(ratio('#c9d0e2', token(bg))).toBeGreaterThanOrEqual(4.5));
+    it(`tour body text #dfe4f2 on ${bg}`, () => expect(ratio('#dfe4f2', token(bg))).toBeGreaterThanOrEqual(4.5));
+    it(`orbit mark (accent2) on ${bg}`, () => expect(ratio(token('accent2'), token(bg))).toBeGreaterThanOrEqual(3));
+  }
+  it('dark text on the filled tool, choice and play buttons', () => {
+    expect(ratio(token('bg'), token('accent'))).toBeGreaterThanOrEqual(4.5);
+    expect(ratio('#0a0c12', '#e8ecf6')).toBeGreaterThanOrEqual(4.5); // Watch mode's round play button
+  });
+});
+
 describe('non-text contrast (≥ 3:1)', () => {
   for (const bg of ['bg', 'bg2', 'panel']) {
     it(`control edge on ${bg}`, () => expect(ratio(token('edge'), token(bg))).toBeGreaterThanOrEqual(3));

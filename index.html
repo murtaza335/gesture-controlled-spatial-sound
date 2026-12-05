@@ -279,6 +279,7 @@
             <div class="group">
               <div class="group-label">Guides</div>
               <div class="dr-actions">
+                <button class="btn" id="btnTour" title="Show the three quick tips again"><span class="chip-ico" data-icon="play" data-icon-size="18"></span>Replay the quick tour</button>
                 <button class="btn" id="btnHelpKeys" title="All the keyboard shortcuts (H)"><span class="chip-ico" data-icon="help" data-icon-size="18"></span>All shortcuts</button>
                 <button class="btn head-intro-btn" id="btnIntro" title="Play the short head tracking introduction again">Replay introduction</button>
                 <button class="btn head-intro-btn" id="btnStory" title="A 90-second guided piece by the lake at night (Esc skips it)">Play First Night (90 s)</button>
@@ -318,9 +319,23 @@
         <ol class="quick">
           <li><b>Put on headphones</b> and press <b>Play</b> if nothing is playing.</li>
           <li><b>Move a sound</b>: drag it with the mouse, or pinch it with your right hand. Listen to it travel around your head.</li>
-          <li><b>Change how it sounds</b>: use the sliders on the right, or your left hand (1–5 fingers to pick, pinch and drag to change).</li>
+          <li><b>Use the five tools</b> on the left: <b>Sounds</b> (pick one), <b>Move</b> (orbit), <b>Mix</b> (EQ and effects), <b>Room</b> (where you are) and <b>Lights</b> (what the room reacts to). The card on the right is the tone of the sound you picked.</li>
+          <li><b>Sit back</b>: press <kbd>F</kbd> for Watch mode, the room and waves full screen.</li>
         </ol>
-        <p class="muted quick-more">Everything else (display, accessibility, head tracking, calibration, recording, study tools) is under <b>Settings</b>.</p>
+        <p class="muted quick-more">How you control, hear and see, plus accessibility and recording, are under <b>Setup</b> (the gear).</p>
+        <h2>Where did it go?</h2>
+        <table class="moved">
+          <tr><td>Sound / Output / Control with switches</td><td>Setup → How you hear, How you control (the two chips in the top bar open them)</td></tr>
+          <tr><td>Sounds list</td><td>Sounds tool</td></tr>
+          <tr><td>Focused / All sounds tone</td><td>Tone card for the picked sound; whole-song EQ is in Mix</td></tr>
+          <tr><td>Orbit, lap time, who moves</td><td>Move tool</td></tr>
+          <tr><td>Mixer tab, kills, echo, saved mixes</td><td>Mix tool</td></tr>
+          <tr><td>World picker, scenes, club style, colours</td><td>Room tool</td></tr>
+          <tr><td>Visuals tab, sensitivity, layer legend</td><td>Lights tool</td></tr>
+          <tr><td>Head tracking, calibration</td><td>Setup → How you control</td></tr>
+          <tr><td>Display, accessibility, recording</td><td>Setup → How it looks, Help and access</td></tr>
+          <tr><td>Study tools</td><td>Add <code>?study</code> to the address</td></tr>
+        </table>
         <h2>All controls</h2>
         <div class="help-cols">
           <div>
@@ -353,6 +368,8 @@
               <tr><td><kbd>M</kbd></td><td>Mouse / camera input</td></tr>
               <tr><td><kbd>T</kbd></td><td>Head tracking on / off (optional)</td></tr>
               <tr><td><kbd>Z</kbd></td><td>Recentre head</td></tr>
+              <tr><td><kbd>F</kbd></td><td>Watch mode: the room and waves full screen</td></tr>
+              <tr><td><kbd>Alt</kbd> + <kbd>1</kbd>–<kbd>5</kbd></td><td>Open a tool: Sounds, Move, Mix, Room, Lights</td></tr>
               <tr><td><kbd>I</kbd></td><td>Immersive mode (full screen, with head tracking)</td></tr>
               <tr><td><kbd>L</kbd></td><td>Look to listen (with head tracking)</td></tr>
               <tr><td><kbd>W</kbd></td><td>Simulated lean (<code>?headsim</code> only)</td></tr>
@@ -360,9 +377,9 @@
               <tr><td><kbd>J</kbd> <kbd>K</kbd></td><td>Skip back / ahead 10 seconds</td></tr>
               <tr><td><kbd>&lt;</kbd> <kbd>&gt;</kbd></td><td>Slower / faster playback</td></tr>
               <tr><td><kbd>G</kbd></td><td>Orbit: sounds circle you, on / off</td></tr>
-              <tr><td><kbd>P</kbd></td><td>Open the Mixer (EQ, filter, echo, cues)</td></tr>
+              <tr><td><kbd>P</kbd></td><td>Open the Mix tool (EQ, filter, echo, cues)</td></tr>
               <tr><td><kbd>Shift</kbd> + <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>Kill low / mid / high</td></tr>
-              <tr><td><kbd>,</kbd></td><td>Settings</td></tr>
+              <tr><td><kbd>,</kbd></td><td>Setup</td></tr>
               <tr><td><kbd>R</kbd></td><td>Start / stop recording a demo</td></tr>
               <tr><td><kbd>D</kbd></td><td>Debug panel</td></tr>
               <tr><td><kbd>H</kbd> <kbd>?</kbd></td><td>This help</td></tr>

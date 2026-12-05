@@ -137,6 +137,7 @@ export function createUI({ store, actions }) {
   const studyAsked = new URLSearchParams(location.search).has('study');
   function renderStudyTab(s) { $('tabStudy').hidden = !(studyAsked || s.study.running); }
   $('btnHelpKeys').addEventListener('click', () => showHelp(true));
+  $('btnTour').addEventListener('click', () => { showSettings(false); actions.startTour(); });
   $('chipListen').addEventListener('click', () => actions.showSettings(true, 'hear'));
   $('chipControl').addEventListener('click', () => actions.showSettings(true, 'control'));
   $('btnWatch').addEventListener('click', () => actions.toggleWatch());

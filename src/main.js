@@ -53,6 +53,7 @@ import { createToolPanels, TOOLS } from './ui/toolPanels.js';
 import { createSoundCard } from './ui/soundCard.js';
 import { createWatchMode } from './ui/watchMode.js';
 import { speakersNeed } from './ui/links.js';
+import { createTour } from './ui/tour.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
@@ -243,6 +244,7 @@ const actions = {
   nudgeSpeed: (dir) => dj.f.transport?.nudgeSpeed(dir),
   toggleSpin: () => dj.f.spin?.toggle(),
   openMixer: () => dj.openTab('mixer'),
+  startTour: () => tour.start({ force: true }),
   openTool: (i) => tools.open(TOOLS[i]?.id ?? null),
   killBand: (band) => dj.f.mixer?.kill(band),
   cloneFocused: () => controller.cloneSource(),
@@ -766,6 +768,7 @@ let lastPointAt = 0;
 const st0 = () => store.state;
 installKeyboard(actions);
 const watchMode = createWatchMode({ store, actions, mainEl: $('main'), getDj: () => dj, getScene: () => scene3, getEngine: () => engine });
+const tour = createTour({ store });
 const soundCard = createSoundCard({ store, panelEl: $('panel'), getDj: () => dj });
 const tools = createToolPanels({ railEl: $('rail'), panelEl: $('toolPanel'), appEl: appEl });
 const dj = createDj({ store, engine, ui, actions, getScene: () => scene3, blocked: () => storyLocked, deckEl: $('deck'), tools });
@@ -936,6 +939,7 @@ async function start(useCamera) {
     });
     dj.start();
     soundCard.update(true);
+    setTimeout(() => tour.start({ headIntroActive: headIntro.active }), 1500); // the first-run tour, once
     dj.onTrack(engine.tracks[0].name, 0);
     const mode = hasCamera ? 'camera' : 'mouse';
     mouse.setEnabled(mode === 'mouse');

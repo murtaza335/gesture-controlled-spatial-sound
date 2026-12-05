@@ -645,3 +645,16 @@ kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); borde
 :root { --orbit-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M20 12a8 8 0 1 1-3-6.2'/%3E%3Cpath d='M17 2v4h4'/%3E%3C/svg%3E"); }
 .wm-rec { position: absolute; left: 24px; top: 80px; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; background: rgba(16, 19, 28, 0.82); border: 1px solid rgba(255, 90, 90, 0.6); font-size: 13px; font-variant-numeric: tabular-nums; }
 .wm-rec[hidden] { display: none; }
+
+/* ---------- UX plan U7: first-run tour and help ---------- */
+.tour { position: fixed; z-index: 60; width: 320px; padding: 16px 18px; border-radius: 18px; background: rgba(16, 19, 28, 0.96); border: 1px solid var(--accent); box-shadow: 0 16px 50px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(122, 162, 255, 0.25); animation: tool-in 0.25s var(--ease) both; }
+.tour[hidden] { display: none; }
+.tour-count { display: block; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.tour-title { display: block; margin-top: 2px; font-size: 18px; }
+.tour-text { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #dfe4f2; }
+.tour-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.tour-hl { position: relative; z-index: 59; box-shadow: 0 0 0 3px var(--accent), 0 0 24px rgba(122, 162, 255, 0.6) !important; border-radius: 14px; }
+.moved { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 8px; }
+.moved td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.moved td:first-child { color: var(--muted); width: 42%; }
+@media (prefers-reduced-motion: reduce) { .tour { animation: none; } }
