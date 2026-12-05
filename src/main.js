@@ -1,5 +1,6 @@
 import './ui/layout.css';
 import './ui/dj.css';
+import './ui/retro.css';
 import { CONFIG } from './config.js';
 import { store } from './state/store.js';
 import { engine } from './audio/engine.js';
@@ -55,9 +56,11 @@ import { createSoundCard } from './ui/soundCard.js';
 import { createWatchMode } from './ui/watchMode.js';
 import { speakersNeed } from './ui/links.js';
 import { createTour } from './ui/tour.js';
+import { wireTerrain } from './visuals/wireTerrain.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
+const stopTerrain = wireTerrain($('startTerrain'), { color: '228,255,79', running: () => !startEl.classList.contains('leaving') && !startEl.hidden });
 const appEl = $('app');
 const videoEl = $('video');
 
@@ -1021,7 +1024,7 @@ async function start(useCamera) {
     appEl.removeAttribute('aria-hidden');
     appEl.classList.add('ready');
     startEl.classList.add('leaving');
-    setTimeout(() => startEl.remove(), 800);
+    setTimeout(() => { stopTerrain(); startEl.remove(); }, 800);
     try {
       if (!localStorage.getItem(CONFIG.UI.TIP_KEY)) {
         localStorage.setItem(CONFIG.UI.TIP_KEY, '1');

@@ -47,12 +47,12 @@ export function createStageCapture({ store, canvases, video, hud, getTime }) {
     if (h.setting) lines.push({ t: `${h.setting.label}   ${h.setting.value}`, size: 20, weight: 600, bar: h.setting.t });
     let y = H - STRIP_H - 18;
     for (const l of lines.reverse()) {
-      if (l.banner) pill(l.t, 20, y, { size: l.size, weight: l.weight, fill: '#7aa2ff', color: '#0a0c12' });
+      if (l.banner) pill(l.t, 20, y, { size: l.size, weight: l.weight, fill: '#e4ff4f', color: '#0f0f10' });
       else pill(l.t, 20, y, { size: l.size, weight: l.weight });
       if (l.bar !== undefined) {
         g.fillStyle = 'rgba(255,255,255,0.25)';
         g.fillRect(20, y + 12, 200, 8);
-        g.fillStyle = '#7aa2ff';
+        g.fillStyle = '#e4ff4f';
         g.fillRect(20, y + 12, 200 * l.bar, 8);
         y -= 8;
       }
@@ -63,7 +63,7 @@ export function createStageCapture({ store, canvases, video, hud, getTime }) {
   function draw() {
     if (!active) return;
     const st = store.state;
-    g.fillStyle = '#0a0c12';
+    g.fillStyle = '#0f0f10';
     g.fillRect(0, 0, W, H);
     const use3d = canvases.scene && st.quality === 'high' && (st.view === '3d' || st.immersive);
     contain(use3d ? canvases.scene : canvases.stage, 0, 0, W, H - STRIP_H);

@@ -46,11 +46,11 @@ export function createScope(waveCanvas, specCanvas) {
       wctx.lineTo(ww, wh / 2);
       wctx.stroke();
       const grad = wctx.createLinearGradient(0, 0, ww, 0);
-      grad.addColorStop(0, '#7aa2ff');
-      grad.addColorStop(1, '#b58bff');
+      grad.addColorStop(0, '#e4ff4f');
+      grad.addColorStop(1, '#8ff0c4');
       wctx.strokeStyle = grad;
       wctx.lineWidth = 1.6;
-      wctx.shadowColor = 'rgba(122,162,255,0.6)';
+      wctx.shadowColor = 'rgba(228,255,79,0.45)';
       wctx.shadowBlur = 6;
       wctx.beginPath();
       const step = Math.max(1, Math.floor(time.length / ww / 2));
