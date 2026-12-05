@@ -223,7 +223,7 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
       return store.state.cursor.right;
     },
     resetParam(key = store.state.selectedParam) {
-      setParam(key, PARAMS[key].default);
+      setParam(key, engine.paramDefault(key));
     },
 
     /** Called once per frame. */
@@ -269,7 +269,7 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
           case 'adjustEnd': adjustEnd(); break;
           case 'reset': {
             const key = st.selectedParam;
-            setParam(key, PARAMS[key].default);
+            setParam(key, engine.paramDefault(key));
             ui.toast(`${PARAMS[key].label} reset`, { ms: 1400 });
             flash.reset = now;
             a11y?.reset();

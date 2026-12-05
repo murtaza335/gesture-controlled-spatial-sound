@@ -5,7 +5,7 @@ import { buildDemoBand, buildRainAndBells, buildTestNoise, buildNightGarden } fr
 import { createPathFollower } from './paths.js';
 import { createTransport } from './transport.js';
 import { createMasterFx } from './masterFx.js';
-import { defaultParams } from './params.js';
+import { defaultParams, PARAMS } from './params.js';
 import { sphericalToCartesian } from '../mapping/handToAudio.js';
 import { worldToHead, isNeutral } from '../mapping/headPose.js';
 import { buildRoomNodes } from './room.js';
@@ -31,6 +31,7 @@ export const engine = {
   roomAmount: 0, // 0 = no room ambience
   pose: null, // head pose; null = neutral (sounds move with the head)
   analysers: { master: null, perSource: new Map() },
+  currentTrack: null, // the track that is loaded
   live: null, // { capture, track } while a browser tab is being listened to (LIVE_AUDIO_PLAN.md)
   liveHear: false, // false = just visualize (nothing is played), true = hear it here
   onLiveEnded: null, // called with the removed track index when the browser ends the sharing
@@ -80,6 +81,7 @@ export const engine = {
     this.tracks.push({
       name: file.name.replace(/\.[^.]+$/, ''),
       stems: [{ name: 'Audio', buffer, az: 0, el: 0, dist: 1.5 }],
+      defaults: { reverb: CONFIG.IMPORT_REVERB }, // a real recording already has its own space
     });
     return this.tracks.length - 1;
   },
@@ -94,6 +96,7 @@ export const engine = {
     const track = {
       name: capture.label,
       live: true,
+      defaults: { reverb: CONFIG.IMPORT_REVERB },
       stems: [{ name: 'Live', stream: capture.stream, az: 0, el: 0, dist: 1.5 }],
     };
     this.tracks.push(track);
@@ -106,6 +109,11 @@ export const engine = {
       this.onLiveEnded?.(i);
     });
     return this.tracks.length - 1;
+  },
+
+  /** The starting value of a tone setting for the loaded track (imports and live tabs start dry), used by Reset. */
+  paramDefault(key) {
+    return this.currentTrack?.defaults?.[key] ?? PARAMS[key].default;
   },
 
   get isLive() {
@@ -154,6 +162,8 @@ export const engine = {
     this.sources.clear();
     this.analysers.perSource.clear();
     this.followers.clear();
+    this.currentTrack = track;
+    const base = { ...defaultParams(), ...(track.defaults ?? {}) }; // this track's starting tone
     const startAt = this.ctx.currentTime + 0.05;
     // A live sound has no length, so no music clock: the deck is switched off for it.
     this.transport = track.live ? null : createTransport({ duration: Math.max(...track.stems.map((st) => st.buffer.duration)), speed: this.speed, now: startAt });
@@ -163,7 +173,7 @@ export const engine = {
       src.setSpatialMode(this.spatialMode);
       src.setOutput(this.outputMode);
       src.setPosition(stem.az, stem.el, stem.dist);
-      for (const [k, v] of Object.entries(defaultParams())) {
+      for (const [k, v] of Object.entries(base)) {
         if (silent && k === 'gain') continue; // stays silent
         src.setParam(k, v);
       }
@@ -172,7 +182,7 @@ export const engine = {
       if (stem.path) {
         this.followers.set(id, createPathFollower({ type: stem.path.type, params: { ...stem.path.params, centre: { az: stem.az, el: stem.el, dist: stem.dist } } }));
       }
-      return { id, name: stem.name, az: stem.az, el: stem.el, dist: stem.dist, params: defaultParams() };
+      return { id, name: stem.name, az: stem.az, el: stem.el, dist: stem.dist, params: { ...base } };
     });
   },
 

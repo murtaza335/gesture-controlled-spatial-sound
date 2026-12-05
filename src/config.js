@@ -56,6 +56,9 @@ export const CONFIG = {
     CUES_PER_TRACK: 4,
   },
   UI: { TIP_KEY: 'gsam.tipSeen', TIP_MS: 9000 }, // first-run welcome tip (UI_PLAN.md step 5)
+  // Songs you add and live tabs start with no reverb (the built-in demos keep the default of the Reverb control).
+  IMPORT_REVERB: 0,
+
   // Listen to another browser tab (see LIVE_AUDIO_PLAN.md)
   LIVE: {
     START_GAIN: 0.8, // level the live sound ramps up to
