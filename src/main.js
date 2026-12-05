@@ -3,6 +3,7 @@ import './ui/dj.css';
 import { CONFIG } from './config.js';
 import { store } from './state/store.js';
 import { engine } from './audio/engine.js';
+import { startLiveCapture, describeCaptureError, isLiveCaptureSupported } from './audio/liveCapture.js';
 import { startCamera } from './input/camera.js';
 import { createHandTracker } from './input/handTracker.js';
 import { createMouseSimulator } from './input/mouseSimulator.js';
@@ -132,6 +133,10 @@ const actions = {
     if (phase === 'picking') return;
     if (phase === 'countdown') return actions.cancelCountdown();
     if (phase === 'recording') return recorder.stop();
+    if (store.state.live.on) {
+      ui.toast('Recording is off while you listen to a tab', { warn: true });
+      return;
+    }
     if (store.state.study.running || document.querySelector('.sus-row')) {
       ui.toast('Recording is off during study runs', { warn: true });
       return;
@@ -258,6 +263,11 @@ const actions = {
     if (storyBlocked()) return;
     controller.reset();
     const sources = engine.loadTrack(i, { silent });
+    if (store.state.live.on && !engine.isLive) {
+      // choosing a normal track ended the tab sharing (the engine did that), so the app says so
+      store.set({ live: { on: false, hear: false }, tracks: engine.tracks.map((t) => ({ name: t.name })) });
+      ui.toast('Stopped listening to the tab', { ms: 2000 });
+    }
     store.set({ trackIndex: i, sources, focusedSourceId: sources[0]?.id ?? 0, grabbedSourceId: null });
     dj.onTrack(engine.tracks[i].name, i);
   },
@@ -591,6 +601,53 @@ const actions = {
     logger.clear();
     studyUI.updateLogCount();
     ui.toast('Log cleared', { ms: 1400 });
+  },
+  // ----- listen to another browser tab (LIVE_AUDIO_PLAN.md) -----
+  /** Asks for a tab and makes it the live track. `hear` false = only visualize; the tab keeps playing as normal. */
+  async beginLive(hear) {
+    try {
+      const cap = await startLiveCapture({ silenceTab: hear });
+      const idx = engine.addLiveTrack(cap, { hear });
+      store.set({ live: { on: true, hear }, tracks: engine.tracks.map((t) => ({ name: t.name })) });
+      actions.setTrack(idx);
+      ui.toast(hear ? 'Listening to the tab. You hear it here now.' : 'Listening to the tab. Your music keeps playing there.', { ms: 3500 });
+      logger.log('live_start', { extra: { hear } });
+    } catch (err) {
+      const msg = describeCaptureError(err);
+      if (msg) ui.toast(msg, { warn: true, ms: 5000 });
+    }
+  },
+  async startLive() {
+    if (storyBlocked() || store.state.live.on) return;
+    if (store.state.study.running) return ui.toast('Tab listening is off during study runs', { warn: true });
+    if (!isLiveCaptureSupported()) return ui.toast('Tab sound needs Chrome or Edge', { warn: true });
+    await actions.beginLive(false);
+  },
+  /** The browser or the user ended the sharing: the live track is gone, so go back to the first track. */
+  liveEnded() {
+    store.set({ live: { on: false, hear: false }, tracks: engine.tracks.map((t) => ({ name: t.name })) });
+    actions.setTrack(0);
+  },
+  stopLive() {
+    if (engine.stopLive() < 0) return;
+    actions.liveEnded();
+    ui.toast('Stopped listening to the tab', { ms: 2000 });
+  },
+  /** true = play the tab's sound here in 3D (the tab itself goes quiet); false = only watch it. */
+  async setLiveHear(on) {
+    const live = store.state.live;
+    if (!live.on || live.hear === on || !engine.live) return;
+    const ok = await engine.live.capture.setSilenceTab(on);
+    if (!ok) {
+      // This browser would not change the tab's sound while sharing: choose the tab again.
+      ui.toast(on ? 'Choose the tab again to hear it here' : 'Choose the tab again to hear it there', { ms: 3500 });
+      if (engine.stopLive() >= 0) store.set({ live: { on: false, hear: false } });
+      await actions.beginLive(on);
+      return;
+    }
+    engine.setLiveHear(on);
+    store.set({ live: { on: true, hear: on } });
+    ui.toast(on ? 'You hear it here now. Move the sound around you.' : 'Just watching. The tab plays as normal.', { ms: 2500 });
   },
   async upload(file) {
     ui.toast(`Adding ${file.name}…`, { ms: 1500 });
@@ -1156,35 +1213,8 @@ ui.setSeg(ui.els.spatialSeg, 'hrtf');
 ui.setSeg(ui.els.outputSeg, 'orbs');
 ui.setSeg(ui.els.inputSeg, 'mouse');
 
-// Development only (removed by the build): try listening to a browser tab from the console before the real button
-// exists (LIVE_AUDIO_PLAN.md, phase 2). `await gsamLive.start()` visualizes; `gsamLive.start({ hear: true })` plays it in
-// 3D and silences the shared tab; `gsamLive.hear(true/false)` switches; `gsamLive.stop()` ends it.
-if (import.meta.env.DEV) {
-  engine.onLiveEnded = () => {
-    store.set({ tracks: engine.tracks.map((t) => ({ name: t.name })) });
-    actions.setTrack(0);
-    ui.toast('Tab sharing stopped', { ms: 2500 });
-  };
-  window.gsamLive = {
-    async start({ hear = false } = {}) {
-      const { startLiveCapture, describeCaptureError } = await import('./audio/liveCapture.js');
-      try {
-        const cap = await startLiveCapture({ silenceTab: hear });
-        const idx = engine.addLiveTrack(cap, { hear });
-        store.set({ tracks: engine.tracks.map((t) => ({ name: t.name })) });
-        actions.setTrack(idx);
-        return 'listening';
-      } catch (err) {
-        const msg = describeCaptureError(err);
-        if (msg) ui.toast(msg, { warn: true, ms: 5000 });
-        return msg ?? 'cancelled';
-      }
-    },
-    hear(on) { engine.setLiveHear(on); return on; },
-    stop() {
-      const i = engine.stopLive();
-      if (i >= 0) engine.onLiveEnded();
-      return i >= 0 ? 'stopped' : 'not listening';
-    },
-  };
-}
+// The browser's "Stop sharing" button (or closing the shared tab) ends the live track.
+engine.onLiveEnded = () => {
+  actions.liveEnded();
+  ui.toast('Tab sharing stopped', { ms: 2500 });
+};

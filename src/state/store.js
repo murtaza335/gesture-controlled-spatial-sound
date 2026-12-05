@@ -41,6 +41,7 @@ export const store = createStore({
   debug: false,
   a11yMode: false,
   screenOff: false,
+  live: { on: false, hear: false }, // listening to another browser tab (LIVE_AUDIO_PLAN.md); hear false = just visualize
   recording: { phase: 'idle', count: 0, time: '00:00' }, // phase: idle | picking | countdown | recording
   study: { participantId: '', condition: 'gesture', running: null },
   detail: 'auto', // visual detail: 'auto' (the governor decides) | 'high' | 'medium' | 'low'
