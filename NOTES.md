@@ -109,3 +109,17 @@
 - **Q5 plain stream:** a `MediaStreamAudioSourceNode` made from the stream works with no hidden audio element.
 - **Track details to know:** label is `Tab audio`; 2 channels, 48 000 Hz, 16 bit; `deviceId` looks like `web-contents-media-stream://…`. The label does not contain the tab's title, so the live track is named **Live sound**.
 - **Plan impact:** all five answers are good, so Phases 1 to 4 go ahead as written. Phase 7 (Linux monitor input) stays optional, for Spotify in Firefox or the desktop app.
+
+### Phase 2 audit: what assumes a track is a file in memory (2026-12-05)
+| Where | Assumes | Live sound needs |
+|---|---|---|
+| `SoundSource` constructor, `restartAt`, `position`, `_applyRate` | an `AudioBufferSourceNode` with a buffer, a length, seek and playbackRate | `live` flag: no buffer source, `position()` is 0, `restartAt` and rate changes do nothing |
+| `engine.loadTrack` | every stem has a `buffer`, and the transport is built from the longest one | live tracks get `transport = null` |
+| `engine.position / duration / seek / setLoop / clearLoop / tickTransport` | a transport | already safe when `transport` is null (return 0 / do nothing) |
+| `src/dj/transportFeature.js` (skip, seek bar, loop A/B, tick) | a duration above 0 | **Phase 3:** lock the deck while live (division by a zero length gives NaN; the engine ignores it, but the bar must be disabled) |
+| `src/dj/mixerFeature.js` (beat jump, hot cues) | a playhead | **Phase 3:** disable while live |
+| `engine.makeBurst` | the Test Noise track's buffer | no change (it looks the track up by name) |
+| Pitch slider and deck speed | `playbackRate` | **Phase 3:** disable for the live sound |
+| Echo length in the master effects | tempo × deck speed | no change (speed stays 1) |
+| `src/main.js` `setTrack`, `changeTrack`, track select | tracks are known when the app starts, and uploads are added with `addUploadedTrack` | **Phase 3:** add the live track the same way; `stopLive` must switch to the previous track |
+| Stage / room visuals | one analyser per source | no change: the live source has its own analyser like any other |
