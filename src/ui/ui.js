@@ -125,9 +125,20 @@ export function createUI({ store, actions }) {
   function renderChips(s) {
     setChip('chipListen', 'chipListenText', listenChip(s));
     setChip('chipControl', 'chipControlText', controlChip(s));
+    // Setup shows what is on under each card title, so nothing has to be opened to find out
+    $('now-control').textContent = controlChip(s).label;
+    $('now-hear').textContent = listenChip(s).label;
   }
-  $('chipListen').addEventListener('click', () => actions.showSettings(true, 'display'));
-  $('chipControl').addEventListener('click', () => actions.showSettings(true, 'display'));
+  function renderLookAccess(s) {
+    $('now-look').textContent = `${s.quality === 'low' ? 'Light' : 'Full 3D'}, ${s.detail === 'auto' ? 'auto detail' : `${s.detail} detail`}`;
+    $('now-access').textContent = s.a11yMode ? 'Cues on' : 'Cues off';
+  }
+  // research tools stay out of everyday users' way: they show with ?study, or while a study run is going
+  const studyAsked = new URLSearchParams(location.search).has('study');
+  function renderStudyTab(s) { $('tabStudy').hidden = !(studyAsked || s.study.running); }
+  $('btnHelpKeys').addEventListener('click', () => showHelp(true));
+  $('chipListen').addEventListener('click', () => actions.showSettings(true, 'hear'));
+  $('chipControl').addEventListener('click', () => actions.showSettings(true, 'control'));
   $('btnWatch').addEventListener('click', () => actions.toggleWatch());
   $('btnCloneSound').addEventListener('click', () => actions.cloneFocused());
   $('btnAddFile').addEventListener('click', () => els.fileInput.click());
@@ -380,6 +391,8 @@ export function createUI({ store, actions }) {
     }
     if ('head' in patch) renderHead(s.head);
     if ('head' in patch || 'inputMode' in patch || 'spatialMode' in patch || 'outputMode' in patch) renderChips(s);
+    if ('quality' in patch || 'detail' in patch || 'a11yMode' in patch) renderLookAccess(s);
+    if ('study' in patch) renderStudyTab(s);
     if ('room' in patch) {
       $('roomAmount').value = String(s.room);
       $('roomAmount').style.setProperty('--fill', `${s.room * 100}%`);
@@ -411,6 +424,8 @@ export function createUI({ store, actions }) {
   // ---------- per-frame updates ----------
   let frames = 0;
   renderChips(store.state);
+  renderLookAccess(store.state);
+  renderStudyTab(store.state);
   return {
     toast,
     setSeg,

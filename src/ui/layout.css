@@ -600,3 +600,40 @@ kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); borde
 .wm-high { --c: #7aa2ff; }
 .wm-hint { position: absolute; left: 50%; bottom: 104px; transform: translateX(-50%); margin: 0; padding: 6px 14px; border-radius: 12px; background: rgba(16, 19, 28, 0.7); color: #c9d0e2; font-size: 13px; transition: opacity 0.3s; opacity: 0; }
 @media (max-width: 900px) { .wm-info, .wm-react span { display: none; } .wm-react input { width: 80px; } }
+
+/* ---------- UX plan U5: Setup (four cards) ---------- */
+.drawer { width: 440px; }
+.dr-head { flex-wrap: wrap; gap: 4px 12px; padding: 14px 16px 6px; }
+.dr-head h2 { font-size: 20px; }
+.dr-head .tb-ico { margin-left: auto; border-color: var(--edge); }
+.dr-sub { order: 3; flex-basis: 100%; font-size: 12.5px; color: var(--muted); }
+.dr-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 14px 12px; }
+.dr-tab { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, 0.04); text-align: left; color: var(--text); transition: background 0.2s, border-color 0.2s, transform 0.18s var(--spring); }
+.dr-tab[hidden] { display: none; }
+.dr-tab:hover { background: rgba(255, 255, 255, 0.1); }
+.dr-tab:active { transform: scale(0.97); }
+.dr-tab.active { border-color: var(--accent); background: rgba(122, 162, 255, 0.2); color: #fff; }
+.dr-ico { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 10px; background: rgba(255, 255, 255, 0.08); }
+.dr-tab.active .dr-ico { background: var(--accent); color: #0a0c12; }
+.dr-txt { display: flex; flex-direction: column; min-width: 0; }
+.dr-txt b { font-size: 14px; }
+.dr-txt small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dr-body .group + .group { margin-top: 18px; }
+.dr-actions { display: flex; flex-direction: column; gap: 8px; }
+.dr-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 0; }
+
+/* choice cards: the old two-way switches, as big pictured buttons that say what they do */
+.choice-seg { grid-template-columns: 1fr; gap: 8px; padding: 0; background: none; border: 0; }
+.choice-seg .seg-thumb { display: none; }
+.ch-card { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 12px 14px; border-radius: 16px; border: 2px solid var(--line); background: rgba(255, 255, 255, 0.04); color: var(--text); text-align: left; cursor: pointer; transition: background 0.2s, border-color 0.2s, transform 0.18s var(--spring); }
+.ch-card:hover { background: rgba(255, 255, 255, 0.1); }
+.ch-card:active { transform: scale(0.98); }
+.ch-card.active { border-color: var(--accent); background: rgba(122, 162, 255, 0.18); font-weight: inherit; }
+.ch-ico { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 12px; background: rgba(255, 255, 255, 0.08); color: var(--muted); }
+.ch-card.active .ch-ico { background: var(--accent); color: #0a0c12; }
+.ch-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ch-txt b { font-size: 15px; font-weight: 700; }
+.ch-txt small { font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.ch-check { width: 22px; height: 22px; flex: none; display: none; place-items: center; border-radius: 50%; background: var(--accent); color: #0a0c12; }
+.ch-card.active .ch-check { display: grid; }
+.ch-card:focus-visible { outline-offset: 3px; box-shadow: none; }
