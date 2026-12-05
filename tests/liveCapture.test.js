@@ -5,6 +5,13 @@ function fakeTrack() {
   const listeners = {};
   return {
     stopped: false,
+    suppress: false,
+    mode: 'works', // 'works' | 'ignores' | 'throws'
+    async applyConstraints(c) {
+      if (this.mode === 'throws') throw new Error('OverconstrainedError');
+      if (this.mode === 'works') this.suppress = c.suppressLocalAudioPlayback;
+    },
+    getSettings() { return { suppressLocalAudioPlayback: this.suppress }; },
     stop() { this.stopped = true; },
     addEventListener(type, cb) { listeners[type] = cb; },
     emit(type) { listeners[type]?.(); },
@@ -116,5 +123,28 @@ describe('startLiveCapture', () => {
     a[0].emit('ended');
     expect(a.every((t) => t.stopped)).toBe(true);
     expect(cb).not.toHaveBeenCalled();
+  });
+});
+
+describe('setSilenceTab', () => {
+  it('reports true when the browser applies the setting', async () => {
+    const { nav, a } = fakeNav();
+    const cap = await startLiveCapture({ nav, StreamCtor: FakeStream });
+    expect(await cap.setSilenceTab(true)).toBe(true);
+    expect(a[0].suppress).toBe(true);
+    expect(await cap.setSilenceTab(false)).toBe(true);
+    expect(a[0].suppress).toBe(false);
+  });
+  it('reports false when the browser accepts but ignores it', async () => {
+    const { nav, a } = fakeNav();
+    a[0].mode = 'ignores';
+    const cap = await startLiveCapture({ nav, StreamCtor: FakeStream });
+    expect(await cap.setSilenceTab(true)).toBe(false);
+  });
+  it('reports false when the browser refuses', async () => {
+    const { nav, a } = fakeNav();
+    a[0].mode = 'throws';
+    const cap = await startLiveCapture({ nav, StreamCtor: FakeStream });
+    expect(await cap.setSilenceTab(true)).toBe(false);
   });
 });

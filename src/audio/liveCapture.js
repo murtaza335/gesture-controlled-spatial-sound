@@ -73,6 +73,19 @@ export async function startLiveCapture({ silenceTab = false, nav = navigator, St
   return {
     stream,
     label: CONFIG.LIVE.TRACK_NAME,
+    /**
+     * Silence (true) or un-silence (false) the shared tab for the listener while sharing goes on.
+     * Resolves true only if the browser reports the new setting. NOT confirmed in a real browser yet (NOTES.md):
+     * when it resolves false, ask the user to choose the tab again.
+     */
+    async setSilenceTab(on) {
+      try {
+        await track.applyConstraints({ suppressLocalAudioPlayback: !!on });
+        return track.getSettings?.().suppressLocalAudioPlayback === !!on;
+      } catch {
+        return false;
+      }
+    },
     stop() {
       stopped = true;
       audioTracks.forEach((t) => t.stop());
