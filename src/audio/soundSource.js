@@ -7,9 +7,13 @@ import { speakerGains } from './speakerLayout.js';
 
 const EPS = 1e-4;
 
-/** One stem: buffer → tone chain → reverb split → spatializer (HRTF or stereo) → analyser → bus. */
+/**
+ * One stem: buffer → tone chain → reverb split → spatializer (HRTF or stereo) → analyser → hear gate → bus.
+ * A live sound (`stream`, from another browser tab, see LIVE_AUDIO_PLAN.md) starts from the stream instead of a buffer:
+ * it cannot seek, loop or change speed, so those do nothing. `hear` false = the visuals move but nothing is played.
+ */
 export class SoundSource {
-  constructor(engine, { id, name, buffer, startAt, offset = 0, silent = false }) {
+  constructor(engine, { id, name, buffer = null, stream = null, hear = true, startAt, offset = 0, silent = false }) {
     const ctx = engine.ctx;
     this.engine = engine;
     this.ctx = ctx;
@@ -27,12 +31,16 @@ export class SoundSource {
     // Playback: buffer source → voice gain → tone chain. A source can't seek, so a jump starts a fresh source at the new
     // place and fades the old one out (restartAt). `voice` is that per-source fade; sourceGain stays the user's volume.
     this.buffer = buffer;
+    this.live = !!stream;
+    this.hear = hear;
     this.speed = engine.speed ?? 1; // global speed (DJ deck); pitch below multiplies it
     this.pitchSt = 0; // semitones
     this.rate = this.speed;
     this.anchorTime = startAt; // where the playhead was (in this buffer, seconds) at what context time
     this.anchorPos = offset;
-    this.src = new AudioBufferSourceNode(ctx, { buffer, loop: true, playbackRate: this.rate });
+    this.src = stream
+      ? new MediaStreamAudioSourceNode(ctx, { mediaStream: stream })
+      : new AudioBufferSourceNode(ctx, { buffer, loop: true, playbackRate: this.rate });
     this.voice = new GainNode(ctx);
     this.chan = new GainNode(ctx); // the mixer channel's volume / mute (1 = untouched)
 
@@ -57,7 +65,9 @@ export class SoundSource {
     });
     this.stereo = new StereoPannerNode(ctx);
     this.distGain = new GainNode(ctx);
+    this.outGate = new GainNode(ctx, { gain: hear ? 1 : 0 }); // after the analyser: closed = visualize only, nothing is played
     this.attentionGain = new GainNode(ctx); // look to listen: faced sound up, others down
+    this.outGate.connect(this.attentionGain);
     this.nearGain = new GainNode(ctx); // leaning in: extra loudness below 1 m (HRTF path only)
 
     // Speakers path: level by the sound's own distance, then 6 gains into the shared speaker buses.
@@ -74,11 +84,18 @@ export class SoundSource {
     this.lowpass.connect(this.convolver).connect(this.wet).connect(this.sourceGain);
     this.stereo.connect(this.distGain).connect(this.analyser);
     this.panner.connect(this.nearGain).connect(this.analyser);
-    this.analyser.connect(this.attentionGain).connect(engine.sourcesBus);
+    this.analyser.connect(this.outGate);
+    this.attentionGain.connect(engine.sourcesBus);
     this.sourceGain.connect(this.panner);
     this.sourceGain.connect(this.roomSend).connect(engine.roomBus);
 
-    this.src.start(startAt, offset); // a clone starts part-way in, so it stays in time with the original
+    if (this.live) {
+      // fade the stream in, so a loud tab never arrives with a bang
+      this.voice.gain.setValueAtTime(0, startAt);
+      this.voice.gain.linearRampToValueAtTime(CONFIG.LIVE.START_GAIN, startAt + CONFIG.LIVE.RAMP_S);
+    } else {
+      this.src.start(startAt, offset); // a clone starts part-way in, so it stays in time with the original
+    }
     // Fade in so track start never clicks. (`silent`: stay at 0 until someone raises the gain, e.g. the First Night story.)
     if (silent) this.last.gain = 0;
     else this.sourceGain.gain.setTargetAtTime(1, startAt, 0.05);
@@ -143,7 +160,7 @@ export class SoundSource {
   }
 
   _applyRoomSend(tc) {
-    this._set(this.roomSend.gain, 'room', this.roomAmount * CONFIG.HEAD.ROOM.SEND * roomSendScale(this.dist), tc);
+    this._set(this.roomSend.gain, 'room', this.hear ? this.roomAmount * CONFIG.HEAD.ROOM.SEND * roomSendScale(this.dist) : 0, tc);
   }
 
   setParam(key, v) {
@@ -163,8 +180,16 @@ export class SoundSource {
     }
   }
 
-  /** Where this sound's playhead is now, in seconds of its own buffer. */
+  /** Play it (true) or only show it (false). The analyser sits before the gate, so the visuals keep moving. Room echo follows. */
+  setHear(on) {
+    this.hear = on;
+    this.outGate.gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, 0.03);
+    this._applyRoomSend(CONFIG.AUDIO_RAMP_TC_PARAM);
+  }
+
+  /** Where this sound's playhead is now, in seconds of its own buffer. A live sound has none. */
   position(now = this.ctx.currentTime) {
+    if (this.live) return 0;
     const dur = this.buffer.duration;
     const p = this.anchorPos + Math.max(0, now - this.anchorTime) * this.rate;
     return ((p % dur) + dur) % dur;
@@ -172,6 +197,7 @@ export class SoundSource {
 
   /** Playback rate = global speed × pitch. The position is re-anchored first, so it never jumps. */
   _applyRate() {
+    if (this.live) return; // a stream plays at its own speed
     const target = this.speed * Math.pow(2, this.pitchSt / 12);
     if (Math.abs(target - this.rate) < EPS) return;
     const t = Math.max(this.ctx.currentTime, this.anchorTime); // a source that has not started yet is still at its anchor
@@ -197,6 +223,7 @@ export class SoundSource {
    * out over `fade` seconds, so there is no click. Used for seeking and for loop jumps.
    */
   restartAt(when, offset, fade = 0.03) {
+    if (this.live) return; // nothing to jump to
     const dur = this.buffer.duration;
     const off = ((offset % dur) + dur) % dur;
     const old = this.src;
@@ -241,16 +268,16 @@ export class SoundSource {
     this.sourceGain.connect(node[want]);
     if (this.routed === 'spk') {
       this.spkLevel.disconnect(this.analyser);
-      this.spkLevel.disconnect(this.attentionGain);
+      this.spkLevel.disconnect(this.outGate);
       this.attentionGain.disconnect();
-      this.analyser.connect(this.attentionGain);
+      this.analyser.connect(this.outGate);
       this.attentionGain.connect(this.engine.sourcesBus);
     }
     if (want === 'spk') {
-      this.analyser.disconnect(this.attentionGain); // the meter is a side tap now
+      this.analyser.disconnect(this.outGate); // the meter is a side tap now
       this.attentionGain.disconnect();
       this.spkLevel.connect(this.analyser);
-      this.spkLevel.connect(this.attentionGain);
+      this.spkLevel.connect(this.outGate);
       for (const g of this.spkGains) this.attentionGain.connect(g);
       this._applySpeakers(CONFIG.AUDIO_RAMP_TC_POS);
     }
@@ -276,6 +303,7 @@ export class SoundSource {
       try { this.src.stop(); } catch { /* already stopped */ }
       this.analyser.disconnect();
       this.attentionGain.disconnect();
+      this.outGate.disconnect();
       this.sourceGain.disconnect();
       this.spkLevel.disconnect();
       for (const g of this.spkGains) g.disconnect();
