@@ -59,13 +59,18 @@ async function load() {
       capture_pageleave: true,
       disable_session_recording: true,
       capture_exceptions: false,
+      capture_heatmaps: false, // click positions are beyond "which features get used"
       respect_dnt: true,
       loaded: (p) => { if (debug) p.debug(); },
-      sanitize_properties: (props) => {
-        for (const k of ['$current_url', '$referrer', '$pathname']) {
-          if (typeof props[k] === 'string') props[k] = props[k].split(/[?#]/)[0];
+      // strip query strings and fragments from every address before it leaves the browser
+      before_send: (event) => {
+        const props = event?.properties;
+        if (props) {
+          for (const k of ['$current_url', '$referrer', '$pathname']) {
+            if (typeof props[k] === 'string') props[k] = props[k].split(/[?#]/)[0];
+          }
         }
-        return props;
+        return event;
       },
     });
     ph = posthog;
