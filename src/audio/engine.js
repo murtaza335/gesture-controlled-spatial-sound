@@ -73,7 +73,9 @@ export const engine = {
     // wall echoes (turn with the head) + a long tail, per world; see room.js
     this.room = buildRoomNodes(ctx, { input: this.roomBus, output: this.sourcesBus });
     this.room.setRoom('dj');
-    await ctx.resume();
+    // Don't wait for the browser's autoplay permission: without a click on this page the promise can stay
+    // pending forever. main.js resumes the context on the visitor's first click or key press.
+    ctx.resume().catch(() => {});
     this.tracks = await Promise.all([buildDemoBand(), buildRainAndBells(), buildTestNoise(), buildNightGarden()]);
   },
 

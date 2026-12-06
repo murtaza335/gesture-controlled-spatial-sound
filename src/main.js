@@ -56,11 +56,10 @@ import { createSoundCard } from './ui/soundCard.js';
 import { createWatchMode } from './ui/watchMode.js';
 import { speakersNeed } from './ui/links.js';
 import { createTour } from './ui/tour.js';
-import { wireTerrain } from './visuals/wireTerrain.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
-const stopTerrain = wireTerrain($('startTerrain'), { color: '228,255,79', running: () => !startEl.classList.contains('leaving') && !startEl.hidden });
+const stopTerrain = () => {}; // the start screen is now a plain splash (no wireframe landscape)
 const appEl = $('app');
 const videoEl = $('video');
 
@@ -1014,7 +1013,8 @@ async function start(useCamera) {
     });
     dj.start();
     soundCard.update(true);
-    setTimeout(() => tour.start({ headIntroActive: headIntro.active }), 1500); // the first-run tour, once
+    // ask about the camera first, then the first-run tour (once), so the two never overlap
+    setTimeout(() => offerCamera().finally(() => tour.start({ headIntroActive: headIntro.active })), 1800);
     dj.onTrack(engine.tracks[0].name, 0);
     const mode = hasCamera ? 'camera' : 'mouse';
     mouse.setEnabled(mode === 'mouse');
@@ -1039,10 +1039,68 @@ async function start(useCamera) {
     $('loading').hidden = true;
     $('startErr').hidden = false;
     $('startErr').textContent = `Something went wrong: ${err.message}`;
+    $('btnStartMouse').hidden = false; // "Try again"
   }
 }
-$('btnStart').addEventListener('click', () => start(true));
-$('btnStartMouse').addEventListener('click', () => start(false));
+// "Try again" after a failed start
+$('btnStartMouse').addEventListener('click', () => { $('btnStartMouse').hidden = true; start(false); });
+
+// Browsers keep sound off until the page gets a click or key press: wake the audio on the first one.
+{
+  const wake = () => {
+    removeEventListener('pointerdown', wake, true);
+    removeEventListener('keydown', wake, true);
+    if (engine.ctx?.state === 'suspended') engine.ctx.resume().catch(() => {});
+  };
+  addEventListener('pointerdown', wake, true);
+  addEventListener('keydown', wake, true);
+}
+
+// The camera invitation: shown once, a moment after the studio opens in mouse mode.
+function offerCamera() {
+  return new Promise((resolve) => {
+    const el = $('camOffer');
+    if (!navigator.mediaDevices?.getUserMedia || hasCamera) return resolve();
+    const yes = $('coYes');
+    const no = $('coNo');
+    const err = $('coErr');
+    const close = () => {
+      el.classList.remove('open');
+      setTimeout(() => { el.hidden = true; }, 350);
+      el.removeEventListener('keydown', onKey);
+      resolve();
+    };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    el.addEventListener('keydown', onKey);
+    no.onclick = close;
+    yes.onclick = async () => {
+      yes.disabled = no.disabled = true;
+      yes.firstElementChild.textContent = 'Starting camera…';
+      err.hidden = true;
+      try {
+        await startCamera(videoEl);
+        tracker = await createHandTracker(videoEl);
+        hasCamera = true;
+        actions.setInputMode('camera');
+        close();
+      } catch (e) {
+        console.warn(e);
+        tracker = null;
+        hasCamera = false;
+        err.hidden = false;
+        err.textContent = (e && e.code ? e.message : 'The camera could not start.') + ' You can keep using the mouse.';
+        yes.disabled = no.disabled = false;
+        yes.firstElementChild.textContent = 'Try again';
+      }
+    };
+    el.hidden = false;
+    requestAnimationFrame(() => el.classList.add('open'));
+    yes.focus();
+  });
+}
+
+// open straight into the studio (mouse mode); the camera is offered once inside
+start(false);
 
 // ---------- main loop ----------
 let lastNow = performance.now();
