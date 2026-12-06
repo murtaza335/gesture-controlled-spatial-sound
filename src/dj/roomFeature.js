@@ -1,5 +1,5 @@
 // The Room page (DJ_PLAN.md D5, D6): the listener figure's look now; the room style, colours and components next.
-import { h, slider, toggle, chips, group, colorInput, button } from '../ui/dom.js';
+import { h, slider, toggle, chips, group, colorInput, button, fold } from '../ui/dom.js';
 import { SKINS, STYLES, PALETTES, defaults } from '../state/djSettings.js';
 import { STYLE_DEFS, PALETTE_COLORS, PALETTE_LABEL, COMPONENTS, componentsOn } from '../visuals/roomStyles.js';
 import { LAYERS } from '../visuals/layerInfo.js';
@@ -78,10 +78,14 @@ export function roomFeature() {
       ctl.pip = toggle({ label: 'Small view of yourself when inside', title: 'A corner picture of the listener from the front, inside the room', onChange: (on) => set({ pip: on }) });
 
       const page = dj.drawer.addPage('room', 'Room');
+      // the everyday look stays on top: the style, and the colours one fold away
       page.append(
-        group('Room style', 'the whole look in one go',
-          h('div', { class: 'dj-stack' }, ctl.style.el, ctl.palette.el, ctl.custom, ctl.follow.el)),
-        h('hr', { class: 'dj-sep' }),
+        group('Room style', '', ctl.style.el),
+        fold('Colours', { key: 'room.colours', open: false }, ctl.palette.el, ctl.custom, ctl.follow.el).el,
+      );
+      // everything finer lives under "More room options"
+      const more = dj.drawer.addPage('roomMore', 'More');
+      more.append(
         group('Haze and floor', '',
           h('div', { class: 'dj-stack' }, ctl.haze.el, h('div', { class: 'dj-grid' }, h('span', { class: 'dj-label', text: 'Floor' }), ctl.floor.el))),
         h('hr', { class: 'dj-sep' }),

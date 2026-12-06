@@ -57,10 +57,12 @@ import { createToneFlyout } from './ui/toneFlyout.js';
 import { createWatchMode } from './ui/watchMode.js';
 import { speakersNeed } from './ui/links.js';
 import { createTour } from './ui/tour.js';
+import { initFitScreen } from './ui/fitScreen.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
 const appEl = $('app');
+initFitScreen(appEl);
 const videoEl = $('video');
 
 const stage = createStage($('stage'));

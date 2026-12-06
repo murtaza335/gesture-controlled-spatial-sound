@@ -4,19 +4,20 @@
 import { icon } from './icons.js';
 
 /** Old drawer page → the tool it moved into. Room and Lights are now the two sections of Scene. */
-export const PAGE_TOOL = { motion: 'move', mixer: 'mix', room: 'scene', roomLights: 'scene', visuals: 'scene' };
+export const PAGE_TOOL = { motion: 'move', mixer: 'mix', room: 'scene', roomMore: 'scene', roomLights: 'lights', visuals: 'lights' };
 /** Pages that live in one section of a tool → that section (a `.tool-body[data-section]`). */
-export const PAGE_SECTION = { room: 'room', roomLights: 'lights', visuals: 'lights' };
+export const PAGE_SECTION = { room: 'room', roomMore: 'room-more', roomLights: 'lights', visuals: 'lights-more' };
 /** Pages that go first in their section instead of after the ones already there. */
 const PAGE_FIRST = new Set(['roomLights']);
 /** Tools that were merged away: a saved choice or a caller asking for one opens what replaced it. */
-const TOOL_ALIAS = { room: 'scene', lights: 'scene' };
+const TOOL_ALIAS = { room: 'scene' };
 
 export const TOOLS = [
   { id: 'sounds', label: 'Sounds', icon: 'sounds', tip: 'Your sounds: pick one to change it (Alt+1)' },
   { id: 'move', label: 'Move', icon: 'move', tip: 'Make sounds travel around you (Alt+2, G)' },
   { id: 'mix', label: 'Mix', icon: 'mix', tip: 'EQ, kills, filter and echo for the whole song (Alt+3, P)' },
-  { id: 'scene', label: 'Scene', icon: 'room', tip: 'Where you are and how the room lights up with the music (Alt+4, N)' },
+  { id: 'scene', label: 'Scene', icon: 'room', tip: 'Where you are listening and how the room looks (Alt+4, N)' },
+  { id: 'lights', label: 'Lights', icon: 'lights', tip: 'How bright the room is and how it reacts to the music (Alt+5)' },
 ];
 
 const KEY = 'gsam.tool';
@@ -128,10 +129,10 @@ export function createToolPanels({ railEl, panelEl, appEl }) {
         sec.querySelector('.tool-body').toggleAttribute('inert', on);
         buttons.get(id).classList.toggle('locked', on);
       }
-      const lights = sections.get('scene').querySelector('.scene-sec[data-section="lights"]');
+      const lights = sections.get('lights');
       lights.classList.toggle('dj-locked', on);
       for (const p of lights.querySelectorAll('.tool-page[data-page="visuals"]')) p.toggleAttribute('inert', on);
-      buttons.get('scene').classList.toggle('locked', on);
+      buttons.get('lights').classList.toggle('locked', on);
     },
   };
 }

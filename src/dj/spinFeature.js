@@ -23,7 +23,7 @@ export function spinFeature() {
 
   function lap() {
     const s = dj.active.spin;
-    return lapSeconds({ lapS: s.lapS, sync: s.sync, bpm: bpm(), speed: dj.active.speed });
+    return lapSeconds({ lapS: s.lapS, sync: 'off', bpm: 0, speed: dj.active.speed }); // beat sync was removed: the Rate always rules
   }
 
   function toggleSpin() {
@@ -52,20 +52,13 @@ export function spinFeature() {
   function paint() {
     const s = dj.settings.spin;
     ctl.lap.set(s.lapS);
-    ctl.lap.input.disabled = s.sync !== 'off' && bpm() > 0;
     ctl.pageOn.set(s.on);
     ctl.dir.set(s.dir);
-    ctl.sync.set(s.sync);
     ctl.who.set(s.who);
     ctl.height.set(s.heightWave);
     ctl.dist.set(s.distBreathe);
     ctl.paused.set(s.whilePaused);
-    ctl.lap.el.classList.toggle('is-off', ctl.lap.input.disabled);
-    // tempo line only when it adds information: the effective rate under beat sync, or why sync cannot apply
-    ctl.tempo.textContent = bpm() > 0
-      ? (s.sync !== 'off' ? `${Math.round(bpm())} BPM · ${lap().toFixed(1)} s/rev` : '')
-      : (s.sync !== 'off' ? 'Tempo unknown: using Rate. Tap tempo in Mix.' : '');
-    ctl.tempo.hidden = !ctl.tempo.textContent;
+    ctl.options.hidden = !s.on; // the orbit settings only matter once orbit is on
   }
 
   return {
@@ -85,33 +78,23 @@ export function spinFeature() {
         dj.set({ spin: { on } });
       } });
       ctl.dir = chips({ label: 'Direction', options: [{ id: 'cw', label: '↻ CW', title: 'Clockwise' }, { id: 'ccw', label: '↺ CCW', title: 'Anticlockwise' }], value: 'cw', onChange: (id) => dj.set({ spin: { dir: id } }) });
-      ctl.lap = slider({ label: 'Rate', min: S.LAP_MIN_S, max: S.LAP_MAX_S, step: 1, value: S.DEFAULT_LAP_S, reset: S.DEFAULT_LAP_S, fmt: fmt.rev, title: 'Seconds per revolution (used when Sync is Free)', onInput: (v) => dj.set({ spin: { lapS: v } }) });
-      ctl.sync = chips({
-        label: 'Sync',
-        options: [{ id: 'off', label: 'Free', title: 'Use Rate' }, { id: '1', label: '1' }, { id: '2', label: '2' }, { id: '4', label: '4' }, { id: '8', label: '8' }],
-        value: 'off',
-        onChange: (id) => dj.set({ spin: { sync: id } }),
-      });
+      ctl.lap = slider({ label: 'Rate', min: S.LAP_MIN_S, max: S.LAP_MAX_S, step: 1, value: S.DEFAULT_LAP_S, reset: S.DEFAULT_LAP_S, fmt: fmt.rev, title: 'Seconds per revolution', onInput: (v) => dj.set({ spin: { lapS: v } }) });
       ctl.who = chips({ label: 'Sources', options: [{ id: 'all', label: 'All' }, { id: 'focused', label: 'Selected' }, { id: 'chosen', label: 'Marked', title: 'The sources marked with the orbit button on their strip' }], value: 'all', onChange: (id) => dj.set({ spin: { who: id } }) });
       ctl.height = toggle({ label: 'Rise and fall', title: 'Elevation follows the orbit, once per revolution', onChange: (on) => dj.set({ spin: { heightWave: on } }) });
       ctl.dist = toggle({ label: 'Move in and out', title: 'Distance breathes twice per revolution', onChange: (on) => dj.set({ spin: { distBreathe: on } }) });
       ctl.paused = toggle({ label: 'Orbit while paused', onChange: (on) => dj.set({ spin: { whilePaused: on } }) });
-      ctl.tempo = h('p', { class: 'block-note mono', text: '' });
 
       const page = dj.drawer.addPage('motion', 'Motion');
-      page.append(
-        ctl.pageOn.el,
+      ctl.options = h('div', { class: 'tool-stack' },
         field('Direction', ctl.dir.el),
         ctl.lap.el,
-        field('Sync · bars', ctl.sync.el),
-        ctl.tempo,
         field('Sources', ctl.who.el),
         ctl.height.el,
         ctl.dist.el,
         ctl.paused.el,
         h('div', { class: 'row' }, button({ label: 'Spread evenly', title: 'Equal angles between the orbiting sources', onClick: spread })),
-        reduced ? h('p', { class: 'block-note', text: 'Reduced motion: at most 10°/s.' }) : null,
-      );
+        ...(reduced ? [h('p', { class: 'block-note', text: 'Reduced motion: at most 10°/s.' })] : []));
+      page.append(ctl.pageOn.el, ctl.options);
       paint();
     },
 

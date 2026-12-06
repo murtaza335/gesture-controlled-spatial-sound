@@ -64,22 +64,19 @@
               </div>
             </div>
           </div>
-          <p class="tool-link"><b>Connected</b> The sound you pick here lights up on the stage and fills the Tone card on the right.</p>
         </section>
         <section class="tool" data-tool="move" aria-labelledby="th-move" hidden>
           <header class="tool-head"><h2 id="th-move">Move</h2><p>Let sounds circle your head on their own.</p></header>
           <div class="tool-body"></div>
-          <p class="tool-link"><b>Connected</b> Orbiting sounds show a ring on the stage. Grab one and it stops; let go and it carries on from there.</p>
         </section>
         <section class="tool" data-tool="mix" aria-labelledby="th-mix" hidden>
           <header class="tool-head"><h2 id="th-mix">Mix</h2><p>Shape the whole song. The picked sound has its own tone on the right.</p></header>
           <div class="tool-body"></div>
-          <p class="tool-link"><b>Connected</b> Low, Mid and High here are the same three ranges the room lights up with (see Lights).</p>
         </section>
         <section class="tool" data-tool="scene" aria-labelledby="th-scene" hidden>
-          <header class="tool-head"><h2 id="th-scene">Scene</h2><p>Where you are listening, and how the room lights up with the music.</p></header>
+          <header class="tool-head"><h2 id="th-scene">Scene</h2><p>Where you are listening, and how the room looks.</p></header>
           <div class="scene-sec" data-section="room" aria-labelledby="sh-room">
-          <header class="scene-sec-head"><h3 id="sh-room">Room</h3><p>Choose where you are listening. The echo of the place changes too.</p></header>
+          <header class="scene-sec-head"><h3 id="sh-room">Room</h3><p>Pick a place. Its echo changes too.</p></header>
           <div class="tool-body" data-section="room">
             <div class="tool-page room-pick">
               <div class="seg head-cam" id="camSeg" role="group" aria-label="3D camera">
@@ -92,21 +89,16 @@
             <button class="seg-btn world-card" data-mode="lake" title="A quiet night lake (N)"><i class="wc-thumb wc-lake"></i><span>Still Lake</span></button>
             <button class="seg-btn world-card" data-mode="hall" title="A long stone hall with columns, haze and a long echo (N)"><i class="wc-thumb wc-hall"></i><span>Stone Hall</span></button>
           </div>
-          <div class="group-label head-cam">Scenes <span class="muted">place, music, output and echo in one tap</span></div>
-          <div class="scene-row" id="sceneRow" role="group" aria-label="Scenes">
-            <button class="btn scene-btn" data-preset="club" title="Loud and tight: the band through the club speakers">Club</button>
-            <button class="btn scene-btn" data-preset="forest" title="A quiet night by the lake, sounds all around you">Forest</button>
-            <button class="btn scene-btn" data-preset="cathedral" title="Rain and bells in a long stone hall">Cathedral</button>
-          </div>
-          <div class="sl head-room"><label for="roomAmount">Room ambience</label><input id="roomAmount" type="range" min="0" max="1" step="0.05" value="0"><output id="roomOut">off</output></div>
+          <div class="sl head-room"><label for="roomAmount">Room echo</label><input id="roomAmount" type="range" min="0" max="1" step="0.05" value="0"><output id="roomOut">off</output></div>
             </div>
           </div>
+            <details class="scene-more"><summary>More room options</summary><div class="tool-body" data-section="room-more"></div></details>
           </div>
-          <div class="scene-sec" data-section="lights" aria-labelledby="sh-lights">
-            <header class="scene-sec-head"><h3 id="sh-lights">Lights</h3><p>How bright the room is, and which part of the sound drives each light and wave.</p></header>
-            <div class="tool-body" data-section="lights"></div>
-          </div>
-          <p class="tool-link"><b>Connected</b> The room you pick here is what Watch mode shows full screen. Kill Bass in Mix and the bass lights go still, so you can see and hear it at once.</p>
+        </section>
+        <section class="tool" data-tool="lights" aria-labelledby="th-lights" hidden>
+          <header class="tool-head"><h2 id="th-lights">Lights</h2><p>How bright the room is, and how it reacts to the music.</p></header>
+          <div class="tool-body" data-section="lights"></div>
+          <details class="scene-more"><summary>How the lights react</summary><div class="tool-body" data-section="lights-more"></div></details>
         </section>
       </aside>
 

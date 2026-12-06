@@ -180,10 +180,6 @@ export function createUI({ store, actions }) {
     const b = e.target.closest('.seg-btn');
     if (b) actions.setWorld(b.dataset.mode);
   });
-  $('sceneRow').addEventListener('click', (e) => {
-    const b = e.target.closest('.scene-btn');
-    if (b) actions.applyPreset(b.dataset.preset);
-  });
   $('roomAmount').addEventListener('input', (e) => actions.setRoom(Number(e.target.value)));
   $('tglAttention').addEventListener('click', () => actions.toggleAttention());
   function renderHead(h) {

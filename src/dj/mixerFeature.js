@@ -130,6 +130,8 @@ export function mixerFeature() {
     ctl.echoMix.set(m.echoMix); ctl.echoBeats.set(m.echoBeats); ctl.echoFb.set(m.echoFb); ctl.echoMs.set(m.echoMs);
     ctl.echoMs.el.hidden = bpm() > 0;
     ctl.flangMix.set(m.flangMix); ctl.flangRate.set(m.flangRate); ctl.flangDepth.set(m.flangDepth);
+    ctl.echoMore.hidden = !(m.echoMix > 0);
+    ctl.flangMore.hidden = !(m.flangMix > 0);
     ctl.width.set(m.width);
     ctl.bpm.textContent = bpm() > 0 ? `${(Math.round(bpm() * 10) / 10).toFixed(1)} BPM${m.bpm ? ' · tap' : ''}` : '— BPM';
     paintCues();
@@ -188,6 +190,10 @@ export function mixerFeature() {
       ctl.mixList = h('div', { class: 'mix-list' });
       mixes = loadMixes();
 
+      // the fine-tuning of an effect only shows once the effect is in use
+      ctl.echoMore = h('div', { class: 'tool-stack' }, field('Time · beats', ctl.echoBeats.el), ctl.echoMs.el, ctl.echoFb.el);
+      ctl.flangMore = h('div', { class: 'tool-stack' }, ctl.flangRate.el, ctl.flangDepth.el);
+
       // Mix tab: a master meter on top, then one collapsible group per processor, in signal order.
       const page = dj.drawer.addPage('mixer', 'Mixer');
       const saveMix = () => {
@@ -202,8 +208,8 @@ export function mixerFeature() {
         h('div', { class: 'master-meter', title: 'Master peak' }, h('span', { class: 'field-label', text: 'Master' }), h('span', { class: 'meter', 'aria-hidden': 'true' }, ctl.meter)),
         fold('EQ', { key: 'mix.eq' }, ctl.low.el, ctl.mid.el, ctl.high.el, killRow).el,
         fold('Filter', { key: 'mix.filter' }, ctl.filter.el, ctl.res.el).el,
-        fold('Echo', { key: 'mix.echo', open: false }, ctl.echoMix.el, field('Time · beats', ctl.echoBeats.el), ctl.echoMs.el, ctl.echoFb.el).el,
-        fold('Flanger', { key: 'mix.flanger', open: false }, ctl.flangMix.el, ctl.flangRate.el, ctl.flangDepth.el).el,
+        fold('Echo', { key: 'mix.echo', open: false }, ctl.echoMix.el, ctl.echoMore).el,
+        fold('Flanger', { key: 'mix.flanger', open: false }, ctl.flangMix.el, ctl.flangMore).el,
         fold('Stereo', { key: 'mix.stereo', open: false }, ctl.width.el).el,
         liveOff(fold('Tempo and cues', { key: 'mix.tempo', open: false },
           field('Tempo', h('span', { class: 'row' }, ctl.bpm, button({ label: 'Tap', title: 'Tap along with the beat', onClick: tap }), button({ label: 'Reset', onClick: () => { taps.length = 0; mset({ bpm: 0 }); } }))),

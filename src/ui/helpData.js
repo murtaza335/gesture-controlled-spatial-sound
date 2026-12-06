@@ -37,7 +37,7 @@ export const HELP = [
     title: 'The room and the look',
     items: [
       { q: 'How do I change the room?', a: 'Open the <b>Scene</b> tool on the left and pick a room or a ready-made scene.', k: 'world scene environment' },
-      { q: 'How do I make the lights react more or less?', a: 'In the <b>Scene</b> tool, scroll to <b>Lights</b>.', k: 'visuals sensitivity' },
+      { q: 'How do I make the lights brighter or react more?', a: 'Open the <b>Lights</b> tool on the left. Brightness is on top, and <b>How the lights react</b> has the rest.', k: 'visuals sensitivity brightness' },
       { q: 'How do I see just the room and the waves?', a: 'Press <kbd>F</kbd> for Watch mode. Press <kbd>F</kbd> or <kbd>Esc</kbd> to leave.', k: 'fullscreen full screen' },
       { q: 'How do I make it run smoother?', a: 'Open <b>Setup → Look</b> and choose <b>Light</b>, or lower the <b>Detail</b>.', k: 'slow lag performance fps' },
     ],
@@ -59,7 +59,7 @@ export const HELP = [
       { q: 'Previous / next track', a: '<kbd>[</kbd> <kbd>]</kbd>', key: true },
       { q: 'Skip back / ahead 10 seconds', a: '<kbd>J</kbd> <kbd>K</kbd>', key: true },
       { q: 'Move the picked sound 10°', a: '<kbd>←</kbd> <kbd>→</kbd>', key: true },
-      { q: 'Open a tool (Sounds, Move, Mix, Scene)', a: '<kbd>Alt</kbd> + <kbd>1</kbd>–<kbd>4</kbd>', key: true },
+      { q: 'Open a tool (Sounds, Move, Mix, Scene, Lights)', a: '<kbd>Alt</kbd> + <kbd>1</kbd>–<kbd>5</kbd>', key: true },
       { q: 'Headphones or speakers (3D / stereo)', a: '<kbd>S</kbd>', key: true },
       { q: 'Mouse or hands', a: '<kbd>M</kbd>', key: true },
       { q: 'Watch mode', a: '<kbd>F</kbd>', key: true },
