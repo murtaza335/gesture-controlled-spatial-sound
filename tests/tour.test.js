@@ -2,12 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { tourSteps, shouldShowTour } from '../src/ui/tour.js';
 
 describe('first-run tour', () => {
-  it('has three short tips, each pointing at something', () => {
+  it('has six short tips, each pointing at something', () => {
     const steps = tourSteps('mouse');
-    expect(steps).toHaveLength(3);
+    expect(steps).toHaveLength(6);
     for (const s of steps) {
       expect(s.target).toMatch(/^[#.]/);
-      expect(['center', 'right', 'below']).toContain(s.place);
+      expect(['center', 'right', 'below', 'left']).toContain(s.place);
       expect(s.text.length).toBeLessThan(140);
     }
   });

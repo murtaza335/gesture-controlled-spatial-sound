@@ -670,7 +670,7 @@ kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); borde
 .tour-title { display: block; margin-top: 2px; font-size: 18px; }
 .tour-text { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #ece8dc; }
 .tour-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
-.tour-hl { position: relative; z-index: 59; box-shadow: 0 0 0 3px var(--accent), 0 0 24px rgba(228, 255, 79, 0.6) !important; border-radius: 14px; }
+.tour-hl { box-shadow: 0 0 0 3px var(--accent), 0 0 24px rgba(228, 255, 79, 0.6) !important; border-radius: 14px; }
 .moved { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 8px; }
 .moved td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .moved td:first-child { color: var(--muted); width: 42%; }
@@ -776,3 +776,16 @@ kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); borde
 
 /* scroll bars take their space up front, so opening a section never shifts the content sideways */
 .toolpanel, .panel-scroll, .dr-body, .help-scroll { scrollbar-gutter: stable; }
+
+/* toolbar camera button: the dot says if a camera is available, starting, in use, or blocked */
+.tb-cam { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.tb-cam:disabled { opacity: 0.6; cursor: not-allowed; }
+.cam-dot { width: 10px; height: 10px; border-radius: 50%; background: #8a877e; flex: none; }
+.tb-cam[data-state='on'] { border-color: #3ddc84; background: rgba(61, 220, 132, 0.16); }
+.tb-cam[data-state='on'] .cam-dot { background: #3ddc84; box-shadow: 0 0 0 0 rgba(61, 220, 132, 0.7); animation: cam-pulse 1.8s ease-out infinite; }
+.tb-cam[data-state='starting'] .cam-dot { background: #ffbe3d; }
+.tb-cam[data-state='blocked'] .cam-dot, .tb-cam[data-state='none'] .cam-dot, .tb-cam[data-state='unsupported'] .cam-dot { background: #ff6b6b; }
+.tb-cam[data-state='blocked'], .tb-cam[data-state='none'] { border-color: rgba(255, 107, 107, 0.6); }
+.app.immersive .tb-cam, .app.watch .tb-cam { display: none; }
+@keyframes cam-pulse { 70% { box-shadow: 0 0 0 8px rgba(61, 220, 132, 0); } 100% { box-shadow: 0 0 0 0 rgba(61, 220, 132, 0); } }
+@media (prefers-reduced-motion: reduce) { .tb-cam[data-state='on'] .cam-dot { animation: none; } }

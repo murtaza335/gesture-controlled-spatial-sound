@@ -33,3 +33,10 @@ export async function startCamera(videoEl) {
   await videoEl.play();
   return stream;
 }
+
+/** Releases the webcam (the camera light goes off) and empties the <video>. Safe to call when it is already off. */
+export function stopCamera(videoEl) {
+  const stream = videoEl.srcObject;
+  stream?.getTracks?.().forEach((t) => t.stop());
+  videoEl.srcObject = null;
+}

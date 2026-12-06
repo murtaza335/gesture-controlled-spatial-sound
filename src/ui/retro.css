@@ -269,3 +269,24 @@ kbd { border-radius: 2px; font-family: var(--f-mono); }
 .master-meter .meter { position: relative; flex: 1; display: block; height: 8px; background: rgba(242, 239, 230, 0.12); overflow: hidden; }
 .master-meter .meter i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, var(--ok), var(--lime) 75%, var(--danger)); -webkit-mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px); mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px); }
 .master-meter .meter.hot { outline: 1px solid var(--danger); }
+
+/* ---------- quick tour: lime card, with the rest of the screen blurred and dimmed ---------- */
+.tour-veil { position: fixed; inset: 0; z-index: 58; background: rgba(8, 10, 8, 0.6); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); }
+.tour-veil[hidden] { display: none; }
+.tour {
+  --text: #111111; --muted: #2c3300; --edge: #111111; --accent: #111111;
+  width: 340px; background: var(--lime); color: var(--ink); border: 2px solid var(--ink); border-radius: 14px; overflow: hidden;
+  box-shadow: 6px 6px 0 var(--ink), 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+.tour::before { background: var(--ink); color: var(--lime); }
+.tour .tour-text, .tour .tour-count { color: var(--ink); }
+.tour .btn, .tour .btn.primary { background: var(--ink); color: var(--lime); border: 2px solid var(--ink); border-radius: 99px; box-shadow: none; font-weight: 700; }
+.tour-hl { box-shadow: 0 0 0 3px var(--lime), 0 0 26px rgba(228, 255, 79, 0.7) !important; }
+
+/* tour: the card floats between targets like a bubble, squashing a little on the way */
+.tour.travel { transition: left 0.7s cubic-bezier(0.34, 1.45, 0.5, 1), top 0.7s cubic-bezier(0.34, 1.45, 0.5, 1); animation: none; }
+.tour.wobble { animation: tour-wobble 0.7s ease-out; }
+.tour-veil { transition: clip-path 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+.tour-hl { transition: box-shadow 0.3s; }
+@keyframes tour-wobble { 0% { transform: scale(1); } 25% { transform: scale(1.06, 0.94); } 55% { transform: scale(0.96, 1.05); } 80% { transform: scale(1.02, 0.99); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .tour.travel, .tour-veil { transition: none; } .tour.wobble { animation: none; } }

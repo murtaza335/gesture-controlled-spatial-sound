@@ -8,7 +8,8 @@ import { store } from './state/store.js';
 import { engine } from './audio/engine.js';
 import { createTabBridge } from './audio/tabBridge.js';
 import { startLiveCapture, startTabCapture, describeCaptureError, isLiveCaptureSupported, liveEchoRisks } from './audio/liveCapture.js';
-import { startCamera } from './input/camera.js';
+import { startCamera, stopCamera } from './input/camera.js';
+import { cameraStatus, probeCamera } from './input/cameraStatus.js';
 import { createHandTracker } from './input/handTracker.js';
 import { createMouseSimulator } from './input/mouseSimulator.js';
 import { HandSmoother } from './filters/oneEuroFilter.js';
@@ -126,6 +127,25 @@ async function ensureCamera() {
     ui.toast(err.code ? err.message : 'Camera could not start.', { warn: true, ms: 6000 });
     return false;
   }
+}
+
+// ---------- camera button (toolbar): shows if a camera is available / in use, and turns it on or off ----------
+let camBusy = false;
+let camProbe = { supported: !!navigator.mediaDevices?.getUserMedia, hasDevice: null, permission: null };
+const camBtn = $('btnCam');
+function renderCam() {
+  if (!camBtn) return;
+  const s = cameraStatus({ ...camProbe, on: !!videoEl.srcObject?.active, busy: camBusy });
+  camBtn.dataset.state = s.state;
+  camBtn.title = s.title;
+  camBtn.setAttribute('aria-pressed', String(s.state === 'on'));
+  camBtn.setAttribute('aria-label', `${s.label}. ${s.title}`);
+  camBtn.disabled = !s.canToggle;
+  $('camLbl').textContent = s.label;
+}
+async function refreshCam() {
+  camProbe = await probeCamera();
+  renderCam();
 }
 
 const actions = {
@@ -247,6 +267,38 @@ const actions = {
     store.set({ inputMode: mode });
     ui.els.camCard.classList.toggle('hidden', false);
     ui.toast(mode === 'mouse' ? 'Mouse mode — click-drag near a sound, wheel = depth' : 'Camera mode', { ms: 2200 });
+  },
+  /** Toolbar camera button: off → on starts the camera and hand tracking; on → off releases the camera and goes to mouse. */
+  async toggleCamera() {
+    if (camBusy) return;
+    if (videoEl.srcObject?.active) {
+      if (store.state.head.enabled) await actions.setHeadTracking(false); // head tracking shares the camera
+      actions.setInputMode('mouse');
+      tracker?.close?.();
+      tracker = null;
+      hasCamera = false;
+      stopCamera(videoEl);
+      ui.toast('Camera off. Using the mouse.', { ms: 2200 });
+      renderCam();
+      return;
+    }
+    camBusy = true;
+    renderCam();
+    try {
+      await startCamera(videoEl);
+      tracker ??= await createHandTracker(videoEl);
+      hasCamera = true;
+      actions.setInputMode('camera');
+    } catch (err) {
+      console.warn(err);
+      stopCamera(videoEl);
+      tracker = null;
+      hasCamera = false;
+      ui.toast(err.code ? err.message : 'Camera could not start.', { warn: true, ms: 6000 });
+    } finally {
+      camBusy = false;
+      await refreshCam();
+    }
   },
   toggleInput() {
     actions.setInputMode(store.state.inputMode === 'mouse' ? 'camera' : 'mouse');
@@ -1290,6 +1342,12 @@ if (savedCal) ui.setCalibState('calibrated');
 ui.setSeg(ui.els.spatialSeg, 'hrtf');
 ui.setSeg(ui.els.outputSeg, 'orbs');
 ui.setSeg(ui.els.inputSeg, 'mouse');
+camBtn?.addEventListener('click', () => actions.toggleCamera());
+store.subscribe((_s, patch) => { if ('head' in patch || 'inputMode' in patch) renderCam(); });
+navigator.mediaDevices?.addEventListener?.('devicechange', refreshCam);
+navigator.permissions?.query({ name: 'camera' }).then((p) => { p.onchange = refreshCam; }).catch(() => {});
+setInterval(renderCam, 1500); // the stream can end by itself (camera unplugged)
+refreshCam();
 
 // The browser's "Stop sharing" button (or closing the shared tab) ends the live track.
 engine.onLiveEnded = () => {
