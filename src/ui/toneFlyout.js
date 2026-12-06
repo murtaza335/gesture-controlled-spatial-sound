@@ -9,6 +9,7 @@ export function createToneFlyout({ panelEl, bubbleEl, appEl }) {
   const set = (on) => {
     open = on;
     appEl.classList.toggle('tone-open', on);
+    if (on) document.dispatchEvent(new CustomEvent('flyout-open', { detail: 'tone' })); // Setup steps aside
     bubbleEl.setAttribute('aria-expanded', String(on));
   };
   const cancel = () => { clearTimeout(timer); timer = 0; };
@@ -27,6 +28,7 @@ export function createToneFlyout({ panelEl, bubbleEl, appEl }) {
     if (open && pinned) { pinned = false; set(false); } else { pinned = true; set(true); }
   });
   appEl.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) { pinned = false; set(false); } });
+  document.addEventListener('flyout-open', (e) => { if (e.detail !== 'tone' && open) { pinned = false; set(false); } });
   set(false);
   return { get open() { return open; } };
 }

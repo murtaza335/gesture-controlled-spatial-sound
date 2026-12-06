@@ -100,34 +100,11 @@ export function createUI({ store, actions }) {
     const b = e.target.closest('.seg-btn');
     if (b) actions.setQuality(b.dataset.mode);
   });
-  // ---------- status chips: say what is on, open the place to change it ----------
-  function setChip(btnId, textId, { icon: name, label }) {
-    const holder = $(btnId).querySelector('.chip-ico');
-    if (holder.dataset.icon !== name) {
-      holder.dataset.icon = name;
-      holder.textContent = '';
-      holder.append(icon(name, 18));
-    }
-    $(textId).textContent = label;
-  }
-  function renderChips(s) {
-    setChip('chipListen', 'chipListenText', listenChip(s));
-    setChip('chipControl', 'chipControlText', controlChip(s));
-    // Setup shows what is on under each card title, so nothing has to be opened to find out
-    $('now-control').textContent = controlChip(s).label;
-    $('now-hear').textContent = listenChip(s).label;
-  }
-  function renderLookAccess(s) {
-    $('now-look').textContent = `${s.quality === 'low' ? 'Light' : 'Full 3D'}, ${s.detail === 'auto' ? 'auto detail' : `${s.detail} detail`}`;
-    $('now-access').textContent = s.a11yMode ? 'Cues on' : 'Cues off';
-  }
   // research tools stay out of everyday users' way: they show with ?study, or while a study run is going
   const studyAsked = new URLSearchParams(location.search).has('study');
   function renderStudyTab(s) { $('tabStudy').hidden = !(studyAsked || s.study.running); }
   $('btnHelpKeys').addEventListener('click', () => showHelp(true));
   $('btnTour').addEventListener('click', () => { showSettings(false); actions.startTour(); });
-  $('chipListen').addEventListener('click', () => actions.showSettings(true, 'hear'));
-  $('chipControl').addEventListener('click', () => actions.showSettings(true, 'control'));
   $('btnWatch').addEventListener('click', () => actions.toggleWatch());
   $('btnCloneSound').addEventListener('click', () => actions.cloneFocused());
   $('btnAddFile').addEventListener('click', () => els.fileInput.click());
@@ -320,16 +297,40 @@ export function createUI({ store, actions }) {
     });
     drawer.querySelectorAll('.dr-sec').forEach((s) => (s.hidden = s.dataset.tab !== name));
   }
-  function showSettings(on = drawer.hidden, tab) {
+  // Setup is a flyout like Tone: pointing at its bubble opens it, it stays while the pointer is on the bubble or the panel,
+  // and closes shortly after the pointer leaves. A click (or the comma key) pins it open.
+  const appEl = $('app');
+  const setupBtn = $('btnSettings');
+  let setupPinned = false;
+  let setupTimer = 0;
+  function showSettings(on = drawer.hidden, tab, { focus = true, pin = true } = {}) {
     drawer.hidden = !on;
-    $('btnSettings').setAttribute('aria-expanded', String(on));
-    $('btnSettings').classList.toggle('on', on);
+    setupPinned = on && pin;
+    appEl.classList.toggle('setup-open', on);
+    setupBtn.setAttribute('aria-expanded', String(on));
+    setupBtn.classList.toggle('on', on);
+    if (on) document.dispatchEvent(new CustomEvent('flyout-open', { detail: 'setup' })); // the Tone panel steps aside
     if (tab) showSettingsTab(tab);
-    if (on) (tab ? tabs.find((t) => t.dataset.tab === tab) : drawer.querySelector('.dr-tab.active'))?.focus();
-    else $('btnSettings').focus();
+    if (focus) {
+      if (on) (tab ? tabs.find((t) => t.dataset.tab === tab) : drawer.querySelector('.dr-tab.active'))?.focus();
+      else setupBtn.focus();
+    }
   }
+  const setupMouse = (fn) => (e) => { if (e.pointerType !== 'touch') fn(e); };
+  const setupLater = () => {
+    clearTimeout(setupTimer);
+    setupTimer = setTimeout(() => { if (!setupPinned && !drawer.hidden) showSettings(false, undefined, { focus: false }); }, 220);
+  };
+  for (const el of [setupBtn, drawer]) {
+    el.addEventListener('pointerenter', setupMouse(() => { clearTimeout(setupTimer); if (drawer.hidden) showSettings(true, undefined, { focus: false, pin: false }); }));
+    el.addEventListener('pointerleave', setupMouse((e) => { if (e.buttons === 0) setupLater(); })); // not while dragging a control
+  }
+  document.addEventListener('pointerup', setupMouse(() => {
+    if (!drawer.hidden && !setupPinned && !setupBtn.matches(':hover') && !drawer.matches(':hover')) setupLater();
+  }));
+  document.addEventListener('flyout-open', (e) => { if (e.detail !== 'setup' && !drawer.hidden) showSettings(false, undefined, { focus: false }); });
   tabs.forEach((t) => t.addEventListener('click', () => showSettingsTab(t.dataset.tab)));
-  $('btnSettings').addEventListener('click', () => showSettings());
+  setupBtn.addEventListener('click', () => (!drawer.hidden && setupPinned ? showSettings(false) : showSettings(true)));
   $('drawerClose').addEventListener('click', () => showSettings(false));
   window.addEventListener('keydown', (e) => e.key === 'Escape' && !drawer.hidden && els.help.hidden && showSettings(false)); // help closes first if both are open
 
@@ -431,8 +432,6 @@ export function createUI({ store, actions }) {
     }
     if ('head' in patch) renderHead(s.head);
     if ('live' in patch || 'musicTabs' in patch) renderLive(s);
-    if ('head' in patch || 'inputMode' in patch || 'spatialMode' in patch || 'outputMode' in patch || 'live' in patch) renderChips(s);
-    if ('quality' in patch || 'detail' in patch || 'a11yMode' in patch) renderLookAccess(s);
     if ('study' in patch) renderStudyTab(s);
     if ('room' in patch) {
       $('roomAmount').value = String(s.room);
@@ -466,9 +465,7 @@ export function createUI({ store, actions }) {
   // ---------- per-frame updates ----------
   const cardVisible = createCardGate(PARAM_CARD_HOLD_MS);
   let cardShown = false;
-  renderChips(store.state);
   renderLive(store.state);
-  renderLookAccess(store.state);
   renderStudyTab(store.state);
   return {
     toast,

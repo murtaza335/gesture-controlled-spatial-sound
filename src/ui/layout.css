@@ -707,3 +707,27 @@ kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); borde
 .app.live [data-live-off] { opacity: 0.45; }
 .app.live [data-live-off]::before { content: 'Not available for live sound'; display: block; font-size: 12px; color: var(--muted); }
 .live-box[hidden], .live-help[hidden], .live-on[hidden] { display: none; }
+
+/* ---------- Setup: a calmer panel, opened from a bubble under the Tone bubble ---------- */
+.setup-bubble { top: calc(46% + 96px); background: #f2efe6; box-shadow: -6px 6px 24px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(0, 0, 0, 0.25); animation: none; }
+.setup-bubble:hover { box-shadow: -8px 8px 30px rgba(242, 239, 230, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.25); }
+.app.tone-open .setup-bubble { right: 300px; }
+.app.setup-open .tone-bubble, .app.setup-open .setup-bubble { right: 360px; animation: none; }
+.app.immersive .setup-bubble, .app.watch .setup-bubble { display: none; }
+.drawer { width: 360px; max-width: 92vw; }
+.dr-tabs { display: flex; gap: 6px; padding: 8px 14px 12px; }
+.dr-tab { flex: 1; flex-direction: column; justify-content: center; gap: 4px; min-height: 62px; padding: 8px 4px; text-align: center; }
+.dr-tab b { font-size: 13px; }
+.dr-ico { width: 32px; height: 32px; }
+.drawer .seg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; }
+.drawer .group-label { margin-top: 2px; }
+.drawer .group > .seg + .group-label { margin-top: 18px; }
+.drawer .fold { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, 0.03); }
+.drawer .fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; cursor: pointer; list-style: none; }
+.drawer .fold > summary::-webkit-details-marker { display: none; }
+.drawer .fold > summary::after { content: '▸'; color: var(--muted); transition: transform 0.2s; }
+.drawer .fold[open] > summary::after { transform: rotate(90deg); }
+.drawer .fold[open] > summary { margin-bottom: 10px; }
+.dr-body .fold { margin-top: 12px; }
+.dr-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dr-actions .btn { padding: 8px 6px; font-size: 13px; }

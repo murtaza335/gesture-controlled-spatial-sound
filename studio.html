@@ -29,14 +29,9 @@
 
         <div class="tb-spacer"></div>
 
-        <div class="tb-chips" role="group" aria-label="How you hear and control (click to change)">
-          <button class="tb-chip" id="chipListen" title="How you hear: click to change (S switches 3D / stereo)"><span class="chip-ico" data-icon="headphones" data-icon-size="18"></span><span id="chipListenText">3D sound</span></button>
-          <button class="tb-chip" id="chipControl" title="How you control: click to change (M switches hands / mouse)"><span class="chip-ico" data-icon="mouse" data-icon-size="18"></span><span id="chipControlText">Mouse</span></button>
-        </div>
         <span class="tb-div" aria-hidden="true"></span>
         <button class="btn rec-btn" id="btnRecord" title="Record the tab with the app's own 3D audio (R)"><i class="rec-dot"></i><span id="btnRecordText">Record</span></button>
         <button class="btn tb-watch" id="btnWatch" title="Watch mode: full screen, just the room and the waves (F)"><span class="chip-ico" data-icon="watch" data-icon-size="18"></span><span>Watch</span><kbd>F</kbd></button>
-        <button class="tb-ico" id="btnSettings" aria-haspopup="dialog" aria-expanded="false" aria-label="Setup" title="Setup: how you hear, control and see ( , )" data-icon="gear" data-icon-size="20"></button>
         <button class="tb-ico" id="btnHelp" aria-label="Show help" title="Help and shortcuts (H)" data-icon="help" data-icon-size="20"></button>
       </header>
 
@@ -188,27 +183,31 @@
         <span class="chip-ico" data-icon="sliders" data-icon-size="26"></span><b>Tone</b>
       </button>
 
+      <button class="tone-bubble setup-bubble" id="btnSettings" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="drawer" title="Setup: control, sound and look. Hover to open, click to keep open ( , )">
+        <span class="chip-ico" data-icon="gear" data-icon-size="26"></span><b>Setup</b>
+      </button>
+
       <aside class="drawer" id="drawer" role="dialog" aria-label="Setup" hidden>
-        <header class="dr-head"><h2>Setup</h2><span class="dr-sub">Changes apply straight away. The music keeps playing.</span><button class="tb-ico" id="drawerClose" aria-label="Close setup" title="Close (Esc)" data-icon="close" data-icon-size="20"></button></header>
+        <header class="dr-head"><h2>Setup</h2><button class="tb-ico" id="drawerClose" aria-label="Close setup" title="Close (Esc)" data-icon="close" data-icon-size="20"></button></header>
         <nav class="dr-tabs" role="tablist" aria-label="Setup sections">
-          <button class="dr-tab active" role="tab" data-tab="control" aria-selected="true"><span class="dr-ico" data-icon="hand" data-icon-size="24"></span><span class="dr-txt"><b>How you control</b><small id="now-control">Mouse</small></span></button>
-          <button class="dr-tab" role="tab" data-tab="hear" aria-selected="false"><span class="dr-ico" data-icon="headphones" data-icon-size="24"></span><span class="dr-txt"><b>How you hear</b><small id="now-hear">3D sound</small></span></button>
-          <button class="dr-tab" role="tab" data-tab="look" aria-selected="false"><span class="dr-ico" data-icon="eye" data-icon-size="24"></span><span class="dr-txt"><b>How it looks</b><small id="now-look">Full 3D, auto detail</small></span></button>
-          <button class="dr-tab" role="tab" data-tab="access" aria-selected="false"><span class="dr-ico" data-icon="accessibility" data-icon-size="24"></span><span class="dr-txt"><b>Help and access</b><small id="now-access">Cues off</small></span></button>
-          <button class="dr-tab" role="tab" data-tab="study" aria-selected="false" id="tabStudy" hidden><span class="dr-ico" data-icon="sliders" data-icon-size="24"></span><span class="dr-txt"><b>Study tools</b><small>For research runs</small></span></button>
+          <button class="dr-tab active" role="tab" data-tab="control" aria-selected="true"><span class="dr-ico" data-icon="hand" data-icon-size="20"></span><b>Control</b></button>
+          <button class="dr-tab" role="tab" data-tab="hear" aria-selected="false"><span class="dr-ico" data-icon="headphones" data-icon-size="20"></span><b>Sound</b></button>
+          <button class="dr-tab" role="tab" data-tab="look" aria-selected="false"><span class="dr-ico" data-icon="eye" data-icon-size="20"></span><b>Look</b></button>
+          <button class="dr-tab" role="tab" data-tab="access" aria-selected="false"><span class="dr-ico" data-icon="accessibility" data-icon-size="20"></span><b>More</b></button>
+          <button class="dr-tab" role="tab" data-tab="study" aria-selected="false" id="tabStudy" hidden><span class="dr-ico" data-icon="sliders" data-icon-size="20"></span><b>Study</b></button>
         </nav>
         <div class="dr-body">
           <section class="dr-sec" data-tab="control" role="tabpanel">
             <div class="group">
               <div class="group-label">Move sounds with</div>
-              <div class="seg choice-seg" id="inputSeg" role="group" aria-label="Control with">
-                <button class="ch-card seg-btn" data-mode="mouse"><span class="ch-ico" data-icon="mouse" data-icon-size="30"></span><span class="ch-txt"><b>Mouse</b><small>Drag a sound to move it. The wheel brings it nearer or farther. (M)</small></span><span class="ch-check" data-icon="check" data-icon-size="16"></span></button>
-                <button class="ch-card seg-btn" data-mode="camera"><span class="ch-ico" data-icon="hand" data-icon-size="30"></span><span class="ch-txt"><b>Your hands</b><small>Pinch a sound in the air with your right hand. Uses the camera. (M)</small></span><span class="ch-check" data-icon="check" data-icon-size="16"></span></button>
+              <div class="seg" id="inputSeg" role="group" aria-label="Control with">
+                <button class="seg-btn" data-mode="mouse" title="Drag a sound to move it. The wheel brings it nearer or farther. (M)"><span class="chip-ico" data-icon="mouse" data-icon-size="18"></span>Mouse</button>
+                <button class="seg-btn" data-mode="camera" title="Pinch a sound in the air with your right hand. Uses the camera. (M)"><span class="chip-ico" data-icon="hand" data-icon-size="18"></span>Hands</button>
                 <span class="seg-thumb"></span>
               </div>
             </div>
-            <div class="group" id="headGroup">
-              <div class="group-label">Your head <span class="muted">optional</span></div>
+            <details class="group fold" id="headGroup">
+              <summary class="group-label">Head tracking <span class="muted">optional</span></summary>
               <div class="toggles">
                 <button class="toggle" id="tglHead" aria-pressed="false" title="Keep sounds fixed in the room when you turn your head (T)"><span class="knob"></span><span>Sounds stay in the room</span><kbd>T</kbd></button>
               </div>
@@ -217,28 +216,28 @@
                 <span class="head-status" id="headStatus"><i class="dot"></i><span>Off</span></span>
               </div>
               <button class="btn head-imm" id="btnImmersive" title="Full screen, inside view, room ambience and look to listen (I)">Enter immersive mode <kbd>I</kbd></button>
-              <div class="muted head-note">Uses the camera to follow your head. Hand gestures pause while it is on; use the mouse.</div>
-            </div>
-            <div class="group">
-          <div class="group-label">Calibration <span class="muted" id="calibState">default range</span></div>
-          <div class="row">
-            <button class="btn" id="btnCalibrate" title="Calibrate your hand range (C)">Calibrate</button>
-            <button class="btn" id="btnCalibReset">Reset</button>
-          </div>
-        </div>
+              <div class="muted head-note">Uses the camera to follow your head. Hand gestures pause while it is on.</div>
+            </details>
+            <details class="group fold">
+              <summary class="group-label">Hand calibration <span class="muted" id="calibState">default range</span></summary>
+              <div class="row">
+                <button class="btn" id="btnCalibrate" title="Calibrate your hand range (C)">Calibrate</button>
+                <button class="btn" id="btnCalibReset">Reset</button>
+              </div>
+            </details>
           </section>
           <section class="dr-sec" data-tab="hear" role="tabpanel" hidden>
             <div class="group" id="hearGroup">
-              <div class="group-label">I am listening on</div>
-              <div class="seg choice-seg" id="spatialSeg" role="group" aria-label="Sound">
-                <button class="ch-card seg-btn" data-mode="hrtf"><span class="ch-ico" data-icon="headphones" data-icon-size="30"></span><span class="ch-txt"><b>Headphones</b><small>Full 3D: sounds come from all around you, even behind. (S)</small></span><span class="ch-check" data-icon="check" data-icon-size="16"></span></button>
-                <button class="ch-card seg-btn" data-mode="stereo"><span class="ch-ico" data-icon="speaker" data-icon-size="30"></span><span class="ch-txt"><b>Speakers</b><small>Plain left and right. Use this without headphones. (S)</small></span><span class="ch-check" data-icon="check" data-icon-size="16"></span></button>
+              <div class="group-label">Listening on</div>
+              <div class="seg" id="spatialSeg" role="group" aria-label="Sound">
+                <button class="seg-btn" data-mode="hrtf" title="Full 3D: sounds come from all around you, even behind. (S)"><span class="chip-ico" data-icon="headphones" data-icon-size="18"></span>Headphones</button>
+                <button class="seg-btn" data-mode="stereo" title="Plain left and right. Use this without headphones. (S)"><span class="chip-ico" data-icon="speaker" data-icon-size="18"></span>Speakers</button>
                 <span class="seg-thumb"></span>
               </div>
               <div class="group-label">Sound comes from</div>
-              <div class="seg choice-seg" id="outputSeg" role="group" aria-label="Output">
-                <button class="ch-card seg-btn" data-mode="orbs"><span class="ch-ico" data-icon="sounds" data-icon-size="30"></span><span class="ch-txt"><b>Each sound, its own spot</b><small>Every sound is a glowing ball you can move. (O)</small></span><span class="ch-check" data-icon="check" data-icon-size="16"></span></button>
-                <button class="ch-card seg-btn" data-mode="speakers"><span class="ch-ico" data-icon="speaker" data-icon-size="30"></span><span class="ch-txt"><b>The club speakers</b><small>Six speakers in the club play the mix. Needs 3D sound and the DJ Space room. (O)</small></span><span class="ch-check" data-icon="check" data-icon-size="16"></span></button>
+              <div class="seg" id="outputSeg" role="group" aria-label="Output">
+                <button class="seg-btn" data-mode="orbs" title="Every sound is a glowing ball you can move. (O)"><span class="chip-ico" data-icon="sounds" data-icon-size="18"></span>Each sound</button>
+                <button class="seg-btn" data-mode="speakers" title="Six speakers in the club play the mix. Needs 3D sound and the DJ Space room. (O)"><span class="chip-ico" data-icon="speaker" data-icon-size="18"></span>Club speakers</button>
                 <span class="seg-thumb"></span>
               </div>
               <div class="toggles head-attn">
@@ -249,12 +248,12 @@
           <section class="dr-sec" data-tab="look" role="tabpanel" hidden>
             <div class="group">
               <div class="group-label">Picture</div>
-              <div class="seg choice-seg" id="qualitySeg" role="group" aria-label="Visual quality">
-                <button class="ch-card seg-btn" data-mode="high" title="3D scene on"><span class="ch-ico" data-icon="cube" data-icon-size="30"></span><span class="ch-txt"><b>Full 3D</b><small>The 3D room plus the map.</small></span><span class="ch-check" data-icon="check" data-icon-size="16"></span></button>
-                <button class="ch-card seg-btn" data-mode="low" title="Light: 2D only, for slower laptops"><span class="ch-ico" data-icon="flat" data-icon-size="30"></span><span class="ch-txt"><b>Light</b><small>Map only. Best for slower laptops.</small></span><span class="ch-check" data-icon="check" data-icon-size="16"></span></button>
+              <div class="seg" id="qualitySeg" role="group" aria-label="Visual quality">
+                <button class="seg-btn" data-mode="high" title="The 3D room plus the map."><span class="chip-ico" data-icon="cube" data-icon-size="18"></span>Full 3D</button>
+                <button class="seg-btn" data-mode="low" title="Map only. Best for slower laptops."><span class="chip-ico" data-icon="flat" data-icon-size="18"></span>Light</button>
                 <span class="seg-thumb"></span>
               </div>
-              <div class="group-label">Detail <span class="muted">Automatic lowers it only when frames get slow</span></div>
+              <div class="group-label">Detail <span class="muted">Auto lowers it only when slow</span></div>
               <div class="seg seg-4" id="detailSeg" role="group" aria-label="Visual detail">
                 <button class="seg-btn active" data-mode="auto" title="Trim sparkles, smoothing and glow only when the picture gets slow">Auto</button>
                 <button class="seg-btn" data-mode="high" title="Everything on">High</button>
@@ -275,21 +274,21 @@
                 <button class="toggle" id="tglScreen" aria-pressed="false"><span class="knob"></span><span>Screen off</span><kbd>X</kbd></button>
               </div>
             </div>
-            <div class="group" id="recordGroup">
-          <div class="group-label">Recording options <span class="muted" id="recFormat">R</span></div>
-          <label class="check"><input type="checkbox" id="recMic"><span>Include my microphone</span></label>
-          <div class="sl rec-mic-gain" id="recMicGainRow" hidden><label for="recMicGain">Mic level</label><input id="recMicGain" type="range" min="0" max="2" step="0.05" value="1"><output id="recMicOut">100%</output></div>
-          <div class="muted rec-note" id="recNote">Best heard on headphones. Spoken cues aren't recorded; earcons are.</div>
-        </div>
             <div class="group">
               <div class="group-label">Guides</div>
               <div class="dr-actions">
-                <button class="btn" id="btnTour" title="Show the three quick tips again"><span class="chip-ico" data-icon="play" data-icon-size="18"></span>Replay the quick tour</button>
-                <button class="btn" id="btnHelpKeys" title="All the keyboard shortcuts (H)"><span class="chip-ico" data-icon="help" data-icon-size="18"></span>All shortcuts</button>
-                <button class="btn head-intro-btn" id="btnIntro" title="Play the short head tracking introduction again">Replay introduction</button>
-                <button class="btn head-intro-btn" id="btnStory" title="A 90-second guided piece by the lake at night (Esc skips it)">Play First Night (90 s)</button>
+                <button class="btn" id="btnTour" title="Show the three quick tips again"><span class="chip-ico" data-icon="play" data-icon-size="18"></span>Quick tour</button>
+                <button class="btn" id="btnHelpKeys" title="All the keyboard shortcuts (H)"><span class="chip-ico" data-icon="help" data-icon-size="18"></span>Shortcuts</button>
+                <button class="btn head-intro-btn" id="btnIntro" title="Play the short head tracking introduction again">Head intro</button>
+                <button class="btn head-intro-btn" id="btnStory" title="A 90-second guided piece by the lake at night (Esc skips it)">First Night (90 s)</button>
               </div>
             </div>
+            <details class="group fold" id="recordGroup">
+              <summary class="group-label">Recording options <span class="muted" id="recFormat">R</span></summary>
+              <label class="check"><input type="checkbox" id="recMic"><span>Include my microphone</span></label>
+              <div class="sl rec-mic-gain" id="recMicGainRow" hidden><label for="recMicGain">Mic level</label><input id="recMicGain" type="range" min="0" max="2" step="0.05" value="1"><output id="recMicOut">100%</output></div>
+              <div class="muted rec-note" id="recNote">Best heard on headphones. Spoken cues aren't recorded; earcons are.</div>
+            </details>
           </section>
           <section class="dr-sec" data-tab="study" role="tabpanel" hidden>
             <details class="group study" id="studyGroup">
