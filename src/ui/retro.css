@@ -138,7 +138,7 @@ kbd { border-radius: 2px; font-family: var(--f-mono); }
 .tour::before { content: 'quick_tour.exe'; }
 .study-card::before { content: 'study_task.exe'; }
 .head-intro::before { content: 'head_tracking.exe'; }
-.help-card { padding-top: 58px; }
+.help-card { padding-top: 0; }
 .tour, .study-card, .head-intro { padding-top: 44px; }
 .help-card .close { top: 0; right: 0; width: 32px; height: 32px; min-height: 32px; border-radius: 0; background: #2a2a2a; color: var(--paper2); border: 0; }
 .head-intro { position: absolute; }

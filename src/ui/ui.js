@@ -3,6 +3,7 @@ import { CONFIG } from '../config.js';
 import { PARAMS, PARAM_KEYS } from '../audio/params.js';
 import { hydrateIcons, icon } from './icons.js';
 import { listenChip, controlChip } from './links.js';
+import { HELP, filterHelp } from './helpData.js';
 import { isLiveCaptureSupported } from '../audio/liveCapture.js';
 import { createCardGate } from './cardGate.js';
 
@@ -153,7 +154,12 @@ export function createUI({ store, actions }) {
     $('tabPrompt').hidden = !promptTab;
     if (promptTab) $('tabPromptText').textContent = `${promptTab.serviceName} is playing: ${promptTab.title}`;
   }
+  $('btnLiveCta').addEventListener('click', () => (store.state.live.on ? actions.stopLive() : actions.startLive()));
   function renderLive(s) {
+    const cta = $('btnLiveCta');
+    cta.classList.toggle('on', s.live.on);
+    $('ctaWord').textContent = s.live.on ? 'Live · Stop' : 'Play';
+    cta.title = s.live.on ? 'Stop playing the tab here' : 'Play the music from your Spotify or YouTube tab here, in 3D';
     renderMusicTabs(s);
     const on = s.live.on;
     $('btnListenTab').hidden = on;
@@ -278,9 +284,27 @@ export function createUI({ store, actions }) {
   }
 
   // ---------- help overlay ----------
+  const helpList = $('helpList');
+  const helpSearch = $('helpSearch');
+  function renderHelp(query = '') {
+    const secs = filterHelp(HELP, query);
+    const searching = query.trim() !== '';
+    helpList.innerHTML = secs.length
+      ? secs.map((sec) => `<section class="help-sec"><h3>${sec.title}</h3>${sec.items.map((it) => (it.key
+        ? `<div class="help-row"><span>${it.q}</span><span class="help-keys">${it.a}</span></div>`
+        : `<details class="help-q"${searching ? ' open' : ''}><summary>${it.q}</summary><div class="help-a">${it.a}</div></details>`)).join('')}</section>`).join('')
+      : '<p class="help-none">No answer for that yet. Try a different word, like <b>move</b>, <b>bass</b> or <b>record</b>.</p>';
+  }
   function showHelp(on = els.help.hidden) {
     els.help.hidden = !on;
+    if (on) {
+      helpSearch.value = '';
+      renderHelp();
+      helpList.scrollTop = 0;
+      helpSearch.focus();
+    }
   }
+  helpSearch.addEventListener('input', () => { renderHelp(helpSearch.value); helpList.scrollTop = 0; });
   $('btnHelp').addEventListener('click', () => showHelp(true));
   $('helpClose').addEventListener('click', () => showHelp(false));
   els.help.addEventListener('click', (e) => e.target === els.help && showHelp(false));

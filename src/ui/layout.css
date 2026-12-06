@@ -731,3 +731,41 @@ kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); borde
 .dr-body .fold { margin-top: 12px; }
 .dr-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .dr-actions .btn { padding: 8px 6px; font-size: 13px; }
+
+/* ---------- Help: a pop-up of fixed height. The title and search stay put; only the questions scroll ---------- */
+.help-card { display: flex; flex-direction: column; width: min(700px, 92vw); height: min(640px, 86vh); padding: 0; overflow: hidden; }
+.help-top { flex: none; padding: 44px 24px 12px; border-bottom: 1px solid var(--line); }
+.help-top h2 { margin: 0 0 10px; }
+.help-search { width: 100%; box-sizing: border-box; padding: 11px 14px; font: inherit; font-size: 15px; border: 2px solid var(--ink, #111); border-radius: 10px; background: rgba(255, 255, 255, 0.7); color: var(--ink, #111); }
+.help-search:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.help-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 24px 24px; overscroll-behavior: contain; }
+.help-sec h3 { margin: 18px 0 6px; }
+.help-q { border-bottom: 1px solid var(--line); }
+.help-q > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 2px; cursor: pointer; list-style: none; font-weight: 700; font-size: 15px; color: var(--text); }
+.help-q > summary::-webkit-details-marker { display: none; }
+.help-q > summary::after { content: '+'; flex: none; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid currentColor; font-weight: 700; line-height: 1; }
+.help-q[open] > summary::after { content: '−'; }
+.help-a { padding: 0 2px 14px; font-size: 14.5px; line-height: 1.55; color: var(--muted); }
+.help-a b { color: var(--text); }
+.help-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 2px; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+.help-keys { flex: none; white-space: nowrap; }
+.help-none { margin: 24px 2px; color: var(--muted); }
+
+/* ---------- the top-right "Play  Spotify  YouTube" button: the app's front door for live music ---------- */
+.live-cta { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px 0 18px; border: 0; border-radius: 999px; background: #f2efe6; color: #10140a; font: 800 16px/1 var(--f-ui, inherit); letter-spacing: 0.01em; cursor: pointer;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 4px 18px rgba(30, 215, 96, 0.35), 0 4px 22px rgba(255, 0, 0, 0.22); transition: transform 0.18s var(--spring), box-shadow 0.2s; animation: cta-glow 3s ease-in-out infinite; }
+.live-cta::after { content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.85), transparent); transform: skewX(-18deg); animation: cta-shine 3.6s ease-in-out infinite; pointer-events: none; }
+.live-cta:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 8px 26px rgba(30, 215, 96, 0.55), 0 8px 28px rgba(255, 0, 0, 0.35); }
+.live-cta:active { transform: scale(0.97); }
+.cta-logos { display: inline-flex; align-items: center; gap: 6px; }
+.cta-logos svg { display: block; height: 24px; width: 24px; }
+.cta-logos .cta-yt { width: 28px; }
+.cta-live-dot { display: none; width: 10px; height: 10px; border-radius: 50%; background: #ff3b3b; animation: rec-pulse 1.2s ease-in-out infinite; }
+.live-cta.on { background: #10140a; color: #f2efe6; box-shadow: 0 0 0 1px #ff3b3b, 0 4px 20px rgba(255, 59, 59, 0.4); animation: none; }
+.live-cta.on::after, .live-cta.on .cta-logos { display: none; }
+.live-cta.on .cta-live-dot { display: inline-block; }
+@keyframes cta-shine { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+@keyframes cta-glow { 50% { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 4px 26px rgba(30, 215, 96, 0.6), 0 4px 28px rgba(255, 0, 0, 0.4); } }
+@media (prefers-reduced-motion: reduce) { .live-cta, .live-cta::after { animation: none; } }
+.app.immersive .live-cta, .app.watch .live-cta { display: none; }
+.toolbar > .tb-spacer { flex: 1 1 0; min-width: 8px; }
