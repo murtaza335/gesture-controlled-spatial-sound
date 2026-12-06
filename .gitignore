@@ -2,6 +2,7 @@ node_modules/
 dist/
 public/mediapipe/
 .env*
+!.env.example
 .claude/
 .vscode/
 *.csv

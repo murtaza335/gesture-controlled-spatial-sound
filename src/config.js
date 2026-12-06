@@ -115,4 +115,14 @@ export const CONFIG = {
     SIM_TURN_DEG_S: 60,
     OFF_EASE_MS: 200,
   },
+  // Anonymous usage analytics (ANALYTICS_PLAN.md)
+  ANALYTICS: {
+    ENABLED_IN_DEV: false, // true (or ?analytics=debug) to send from `npm run dev`
+    QUEUE_MAX: 50, // calls buffered before posthog-js has loaded
+    ENGAGED_AFTER_S: 120, // 'session_engaged' fires once after this much visible time
+    PARAM_THROTTLE_MS: 2000, // one 'param_adjusted' per parameter per window
+    SHORTCUT_ONCE: true, // one 'keyboard_shortcut_used' per key per session
+    OPT_OUT_KEY: 'gsam.analyticsOptOut',
+    MAX_STRING: 64,
+  },
 };

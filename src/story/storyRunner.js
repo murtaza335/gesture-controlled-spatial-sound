@@ -34,7 +34,7 @@ const byName = (sources, part) => sources.find((s) => s.name.includes(part));
  *   mount:HTMLElement,
  * }} deps
  */
-export function createStory({ store, engine, controller, getScene, getView, speak, toast, prepare, setLocked, mount }) {
+export function createStory({ store, engine, controller, getScene, getView, speak, toast, prepare, setLocked, mount, onFinish = () => {} }) {
   const caption = document.createElement('div');
   caption.className = 'story-caption';
   caption.setAttribute('aria-live', 'polite');
@@ -121,6 +121,7 @@ export function createStory({ store, engine, controller, getScene, getView, spea
     setLocked(false);
     settling = true; // levels and the sky ease back over the next seconds
     toast(reason === 'skip' ? 'First Night skipped: every sound is yours' : 'Your turn: move the sounds', { ms: 2600 });
+    onFinish(reason);
   }
 
   const api = {

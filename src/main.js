@@ -61,11 +61,19 @@ import { createWatchMode } from './ui/watchMode.js';
 import { speakersNeed } from './ui/links.js';
 import { createTour } from './ui/tour.js';
 import { initFitScreen } from './ui/fitScreen.js';
+import { analytics } from './analytics/analytics.js';
+import { reasonFromError } from './analytics/events.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
 const appEl = $('app');
 initFitScreen(appEl);
+analytics.init({ page: 'studio', isStudyRunning: () => !!store.state.study?.running });
+const anaOpt = $('anaOpt'); // Setup → Privacy: the choice is kept on this device and survives "reset experience"
+if (anaOpt) {
+  anaOpt.checked = !analytics.isOptedOut();
+  anaOpt.addEventListener('change', () => (anaOpt.checked ? analytics.optIn() : analytics.optOut()));
+}
 const videoEl = $('video');
 
 const stage = createStage($('stage'));
@@ -75,6 +83,7 @@ const mouse = createMouseSimulator($('stage'), () => stage.plotRect());
 const cpu = { audioMs: 0, draw2dMs: 0, draw3dMs: 0, drawCalls: 0, triangles: 0, panners: 0, tier: 'high' };
 const WORLD_NAMES = { dj: 'DJ Space', lake: 'Still Lake', hall: 'Stone Hall' };
 const WORLD_ORDER = ['dj', 'lake', 'hall']; // the order N cycles in
+const DEMO_TRACK_COUNT = 4; // the built-in tracks (engine.init); anything after them was added by the visitor
 const worldFade = createWorldFade(); // places change by fading to dark and back
 let afterWorld = null; // a preset's output and room echo, applied when its place has arrived
 let storyLocked = false; // while First Night runs, the track and the place can't be changed (the script needs the lake)
@@ -122,8 +131,10 @@ async function ensureCamera() {
   if (videoEl.srcObject) return true;
   try {
     await startCamera(videoEl);
+    analytics.track('camera_started', { context: 'addon' });
     return true;
   } catch (err) {
+    analytics.track('camera_failed', { context: 'addon', reason: reasonFromError(err) });
     ui.toast(err.code ? err.message : 'Camera could not start.', { warn: true, ms: 6000 });
     return false;
   }
@@ -176,8 +187,13 @@ const actions = {
     if (useFallback) ui.toast('Recording the stage only (no tab picker)', { ms: 2500 });
     store.set({ recording: { phase: 'picking', count: CONFIG.RECORD.COUNTDOWN_S, time: '00:00' } });
     try {
-      await recorder.start({ ...ui.recordOptions(), ...(useFallback ? { videoSource: () => stageCapture.start() } : {}) });
+      const recOpts = ui.recordOptions();
+      await recorder.start({ ...recOpts, ...(useFallback ? { videoSource: () => stageCapture.start() } : {}) });
+      analytics.track('recording_started', { fallback: !!useFallback, with_mic: !!recOpts?.withMic });
+      recStartedAt = performance.now();
+      analytics.feature('record');
     } catch (err) {
+      analytics.track('recording_failed', { reason: reasonFromError(err) === 'denied' || reasonFromError(err) === 'aborted' ? 'denied' : 'error' });
       stageCapture.stop();
       store.set({ recording: { phase: 'idle', count: 0, time: '00:00' } });
       const denied = err?.name === 'NotAllowedError' || err?.name === 'AbortError';
@@ -221,6 +237,7 @@ const actions = {
   setSpatialMode(mode) {
     engine.setSpatialMode(mode);
     store.set({ spatialMode: mode });
+    analytics.track('spatial_mode_changed', { mode });
     ui.toast(mode === 'hrtf' ? '3D binaural (HRTF)' : 'Plain stereo', { ms: 1400 });
   },
   /** Orbs (each sound from its own spot) or Speakers (the club's six speakers). Speakers need the club world and 3D sound. */
@@ -243,6 +260,7 @@ const actions = {
     }
     engine.setOutput(mode);
     store.set({ outputMode: mode });
+    analytics.track('output_changed', { mode });
     ui.toast(mode === 'speakers' ? 'Speakers: sound comes from the club speakers' : 'Orbs: each sound comes from its own spot', { ms: 1800 });
   },
   toggleOutput() {
@@ -288,9 +306,11 @@ const actions = {
       await startCamera(videoEl);
       tracker ??= await createHandTracker(videoEl);
       hasCamera = true;
+      analytics.track('camera_started', { context: 'toolbar' });
       actions.setInputMode('camera');
     } catch (err) {
       console.warn(err);
+      analytics.track('camera_failed', { context: 'toolbar', reason: reasonFromError(err) });
       stopCamera(videoEl);
       tracker = null;
       hasCamera = false;
@@ -303,15 +323,15 @@ const actions = {
   toggleInput() {
     actions.setInputMode(store.state.inputMode === 'mouse' ? 'camera' : 'mouse');
   },
-  skip: (delta) => dj.f.transport?.skip(delta),
-  nudgeSpeed: (dir) => dj.f.transport?.nudgeSpeed(dir),
-  toggleSpin: () => dj.f.spin?.toggle(),
-  openMixer: () => dj.openTab('mixer'),
-  startTour: () => tour.start({ force: true }),
-  openTool: (i) => tools.open(TOOLS[i]?.id ?? null),
-  killBand: (band) => dj.f.mixer?.kill(band),
-  cloneFocused: () => controller.cloneSource(),
-  removeFocused: () => controller.removeSource(),
+  skip: (delta) => { analytics.track('dj_action_used', { action: 'skip' }); analytics.feature('dj:skip'); return dj.f.transport?.skip(delta); },
+  nudgeSpeed: (dir) => { analytics.track('dj_action_used', { action: 'nudge_speed' }); analytics.feature('dj:speed'); return dj.f.transport?.nudgeSpeed(dir); },
+  toggleSpin: () => { analytics.track('dj_action_used', { action: 'spin_toggle' }); analytics.feature('dj:spin'); return dj.f.spin?.toggle(); },
+  openMixer: () => { analytics.track('dj_tool_opened', { tool: 'mixer' }); analytics.feature('dj:mixer'); return dj.openTab('mixer'); },
+  startTour: () => { analytics.track('tour_started'); return tour.start({ force: true }); },
+  openTool: (i) => { analytics.track('dj_tool_opened', { tool: TOOLS[i]?.id ?? 'none' }); analytics.feature('tool:' + (TOOLS[i]?.id ?? 'none')); return tools.open(TOOLS[i]?.id ?? null); },
+  killBand: (band) => { analytics.track('dj_action_used', { action: 'kill_band' }); analytics.feature('dj:kill'); return dj.f.mixer?.kill(band); },
+  cloneFocused: () => { analytics.track('dj_action_used', { action: 'clone' }); analytics.feature('clone'); return controller.cloneSource(); },
+  removeFocused: () => { analytics.track('dj_action_used', { action: 'remove' }); return controller.removeSource(); },
   toggleDebug() {
     const on = !store.state.debug;
     store.set({ debug: on });
@@ -328,6 +348,11 @@ const actions = {
     }
     store.set({ trackIndex: i, sources, focusedSourceId: sources[0]?.id ?? 0, grabbedSourceId: null });
     dj.onTrack(engine.tracks[i].name, i);
+    // never the track's name (an uploaded file or a tab title is private); only the kind, and the index of built-in tracks
+    const kind = engine.isLive ? 'live' : i < DEMO_TRACK_COUNT ? 'demo' : 'upload';
+    if (store.state.started) analytics.track('track_changed', kind === 'demo' ? { track_kind: kind, track_index: i } : { track_kind: kind });
+    analytics.trackPlayed(kind === 'demo' ? i : kind);
+    analytics.sources(sources.length);
   },
   changeTrack(delta) {
     const n = store.state.tracks.length;
@@ -366,6 +391,8 @@ const actions = {
         store.set({ inputMode: next.inputMode });
         ui.els.camCard.classList.remove('hidden');
         ui.toast('Head tracking on. Hand gestures are paused: use the mouse.', { ms: 3500 });
+        analytics.track('head_tracking_toggled', { on: true });
+        analytics.feature('head_tracking');
       } catch (err) {
         console.warn(err);
         ui.toast('Head tracking could not be loaded.', { warn: true });
@@ -378,6 +405,7 @@ const actions = {
       const next = disableHead({ restore: headRestore, hasHandTracker: !!tracker });
       actions.setInputMode(next.inputMode);
       ui.toast('Head tracking off', { ms: 1600 });
+      analytics.track('head_tracking_toggled', { on: false });
     }
   },
   async toggleHead() {
@@ -432,6 +460,9 @@ const actions = {
       if (store.state.room === 0) actions.setRoom(CONFIG.HEAD.ROOM.IMMERSIVE);
       appEl.classList.add('immersive');
       store.set({ immersive: true });
+      analytics.setSuper({ entry_mode: entry });
+      analytics.track('immersive_toggled', { on: true });
+      analytics.feature('immersive');
       engine.setLimiter(true);
       const hud = $('immHud');
       hud.querySelector('span').textContent = entry === 'head' ? 'Immersive: turn your head, or drag a sound with the mouse. Press I to exit.' : entry === 'hands' ? 'Immersive: grab sounds with your hands, drag empty space to look. Press I to exit.' : 'Immersive: drag a sound to move it, drag empty space to look, wheel = distance. Press I to exit.';
@@ -447,6 +478,7 @@ const actions = {
       // First Night is offered once, the first time someone steps inside, and never on top of the head tracking intro
       if (offer && !storySeen() && !headIntro.active && !story.running) {
         markStorySeen();
+        analytics.track('story_offered');
         if (await storyOffer.ask()) actions.startStory();
       }
     } else {
@@ -454,6 +486,7 @@ const actions = {
       const p = immersivePrev;
       appEl.classList.remove('immersive');
       store.set({ immersive: false });
+      analytics.track('immersive_toggled', { on: false });
       engine.setLimiter(false);
       if (immersiveFs && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
       immersiveFs = false;
@@ -475,6 +508,9 @@ const actions = {
       await actions.setImmersive(true, mode, { offer: false });
       if (!store.state.immersive) return;
     }
+    storyStartedAt = performance.now();
+    analytics.track('story_started');
+    analytics.feature('story');
     story.begin(performance.now());
   },
   /** Esc: skips the story if one is running; true when it did (so the same press does not also leave full screen). */
@@ -494,6 +530,8 @@ const actions = {
       ui.showHelp(false);
       appEl.classList.add('watch');
       store.set({ watch: true, view: '3d' });
+      analytics.track('watch_mode_toggled', { on: true });
+      analytics.feature('watch');
       watchMode.show(true);
       try {
         await document.documentElement.requestFullscreen?.();
@@ -503,6 +541,7 @@ const actions = {
       }
     } else {
       appEl.classList.remove('watch');
+      analytics.track('watch_mode_toggled', { on: false });
       watchMode.show(false);
       store.set({ watch: false, view: watchPrev?.view ?? store.state.view });
       if (watchFs && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
@@ -549,6 +588,8 @@ const actions = {
       run();
     } else actions.setWorld(plan.world);
     ui.toast([`${preset.label}`, ...plan.notes].join(' · '), { ms: 2200 });
+    analytics.track('preset_applied', { preset_id: id });
+    analytics.feature('preset');
   },
   /** The change itself (picture, room sound and the rules that depend on the world). */
   applyWorld(w) {
@@ -557,8 +598,12 @@ const actions = {
       if (afterWorld) { const run = afterWorld; afterWorld = null; run(); }
       return;
     }
+    const fromWorld = store.state.world;
     store.set({ world: w });
     engine.setWorld(w); // the room's sound follows the picture
+    analytics.track('world_changed', { from: fromWorld, to: w });
+    analytics.setSuper({ world: w });
+    analytics.world(w);
     if (w !== 'dj' && store.state.outputMode === 'speakers') actions.setOutput('orbs'); // the speakers are in the club
     ui.toast(WORLD_NAMES[w] ?? w, { ms: 1400 });
     if (afterWorld) { const run = afterWorld; afterWorld = null; run(); } // a preset's output and room echo
@@ -570,6 +615,7 @@ const actions = {
   setRoom(v) {
     engine.setRoom(v);
     store.set({ room: v });
+    analytics.feature('room');
   },
   toggleAttention() {
     if (!store.state.head.enabled) {
@@ -677,6 +723,9 @@ const actions = {
         ui.toast(hear ? 'Listening to the tab. You hear it here now.' : 'Listening to the tab. Your music keeps playing there.', { ms: 3500 });
       }
       logger.log('live_start', { extra: { hear, silenced: cap.silenced } });
+      liveStartedAt = performance.now();
+      analytics.track('live_audio_started', { via: streamId ? 'extension' : 'picker', hear });
+      analytics.feature('live_audio');
       // Echo check for the console (and the debug panel, D): after the fade-in, what the live sound path really does.
       setTimeout(() => {
         if (!engine.isLive) return;
@@ -684,6 +733,7 @@ const actions = {
         console.info('[live] echo check', d, liveEchoRisks(d));
       }, 1000);
     } catch (err) {
+      analytics.track('live_audio_failed', { reason: reasonFromError(err) });
       const msg = describeCaptureError(err);
       if (msg) ui.toast(msg, { warn: true, ms: 5000 });
     }
@@ -708,6 +758,8 @@ const actions = {
   },
   /** The browser or the user ended the sharing: the live track is gone, so go back to the first track. */
   liveEnded() {
+    if (liveStartedAt) analytics.track('live_audio_stopped', { seconds: Math.round((performance.now() - liveStartedAt) / 1000) });
+    liveStartedAt = 0;
     store.set({ live: { on: false, hear: false }, tracks: engine.tracks.map((t) => ({ name: t.name })) });
     actions.setTrack(0);
   },
@@ -756,16 +808,19 @@ const actions = {
   },
   startCalibration() {
     controller.reset();
+    analytics.track('calibration_started');
     calibration.start();
     ui.toast('Calibration: hold still at each position', { ms: 2500 });
   },
   cancelCalibration() {
     if (!calibration.active) return;
+    analytics.track('calibration_cancelled');
     calibration.cancel();
     ui.showCalibration({ active: false });
     ui.toast('Calibration cancelled', { ms: 1400 });
   },
   resetCalibration() {
+    analytics.track('calibration_reset');
     calibration.cancel();
     ui.showCalibration({ active: false });
     clearCalibration(CONFIG.STORAGE_KEY);
@@ -773,12 +828,13 @@ const actions = {
     ui.setCalibState('default range');
     ui.toast('Calibration reset to defaults', { ms: 2000 });
   },
-  setParam: (k, v) => controller.setParam(k, v),
+  trackShortcut: (key) => analytics.trackShortcut(key),
+  setParam: (k, v) => { analytics.trackParam(k, 'slider'); return controller.setParam(k, v); }, // never the value, only which control
   resetParam: (k) => controller.resetParam(k),
   setPosition: (id, p) => controller.setPosition(id, p),
   selectParam: (k) => k && controller.selectParam(k),
-  showHelp: (on) => ui.showHelp(on),
-  showSettings: (on, tab) => ui.showSettings(on, tab),
+  showHelp: (on) => { if (on) analytics.track('help_opened'); return ui.showHelp(on); },
+  showSettings: (on, tab) => { if (on !== false) analytics.track('settings_opened', { tab: typeof tab === 'string' ? tab : undefined }); return ui.showSettings(on, tab); },
   state: () => store.state,
 };
 
@@ -790,6 +846,9 @@ const tabBridge = createTabBridge(
 );
 const entryCard = createEntryCard();
 let countdownTimer = null;
+let recStartedAt = 0; // for the analytics length of a recording
+let storyStartedAt = 0; // for the analytics time at which First Night was skipped
+let liveStartedAt = 0; // for the analytics length of a tab-listening session
 let fallbackOffered = false;
 let stageCapture; // created once the demo HUD exists, below
 const recorder = createRecorder({
@@ -804,6 +863,9 @@ const recorder = createRecorder({
     clearInterval(countdownTimer);
     countdownTimer = null;
     store.set({ recording: { phase: 'idle', count: 0, time: '00:00' } });
+    if (reason === 'cancel') analytics.track('recording_cancelled');
+    else analytics.track('recording_saved', { reason: reason === 'limit' ? 'limit' : reason === 'error' ? 'error' : 'user', seconds: recStartedAt ? Math.round((performance.now() - recStartedAt) / 1000) : 0, format: recFormat });
+    recStartedAt = 0;
     if (reason === 'cancel') ui.toast('Recording cancelled', { ms: 1600 });
     else if (reason === 'error') ui.toast('The recorder hit an error. Saved what it had.', { warn: true, ms: 5000 });
     else ui.toast(`Saved ${filename}${reason === 'limit' ? ' (10 minute limit reached)' : ''}`, { ms: 5000 });
@@ -835,6 +897,10 @@ const story = createStory({
   speak: (t) => a11y.speak(t), // spoken only when audio cues (A) are on
   toast: (t, o) => ui.toast(t, o),
   setLocked: (on) => { storyLocked = on; },
+  onFinish: (reason) => {
+    if (reason === 'skip') analytics.track('story_skipped', { at_s: Math.round((performance.now() - storyStartedAt) / 1000) });
+    else analytics.track('story_completed');
+  },
   mount: $('main'),
   /** The lake, the Night Garden, orbs and some room echo: what the script assumes. */
   prepare() {
@@ -1048,10 +1114,17 @@ async function start(useCamera) {
     if (useCamera) {
       try {
         await startCamera(videoEl);
-        tracker = await createHandTracker(videoEl);
+        analytics.track('camera_started', { context: 'start' });
+        try {
+          tracker = await createHandTracker(videoEl);
+        } catch (trackerErr) {
+          analytics.track('hand_tracker_failed', { reason: reasonFromError(trackerErr) });
+          throw trackerErr;
+        }
         hasCamera = true;
       } catch (err) {
         console.warn(err);
+        if (!tracker) analytics.track('camera_failed', { context: 'start', reason: reasonFromError(err) });
         cameraNote = err.code ? err.message : 'Hand tracking could not start. Using mouse mode instead.';
         tracker = null;
         hasCamera = false;
@@ -1070,6 +1143,8 @@ async function start(useCamera) {
       spatialMode: 'hrtf',
     });
     dj.start();
+    analytics.setSuper({ input_mode: hasCamera ? 'camera' : 'mouse', world: store.state.world, view: store.state.view, quality: store.state.quality, has_extension: !!store.state.musicTabs?.installed });
+    analytics.sessionStarted({ entry_mode: hasCamera ? 'camera' : 'mouse', camera_requested: !!useCamera }); // the app starts itself in mouse mode
     // ask about the camera first, then the first-run tour (once), so the two never overlap
     setTimeout(() => offerCamera().finally(() => tour.start({ headIntroActive: headIntro.active })), 1800);
     dj.onTrack(engine.tracks[0].name, 0);
@@ -1212,6 +1287,10 @@ function loop(now) {
     frame = withScale(rawFrame);
   }
   const gests = recognizer.update(frame, now);
+  // only camera gestures count, not mouse-simulated ones; counted per gesture, never one event per frame
+  if (hasCamera && store.state.inputMode === 'camera' && gests.events.length) {
+    for (const ev of gests.events) analytics.gesture(ev.type);
+  }
   if (calibration.active) {
     // calibration owns the right hand: no grabs / gestures while it runs
     gests.events.length = 0;

@@ -2,6 +2,8 @@ import { PARAMS, PARAM_KEYS } from '../audio/params.js';
 
 const BY_FINGERS = Object.fromEntries(PARAM_KEYS.filter((k) => PARAMS[k].fingers).map((k) => [PARAMS[k].fingers, k]));
 
+const SHORTCUT_KEYS = new Set([...'pgjksmtzlinordvc', ' ', '<', '>', '[', ']', '=', ',', 'r']);
+
 /** Global shortcuts. Ignored while typing in an input. `actions.state()` returns the store state. */
 export function installKeyboard(actions) {
   window.addEventListener('keydown', (e) => {
@@ -20,6 +22,7 @@ export function installKeyboard(actions) {
       return;
     }
     const key = e.key.toLowerCase();
+    if (SHORTCUT_KEYS.has(key)) actions.trackShortcut?.(key === ' ' ? 'space' : key); // which shortcut, never what was typed elsewhere
     switch (key) {
       case 'p': actions.openMixer(); break;
       case ' ':
