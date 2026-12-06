@@ -73,6 +73,31 @@ function noAudioError() {
 }
 
 /**
+ * One-click path: listens to a tab using a stream id from the companion extension (no picker).
+ * Chrome mutes the captured tab for the listener, so the sound is only heard through the mixer ("Hear it here").
+ */
+export async function startTabCapture(streamId, { nav = navigator, StreamCtor = globalThis.MediaStream } = {}) {
+  const stream = await nav.mediaDevices.getUserMedia({
+    audio: { mandatory: { chromeMediaSource: 'tab', chromeMediaSourceId: streamId } },
+    video: false,
+  });
+  const audioTracks = stream.getAudioTracks();
+  if (!audioTracks.length) throw noAudioError();
+  const track = audioTracks[0];
+  const endedCbs = [];
+  let stopped = false;
+  track.addEventListener('ended', () => { if (!stopped) { stopped = true; endedCbs.forEach((cb) => cb()); } });
+  return {
+    stream: new StreamCtor(audioTracks),
+    label: CONFIG.LIVE.TRACK_NAME,
+    settings: {},
+    silenced: true,
+    stop() { stopped = true; audioTracks.forEach((t) => t.stop()); },
+    onEnded(cb) { endedCbs.push(cb); },
+  };
+}
+
+/**
  * Asks the browser for a tab to share and returns the live sound.
  * Rejects with an error you can pass to describeCaptureError.
  * @returns {Promise<{ stream: MediaStream, label: string, stop: () => void, onEnded: (cb: () => void) => void }>}

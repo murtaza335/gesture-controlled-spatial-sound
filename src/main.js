@@ -4,7 +4,8 @@ import './ui/retro.css';
 import { CONFIG } from './config.js';
 import { store } from './state/store.js';
 import { engine } from './audio/engine.js';
-import { startLiveCapture, describeCaptureError, isLiveCaptureSupported, liveEchoRisks } from './audio/liveCapture.js';
+import { createTabBridge } from './audio/tabBridge.js';
+import { startLiveCapture, startTabCapture, describeCaptureError, isLiveCaptureSupported, liveEchoRisks } from './audio/liveCapture.js';
 import { startCamera } from './input/camera.js';
 import { createHandTracker } from './input/handTracker.js';
 import { createMouseSimulator } from './input/mouseSimulator.js';
@@ -606,9 +607,11 @@ const actions = {
   },
   // ----- listen to another browser tab (LIVE_AUDIO_PLAN.md) -----
   /** Asks for a tab and makes it the live track. `hear` false = only visualize; the tab keeps playing as normal. */
-  async beginLive(hear) {
+  async beginLive(hear, streamId = null) {
     try {
-      const cap = await startLiveCapture({ silenceTab: hear });
+      // With a pass from the companion extension there is no picker; Chrome mutes that tab, so it is always "Hear it here".
+      if (streamId) hear = true;
+      const cap = streamId ? await startTabCapture(streamId) : await startLiveCapture({ silenceTab: hear });
       const idx = engine.addLiveTrack(cap, { hear });
       store.set({ live: { on: true, hear }, tracks: engine.tracks.map((t) => ({ name: t.name })) });
       actions.setTrack(idx);
@@ -634,7 +637,19 @@ const actions = {
     if (storyBlocked() || store.state.live.on) return;
     if (store.state.study.running) return ui.toast('Tab listening is off during study runs', { warn: true });
     if (!isLiveCaptureSupported()) return ui.toast('Tab sound needs Chrome or Edge', { warn: true });
-    await actions.beginLive(false);
+    await actions.beginLive(true); // always play it here; the shared tab goes quiet
+  },
+  /** One click on a Spotify / YouTube tab found by the extension. If Chrome won't hand over the tab, fall back to the picker. */
+  async connectTab(tabId) {
+    if (storyBlocked() || store.state.live.on) return;
+    if (store.state.study.running) return ui.toast('Tab listening is off during study runs', { warn: true });
+    try {
+      const streamId = await tabBridge.connect(tabId);
+      await actions.beginLive(true, streamId);
+    } catch (err) {
+      console.info('[live] one-click connect failed, using the picker', err);
+      await actions.beginLive(true); // Chrome wants the tab picked once: open the picker right away
+    }
   },
   /** The browser or the user ended the sharing: the live track is gone, so go back to the first track. */
   liveEnded() {
@@ -645,19 +660,6 @@ const actions = {
     if (engine.stopLive() < 0) return;
     actions.liveEnded();
     ui.toast('Stopped listening to the tab', { ms: 2000 });
-  },
-  /**
-   * true = play the tab's sound here in 3D (the tab itself goes quiet); false = only watch it.
-   * Whether the tab is silenced is decided when it is picked, and that is the only way confirmed to work (NOTES.md).
-   * Changing it while sharing was not reliable and left two copies of the song (an echo), so the tab is chosen again.
-   */
-  async setLiveHear(on) {
-    const live = store.state.live;
-    if (!live.on || live.hear === on) return;
-    ui.toast(on ? 'Choose the tab again. It will go quiet and play here in 3D.' : 'Choose the tab again. It will keep playing as normal while the room reacts.', { ms: 4500 });
-    if (engine.stopLive() >= 0) store.set({ live: { on: false, hear: false }, tracks: engine.tracks.map((t) => ({ name: t.name })) });
-    await actions.beginLive(on);
-    if (!store.state.live.on) actions.setTrack(0); // the picker was cancelled: back to a normal track
   },
   async upload(file) {
     ui.toast(`Adding ${file.name}…`, { ms: 1500 });
@@ -726,6 +728,11 @@ const actions = {
 };
 
 const ui = createUI({ store, actions });
+// Spotify / YouTube tabs reported by the companion extension (extension/); nothing happens without it.
+const tabBridge = createTabBridge(
+  (s) => store.set({ musicTabs: { installed: s.installed, stale: s.stale, tabs: [...s.tabs] } }),
+  (streamId) => { if (!store.state.live.on) actions.beginLive(true, streamId); }, // toolbar-icon click on the music tab
+);
 const entryCard = createEntryCard();
 let countdownTimer = null;
 let fallbackOffered = false;

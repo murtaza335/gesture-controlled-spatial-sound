@@ -133,23 +133,54 @@ export function createUI({ store, actions }) {
   $('btnAddFile').addEventListener('click', () => els.fileInput.click());
   // ---------- listen to another browser tab (LIVE_AUDIO_PLAN.md) ----------
   $('liveBox').hidden = !isLiveCaptureSupported(); // Firefox and Safari can't share tab sound: no button at all
-  $('btnListenTab').addEventListener('click', () => {
-    const help = $('liveHelp');
-    help.hidden = !help.hidden;
-    $('btnListenTab').setAttribute('aria-expanded', String(!help.hidden));
-  });
-  $('btnChooseTab').addEventListener('click', () => actions.startLive());
-  $('liveSeg').addEventListener('click', (e) => {
-    const b = e.target.closest('.seg-btn');
-    if (b) actions.setLiveHear(b.dataset.mode === 'hear');
-  });
+  $('btnListenTab').addEventListener('click', () => actions.startLive()); // straight to Chrome's tab picker: one click
   $('btnStopLive').addEventListener('click', () => actions.stopLive());
+  // One-click connect: tabs found by the companion extension. A card offers the one that is playing.
+  const dismissed = new Set();
+  let promptTab = null;
+  $('btnTabConnect').addEventListener('click', () => promptTab && actions.connectTab(promptTab.id));
+  $('btnTabDismiss').addEventListener('click', () => { if (promptTab) dismissed.add(promptTab.id); renderMusicTabs(store.state); });
+  $('tabList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tab-id]');
+    if (b) actions.connectTab(Number(b.dataset.tabId));
+  });
+  function renderMusicTabs(s) {
+    const { tabs } = s.musicTabs;
+    const list = $('tabList');
+    list.hidden = !tabs.length || s.live.on;
+    list.replaceChildren(...tabs.map((t) => {
+      const row = document.createElement('div');
+      row.className = `tab-row${t.playing ? ' playing' : ''}`;
+      const name = document.createElement('span');
+      name.className = 'tab-name';
+      name.textContent = t.title;
+      const small = document.createElement('small');
+      small.textContent = `${t.serviceName}${t.playing ? ' · playing' : ''}`;
+      name.appendChild(small);
+      const dot = document.createElement('span');
+      dot.className = 'tab-dot';
+      const btn = document.createElement('button');
+      btn.className = 'btn primary';
+      btn.dataset.tabId = String(t.id);
+      btn.textContent = 'Connect';
+      row.append(dot, name, btn);
+      return row;
+    }));
+    const st = $('liveStatus');
+    st.hidden = s.live.on;
+    st.textContent = s.musicTabs.stale ? 'Reload this page to reconnect the Tab Connector extension.'
+      : !s.musicTabs.installed ? 'Tip: install the Tab Connector extension (extension/ folder) to see your Spotify and YouTube tabs here.'
+      : tabs.length ? 'Click Connect, or click the extension icon on the tab itself.'
+      : 'Tab Connector is on. Open Spotify or YouTube in another tab.';
+    promptTab = s.live.on ? null : tabs.find((t) => t.playing && !dismissed.has(t.id)) ?? null;
+    $('tabPrompt').hidden = !promptTab;
+    if (promptTab) $('tabPromptText').textContent = `${promptTab.serviceName} is playing: ${promptTab.title}`;
+  }
   function renderLive(s) {
+    renderMusicTabs(s);
     const on = s.live.on;
     $('btnListenTab').hidden = on;
-    if (on) $('liveHelp').hidden = true;
     $('liveOn').hidden = !on;
-    setSeg($('liveSeg'), s.live.hear ? 'hear' : 'watch');
   }
   // ---------- head tracking (optional add-on) ----------
   const HEAD_TEXT = { off: 'Off', tracking: 'Tracking', holding: 'Looking for your face…', centring: 'Centring…', lost: 'Face lost' };
@@ -401,7 +432,7 @@ export function createUI({ store, actions }) {
       pop(els.pillInput);
     }
     if ('head' in patch) renderHead(s.head);
-    if ('live' in patch) renderLive(s);
+    if ('live' in patch || 'musicTabs' in patch) renderLive(s);
     if ('head' in patch || 'inputMode' in patch || 'spatialMode' in patch || 'outputMode' in patch || 'live' in patch) renderChips(s);
     if ('quality' in patch || 'detail' in patch || 'a11yMode' in patch) renderLookAccess(s);
     if ('study' in patch) renderStudyTab(s);

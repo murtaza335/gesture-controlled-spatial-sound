@@ -37,6 +37,7 @@ Camera access needs `localhost` or HTTPS.
 | Sliders | Picked-sound card (right); synced with gestures. Whole-song tone is in the Mix tool |
 | Add your own audio | `+ Add` or drag a file onto the window |
 | Use music from another browser tab (Spotify web, YouTube…) | **Sounds** tool → **Listen to a tab** → choose the tab and tick **Share tab audio**. **Just visualize** keeps the tab playing as normal while the room reacts; **Hear it here** silences the tab and plays it in 3D so you can move it. Needs Chrome or Edge. The deck, pitch and Record are off while it runs. Plan: [LIVE_AUDIO_PLAN.md](LIVE_AUDIO_PLAN.md) |
+| One-click connect to Spotify / YouTube | Install the companion extension once: Chrome → `chrome://extensions` → Developer mode → **Load unpacked** → pick the `extension/` folder. After that, a **Connect** card appears whenever a Spotify or YouTube tab is playing (and they are listed in **Sounds**). It always plays in 3D ("Hear it here"); if Chrome refuses the one-click pass, the normal tab picker opens instead. |
 | Help | `H` or `?` |
 | Pick a sound | Click it in the Sounds tool or on the stage |
 | Play / pause | `Space` or the button |

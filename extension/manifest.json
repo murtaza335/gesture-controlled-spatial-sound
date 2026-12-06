@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Spatial Mixer Tab Connector",
+  "version": "1.0.0",
+  "description": "Lets the Spatial Mixer see Spotify and YouTube tabs that are playing, and connect to one with a single click.",
+  "permissions": ["tabs", "tabCapture", "activeTab"],
+  "host_permissions": ["https://open.spotify.com/*", "https://*.youtube.com/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["http://localhost/*", "http://127.0.0.1/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "action": { "default_title": "Spatial Mixer: connect this tab" }
+}

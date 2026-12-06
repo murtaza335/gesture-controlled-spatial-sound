@@ -672,6 +672,17 @@ kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); borde
 
 /* Listen to a tab (LIVE_AUDIO_PLAN.md) */
 .live-box { margin-top: 12px; display: grid; gap: 10px; }
+.live-box { grid-template-columns: minmax(0, 1fr); }
+.tab-list { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.tab-row .btn { flex: none; padding: 6px 10px; }
+.tab-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--edge); border-radius: 12px; background: rgba(255, 255, 255, 0.05); }
+.tab-row .tab-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.tab-row .tab-name small { display: block; color: var(--muted); }
+.tab-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.tab-row.playing .tab-dot, .tab-prompt .tab-dot { background: #4fe08a; box-shadow: 0 0 8px #4fe08a; }
+.tab-prompt { position: fixed; left: 50%; top: 76px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 10px; max-width: min(92vw, 560px); padding: 10px 12px 10px 16px; border: 1px solid var(--edge); border-radius: 999px; background: rgba(20, 20, 24, 0.92); backdrop-filter: blur(10px); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4); }
+.tab-prompt[hidden] { display: none; }
+.tab-prompt-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 .live-help { padding: 12px 14px; border: 1px solid var(--edge); border-radius: 12px; background: rgba(255, 255, 255, 0.05); display: grid; gap: 8px; }
 .live-help p, .live-help ol { margin: 0; }
 .live-help ol { padding-left: 20px; display: grid; gap: 4px; }
