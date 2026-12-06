@@ -773,3 +773,6 @@ kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); borde
 .scene-more[open] > summary::after { transform: rotate(90deg); }
 .scene-more[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 12px; }
 .scene-more > .tool-body { padding-bottom: 14px; }
+
+/* scroll bars take their space up front, so opening a section never shifts the content sideways */
+.toolpanel, .panel-scroll, .dr-body, .help-scroll { scrollbar-gutter: stable; }
