@@ -31,7 +31,7 @@ body { font-family: var(--f-ui); font-size: 14px; font-synthesis: none; }
 .pick-name { font-size: 26px; }
 .tb-brand h1 { font-family: var(--f-pixel); font-weight: 400; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase; }
 .tb-logo { width: 27px; height: 24px; border-radius: 0; background: var(--lime); -webkit-mask: var(--phones) center / contain no-repeat; mask: var(--phones) center / contain no-repeat; box-shadow: none; }
-.hud { gap: 16px; padding: 10px 18px; }
+.hud { gap: 16px; padding: 6px 14px; }
 .param-card { flex-basis: 200px; }
 .mouse-tips { gap: 4px 16px; font-size: 13px; color: var(--muted); flex-wrap: nowrap; overflow: hidden; }
 .mouse-tips span { white-space: nowrap; }
@@ -236,9 +236,8 @@ kbd { border-radius: 2px; font-family: var(--f-mono); }
 @media (prefers-reduced-motion: reduce) { .live-badge::before { animation: none; } }
 
 /* keep the middle column shrinkable: the one-line tips in the bottom bar must not push the Tone panel off-screen */
-.app { grid-template-columns: 76px auto minmax(0, 1fr) 300px; }
+.app { grid-template-columns: 76px auto minmax(0, 1fr); }
 .hud-main { min-width: 0; overflow: hidden; }
-@media (max-width: 1000px) { .app { grid-template-columns: minmax(0, 1fr) 250px; } }
 
 /* Scene tool: section titles in the display face, one step below the tool title */
 .scene-sec-head h3 { font-family: var(--f-display); font-weight: 400; font-size: 26px; line-height: 1; letter-spacing: 0.02em; text-transform: uppercase; }

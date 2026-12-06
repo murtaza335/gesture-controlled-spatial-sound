@@ -53,7 +53,7 @@ import { spinFeature } from './dj/spinFeature.js';
 import { roomFeature } from './dj/roomFeature.js';
 import { mixerFeature } from './dj/mixerFeature.js';
 import { createToolPanels, TOOLS } from './ui/toolPanels.js';
-import { createSoundCard } from './ui/soundCard.js';
+import { createToneFlyout } from './ui/toneFlyout.js';
 import { createWatchMode } from './ui/watchMode.js';
 import { speakersNeed } from './ui/links.js';
 import { createTour } from './ui/tour.js';
@@ -849,7 +849,7 @@ const st0 = () => store.state;
 installKeyboard(actions);
 const watchMode = createWatchMode({ store, actions, mainEl: $('main'), getDj: () => dj, getScene: () => scene3, getEngine: () => engine });
 const tour = createTour({ store });
-const soundCard = createSoundCard({ store, panelEl: $('panelScroll'), getDj: () => dj }); // scrolls with Tone, above the pinned scope
+createToneFlyout({ panelEl: $('panel'), bubbleEl: $('toneBubble'), appEl });
 const tools = createToolPanels({ railEl: $('rail'), panelEl: $('toolPanel'), appEl: appEl });
 const dj = createDj({ store, engine, ui, actions, getScene: () => scene3, blocked: () => storyLocked, deckEl: $('deck'), tools });
 dj.use(transportFeature());
@@ -1014,7 +1014,6 @@ async function start(useCamera) {
       spatialMode: 'hrtf',
     });
     dj.start();
-    soundCard.update(true);
     // ask about the camera first, then the first-run tour (once), so the two never overlap
     setTimeout(() => offerCamera().finally(() => tour.start({ headIntroActive: headIntro.active })), 1800);
     dj.onTrack(engine.tracks[0].name, 0);
@@ -1204,7 +1203,6 @@ function loop(now) {
   if (controller.adjusting || controller.grabbing || st0().cursor.right) store.state.lastInputAt = now; // a hand in view is input too
   engine.updatePaths(store.state.sources, now); // sounds that move by themselves
   dj.update(now, dt);
-  soundCard.update();
   watchMode.update(now);
   headAddon?.update(now);
 

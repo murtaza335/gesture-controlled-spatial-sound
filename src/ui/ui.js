@@ -45,7 +45,7 @@ export function createUI({ store, actions }) {
   };
   hydrateIcons(document);
   const chips = Object.fromEntries(CHIPS.map((id) => [id, $(id)]));
-  for (const id of ['g-select', 'g-adjust', 'g-fist']) chips[id].classList.add('left');
+  for (const id of ['g-select', 'g-adjust', 'g-fist']) chips[id]?.classList.add('left');
 
   // ---------- toasts ----------
   function toast(msg, { warn = false, ms = 3200 } = {}) {
@@ -426,8 +426,6 @@ export function createUI({ store, actions }) {
       setSeg(els.inputSeg, s.inputMode);
       els.pillInput.textContent = s.inputMode === 'camera' ? 'Camera' : 'Mouse';
       els.camLabel.textContent = s.inputMode === 'camera' ? 'Camera' : 'Mouse mode';
-      $('mouseTips').hidden = s.inputMode !== 'mouse';
-      $('gestureRow').hidden = s.inputMode === 'mouse';
       els.hud.dataset.input = s.inputMode; // the setting card only exists in camera mode
       pop(els.pillInput);
     }
@@ -459,6 +457,7 @@ export function createUI({ store, actions }) {
 
   function fire(chipId) {
     const c = chips[chipId];
+    if (!c) return; // the gesture hints are no longer in the bottom bar
     c.classList.remove('fired');
     void c.offsetWidth;
     c.classList.add('fired');
@@ -538,6 +537,7 @@ export function createUI({ store, actions }) {
       const R = gests.right;
       const leftOpen = L.state === 'open';
       const set = (id, active, p = 0) => {
+        if (!chips[id]) return;
         chips[id].classList.toggle('active', active);
         chips[id].style.setProperty('--p', Math.min(1, Math.max(0, p)).toFixed(2));
       };

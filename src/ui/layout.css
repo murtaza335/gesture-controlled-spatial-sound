@@ -33,9 +33,9 @@ button, select, input { font: inherit; color: inherit; }
 .app {
   height: 100%;
   display: grid;
-  grid-template-columns: 76px auto 1fr 300px;
+  grid-template-columns: 76px auto 1fr;
   grid-template-rows: auto 1fr auto auto;
-  grid-template-areas: 'bar bar bar bar' 'rail tool main panel' 'rail tool deck panel' 'rail tool hud panel';
+  grid-template-areas: 'bar bar bar' 'rail tool main' 'rail tool deck' 'rail tool hud';
   opacity: 0;
   transform: scale(0.985);
   transition: opacity 0.7s var(--ease), transform 0.7s var(--ease);
@@ -122,7 +122,8 @@ button, select, input { font: inherit; color: inherit; }
 .app.immersive .imm-hud.show span { animation: imm-fade 0.6s 3.2s forwards; }
 @keyframes imm-fade { to { opacity: 0; max-width: 0; } }
 /* immersive: clear everything except the scene */
-.app.immersive { grid-template-columns: 0 0 1fr 0; grid-template-rows: 0 1fr 0 0; }
+.app.immersive { grid-template-columns: 0 0 1fr; grid-template-rows: 0 1fr 0 0; }
+.app.immersive .tone-bubble, .app.watch .tone-bubble { display: none; }
 .app.immersive .toolbar, .app.immersive .rail, .app.immersive .toolpanel, .app.immersive .panel, .app.immersive .hud, .app.immersive .cam-card, .app.immersive .stage-legend { display: none; }
 .app.immersive .main[data-view='3d'] .stage-view { display: none; }
 @media (prefers-reduced-motion: reduce) { .app.immersive .imm-hud span { animation-duration: 0.01s; } }
@@ -156,7 +157,17 @@ button, select, input { font: inherit; color: inherit; }
 
 /* ---------- side panel ---------- */
 /* the panel itself doesn't scroll: the Tone card scrolls in .panel-scroll, the scope is pinned below it */
-.panel { grid-area: panel; background: var(--panel); border-left: 1px solid var(--line); min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.panel { grid-column: 3; grid-row: 2 / 4; justify-self: end; z-index: 25; width: 300px; max-width: 92vw; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -12px 0 32px rgba(0, 0, 0, 0.45); min-height: 0; overflow: hidden; display: flex; flex-direction: column;
+  /* a flyout over the stage: folded away to the right until the bubble is pointed at */
+  transform: translateX(100%); opacity: 0; visibility: hidden; transition: transform 0.25s var(--ease), opacity 0.2s, visibility 0s linear 0.25s; }
+.app.tone-open .panel { transform: none; opacity: 1; visibility: visible; transition: transform 0.25s var(--ease), opacity 0.2s, visibility 0s; }
+/* the bubble: a bright half-circle stuck to the right edge; it rides along with the panel when that opens */
+.tone-bubble { position: fixed; right: 0; top: 46%; z-index: 26; width: 62px; height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 0 0 6px; border: 0; border-radius: 42px 0 0 42px; background: var(--accent); color: #10140a; cursor: pointer; box-shadow: -6px 6px 24px rgba(228, 255, 79, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.25); transition: right 0.25s var(--ease), transform 0.2s var(--spring), box-shadow 0.2s; animation: bubble-pulse 2.6s ease-in-out 1s 3; }
+.tone-bubble b { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.tone-bubble:hover { transform: translateX(-4px); box-shadow: -8px 8px 30px rgba(228, 255, 79, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.25); }
+.app.tone-open .tone-bubble { right: 300px; animation: none; }
+@keyframes bubble-pulse { 50% { transform: translateX(-8px); } }
+@media (prefers-reduced-motion: reduce) { .tone-bubble { animation: none; } }
 .panel-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 18px 16px; display: flex; flex-direction: column; gap: 18px; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; }
 .panel h1 { font-size: 17px; margin: 0; letter-spacing: -0.02em; }
@@ -243,10 +254,14 @@ kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); borde
 
 /* ---------- scope: waveform + spectrum pinned to the bottom of the right sidebar ---------- */
 .panel-scope { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
+/* the bottom bar is only the Output meters: wave on the left, bars on the right, sharing the width in a slim strip */
+.hud, .app .hud { min-height: 0; padding: 6px 14px; }
+.hud .panel-scope { flex: 1; min-width: 0; padding: 0; border-top: 0; }
+.scope-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.hud .panel-scope canvas { width: 100%; height: 34px; }
 .panel-scope .group-label { margin-bottom: 2px; }
 .panel-scope canvas { display: block; width: 100%; border-radius: 4px; background: var(--bg2); }
-#wave { height: 56px; }
-#spectrum { height: 80px; }
+#wave, #spectrum { height: 34px; } /* slim: they live in the bottom bar */
 
 /* ---------- param card + gesture chips ---------- */
 .hud { gap: 20px; }
@@ -413,7 +428,6 @@ kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); borde
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 @media (max-width: 1000px) {
-  .app { grid-template-columns: 1fr 250px; }
   .cam-card { width: 180px; height: 135px; }
 }
 
@@ -576,7 +590,7 @@ kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); borde
 .pick-btn.on { border-color: var(--accent); background: rgba(228, 255, 79, 0.28); color: #fff; }
 
 /* ---------- UX plan U4: Watch mode ---------- */
-.app.watch { grid-template-columns: 0 0 1fr 0; grid-template-rows: 0 1fr 0 0; }
+.app.watch { grid-template-columns: 0 0 1fr; grid-template-rows: 0 1fr 0 0; }
 .app.watch .toolbar, .app.watch .rail, .app.watch .toolpanel, .app.watch .panel, .app.watch .hud, .app.watch .deck, .app.watch .cam-card, .app.watch .stage-legend, .app.watch .drawer { display: none; }
 .app.watch .main[data-view='3d'] .stage-view { display: none; }
 .wm[hidden] { display: none; }

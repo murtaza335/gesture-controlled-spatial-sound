@@ -164,22 +164,9 @@
           <div class="param-sub" id="paramSub">Left hand: hold up 1–5 fingers to switch</div>
         </div>
 
-        <div class="hud-main">
-          <div class="mouse-tips" id="mouseTips">
-            <span><kbd>Drag</kbd> move a sound</span>
-            <span><kbd>Wheel</kbd> nearer / farther</span>
-            <span><kbd>1</kbd>–<kbd>5</kbd> pick a setting</span>
-            <span><kbd>↑</kbd><kbd>↓</kbd> change it</span>
-            <span><kbd>S</kbd> 3D / stereo</span>
-          </div>
-          <div class="gestures" id="gestureRow" hidden>
-            <div class="chip" id="g-grab" title="Right hand: pinch and move"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.2"/><circle cx="16" cy="12" r="3.2"/></svg><span>Grab &amp; move</span><em>R</em><i></i></div>
-            <div class="chip" id="g-swipe" title="Right hand: quick swipe"><svg viewBox="0 0 24 24"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg><span>Swipe track</span><em>R</em><i></i></div>
-            <div class="chip" id="g-select" title="Left hand: hold up 1–5 fingers"><svg viewBox="0 0 24 24"><text x="12" y="16" text-anchor="middle">1-5</text></svg><span>Pick setting</span><em>L</em><i></i></div>
-            <div class="chip" id="g-adjust" title="Left hand: pinch and drag up / down"><svg viewBox="0 0 24 24"><path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/></svg><span>Pinch &amp; drag</span><em>L</em><i></i></div>
-            <div class="chip" id="g-fist" title="Left hand: hold a fist to reset"><svg viewBox="0 0 24 24"><rect x="6" y="7" width="12" height="10" rx="3"/></svg><span>Fist = reset</span><em>L</em><i></i></div>
-          </div>
-        </div>
+        <section class="panel-scope hud-scope" aria-hidden="true">
+          <div class="scope-pair"><canvas id="wave"></canvas><canvas id="spectrum"></canvas></div>
+        </section>
 
         <div class="pills">
           <span class="pill" id="pillInput">Mouse</span>
@@ -195,12 +182,11 @@
             <div class="sliders" id="sliders"></div>
           </div>
         </div>
-        <section class="panel-scope" aria-hidden="true">
-          <div class="group-label">Output <span class="muted">wave · spectrum</span></div>
-          <canvas id="wave"></canvas>
-          <canvas id="spectrum"></canvas>
-        </section>
       </aside>
+
+      <button class="tone-bubble" id="toneBubble" type="button" aria-expanded="false" aria-controls="panel" title="Tone for the picked sound: hover to open, click to keep open">
+        <span class="chip-ico" data-icon="sliders" data-icon-size="26"></span><b>Tone</b>
+      </button>
 
       <aside class="drawer" id="drawer" role="dialog" aria-label="Setup" hidden>
         <header class="dr-head"><h2>Setup</h2><span class="dr-sub">Changes apply straight away. The music keeps playing.</span><button class="tb-ico" id="drawerClose" aria-label="Close setup" title="Close (Esc)" data-icon="close" data-icon-size="20"></button></header>
