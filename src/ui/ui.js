@@ -4,6 +4,7 @@ import { PARAMS, PARAM_KEYS } from '../audio/params.js';
 import { hydrateIcons, icon } from './icons.js';
 import { listenChip, controlChip } from './links.js';
 import { isLiveCaptureSupported } from '../audio/liveCapture.js';
+import { createCardGate } from './cardGate.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -14,14 +15,13 @@ const POS_SLIDERS = [
 ];
 
 const CHIPS = ['g-grab', 'g-swipe', 'g-select', 'g-adjust', 'g-fist'];
+const PARAM_CARD_HOLD_MS = 300; // keep the setting card up this long after the left hand drops out
 
 /** Panel + HUD + toasts. Reads the store; calls back through `actions`. */
 export function createUI({ store, actions }) {
   const els = {
     toasts: $('toasts'),
-    hint: $('hint'),
-    hintText: $('hintText'),
-    readout: $('readout'),
+    hud: $('hud'),
     list: $('sourceList'),
     trackSelect: $('trackSelect'),
     btnPlay: $('btnPlay'),
@@ -72,19 +72,6 @@ export function createUI({ store, actions }) {
     b.appendChild(span);
     setTimeout(() => span.remove(), 650);
   });
-
-  // ---------- hint (cross-fade) ----------
-  let hintShown = '';
-  function setHint(text, active) {
-    els.hint.classList.toggle('active', !!active);
-    if (text === hintShown) return;
-    hintShown = text;
-    els.hint.classList.add('swap');
-    setTimeout(() => {
-      els.hintText.textContent = text;
-      els.hint.classList.remove('swap');
-    }, 140);
-  }
 
   // ---------- segmented controls ----------
   function setSeg(seg, mode) {
@@ -397,7 +384,6 @@ export function createUI({ store, actions }) {
   store.subscribe((s, patch) => {
     if ('sources' in patch) renderSources();
     if ('tracks' in patch || 'trackIndex' in patch) renderTracks();
-    if ('hint' in patch || 'hintActive' in patch) setHint(s.hint, s.hintActive);
     if ('outputMode' in patch) setSeg(els.outputSeg, s.outputMode);
     if ('spatialMode' in patch) {
       setSeg(els.spatialSeg, s.spatialMode);
@@ -411,6 +397,7 @@ export function createUI({ store, actions }) {
       els.camLabel.textContent = s.inputMode === 'camera' ? 'Camera' : 'Mouse mode';
       $('mouseTips').hidden = s.inputMode !== 'mouse';
       $('gestureRow').hidden = s.inputMode === 'mouse';
+      els.hud.dataset.input = s.inputMode; // the setting card only exists in camera mode
       pop(els.pillInput);
     }
     if ('head' in patch) renderHead(s.head);
@@ -447,7 +434,8 @@ export function createUI({ store, actions }) {
   }
 
   // ---------- per-frame updates ----------
-  let frames = 0;
+  const cardVisible = createCardGate(PARAM_CARD_HOLD_MS);
+  let cardShown = false;
   renderChips(store.state);
   renderLive(store.state);
   renderLookAccess(store.state);
@@ -463,7 +451,7 @@ export function createUI({ store, actions }) {
     recordOptions: () => ({ withMic: $('recMic').checked, micGain: Number($('recMicGain').value) }),
     els,
     /** Called each animation frame (cheap, only writes on change). */
-    frame(levels, tracking, { gests, now, flash, bump }) {
+    frame(levels, tracking, { gests, now, flash, bump, leftHand = false }) {
       const st = store.state;
       const { sources, focusedSourceId, grabbedSourceId } = st;
       for (const s of sources) {
@@ -479,13 +467,14 @@ export function createUI({ store, actions }) {
         }
       }
       const focused = sources.find((s) => s.id === focusedSourceId);
-      const f = sources.find((s) => s.id === (grabbedSourceId ?? focusedSourceId));
-      if (frames++ % 3 === 0) {
-        els.readout.innerHTML = f
-          ? `<b>${f.name}</b> &nbsp;${Math.round(f.az)}° left/right · ${Math.round(f.el)}° height · ${f.dist.toFixed(1)} m away`
-          : '';
-      }
       els.camCard.classList.toggle('tracking', tracking);
+
+      // setting card: camera mode only, while a left hand is tracked (held briefly, see cardGate.js)
+      const showCard = cardVisible(st.inputMode === 'camera', leftHand, now);
+      if (showCard !== cardShown) {
+        cardShown = showCard;
+        els.paramCard.classList.toggle('off', !showCard);
+      }
 
       // sliders mirror the focused source
       if (focused) {

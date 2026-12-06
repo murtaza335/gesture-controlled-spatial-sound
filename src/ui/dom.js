@@ -97,3 +97,31 @@ export function colorInput({ label, value, onInput }) {
 export function group(title, note, ...kids) {
   return h('div', { class: 'group' }, h('div', { class: 'group-label' }, title, note ? h('span', { class: 'muted', text: note }) : null), ...kids);
 }
+
+/** A control with a small label on its left (chips, a row of buttons…), e.g. field('Smoothing', chips.el). */
+export function field(label, control) {
+  return h('div', { class: 'dj-grid field' }, h('span', { class: 'dj-label', text: label }), control);
+}
+
+const FOLD_KEY = 'gsam.fold.';
+const readFold = (key) => { try { return localStorage.getItem(FOLD_KEY + key); } catch { return null; } };
+const writeFold = (key, open) => { try { localStorage.setItem(FOLD_KEY + key, open ? '1' : '0'); } catch { /* ignore */ } };
+
+/**
+ * A collapsible section (native <details>, so it is a keyboard- and screen-reader-friendly disclosure).
+ * `open` is the first-visit state; after that each fold remembers what the person left it at, by `key`.
+ * Returns { el, open (get/set) }.
+ */
+export function fold(title, { key, open = true } = {}, ...kids) {
+  const saved = key ? readFold(key) : null;
+  const el = h('details', { class: 'fold', 'data-fold': key },
+    h('summary', { class: 'fold-head' }, h('span', { class: 'fold-title', text: title })),
+    h('div', { class: 'fold-body' }, ...kids));
+  el.open = saved === null ? !!open : saved === '1';
+  if (key) el.addEventListener('toggle', () => writeFold(key, el.open));
+  return {
+    el,
+    get open() { return el.open; },
+    set open(v) { el.open = !!v; },
+  };
+}

@@ -1,5 +1,6 @@
 import './ui/layout.css';
 import './ui/dj.css';
+import './ui/retro.css';
 import { CONFIG } from './config.js';
 import { store } from './state/store.js';
 import { engine } from './audio/engine.js';
@@ -55,9 +56,11 @@ import { createSoundCard } from './ui/soundCard.js';
 import { createWatchMode } from './ui/watchMode.js';
 import { speakersNeed } from './ui/links.js';
 import { createTour } from './ui/tour.js';
+import { wireTerrain } from './visuals/wireTerrain.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
+const stopTerrain = wireTerrain($('startTerrain'), { color: '228,255,79', running: () => !startEl.classList.contains('leaving') && !startEl.hidden });
 const appEl = $('app');
 const videoEl = $('video');
 
@@ -841,7 +844,7 @@ const st0 = () => store.state;
 installKeyboard(actions);
 const watchMode = createWatchMode({ store, actions, mainEl: $('main'), getDj: () => dj, getScene: () => scene3, getEngine: () => engine });
 const tour = createTour({ store });
-const soundCard = createSoundCard({ store, panelEl: $('panel'), getDj: () => dj });
+const soundCard = createSoundCard({ store, panelEl: $('panelScroll'), getDj: () => dj }); // scrolls with Tone, above the pinned scope
 const tools = createToolPanels({ railEl: $('rail'), panelEl: $('toolPanel'), appEl: appEl });
 const dj = createDj({ store, engine, ui, actions, getScene: () => scene3, blocked: () => storyLocked, deckEl: $('deck'), tools });
 dj.use(transportFeature());
@@ -1021,7 +1024,7 @@ async function start(useCamera) {
     appEl.removeAttribute('aria-hidden');
     appEl.classList.add('ready');
     startEl.classList.add('leaving');
-    setTimeout(() => startEl.remove(), 800);
+    setTimeout(() => { stopTerrain(); startEl.remove(); }, 800);
     try {
       if (!localStorage.getItem(CONFIG.UI.TIP_KEY)) {
         localStorage.setItem(CONFIG.UI.TIP_KEY, '1');
@@ -1184,7 +1187,7 @@ function loop(now) {
     });
     overlay.render(frame, gests);
   }
-  ui.frame(levels, !!(frame.right || frame.left), { gests, now, flash: controller.flash, bump: controller.bump });
+  ui.frame(levels, !!(frame.right || frame.left), { gests, now, flash: controller.flash, bump: controller.bump, leftHand: !!frame.left });
   demoHud.update(now);
   if (draw2d) scope.render(engine.analysers.master, engine.ctx.sampleRate, st.visCfg);
   cpu.draw2dMs = ease(cpu.draw2dMs, draw2d ? performance.now() - t2d0 : 0);

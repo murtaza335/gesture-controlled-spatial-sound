@@ -3,6 +3,7 @@
 import { h, slider, button } from '../ui/dom.js';
 import { formatTime } from '../audio/transport.js';
 import { CONFIG } from '../config.js';
+import { fmt } from '../ui/format.js';
 
 const D = CONFIG.DJ;
 
@@ -14,7 +15,6 @@ export function transportFeature() {
   let loopA = null;
   let loopB = null;
   let loopOn = false;
-  let lastPlaying = null;
   let speedCtl;
 
   const dur = () => engine.duration;
@@ -36,7 +36,7 @@ export function transportFeature() {
     if (dj.locked) return dj.ui.toast('The deck is locked during study runs', { warn: true, ms: 1500 });
     const v = Math.round((dj.settings.speed + dir * 0.05) * 100) / 100;
     dj.set({ speed: v });
-    dj.ui.toast(`Speed ${dj.settings.speed.toFixed(2)}×`, { ms: 800 });
+    dj.ui.toast(`Speed ${fmt.x(dj.settings.speed)}`, { ms: 800 });
   }
 
   /** Pushes A/B to the engine as a loop (or removes it). */
@@ -45,7 +45,7 @@ export function transportFeature() {
       if (!engine.setLoop(loopA, loopB)) {
         loopOn = false;
         engine.clearLoop();
-        dj.ui.toast('The loop needs at least a quarter of a second between A and B', { warn: true, ms: 2200 });
+        dj.ui.toast('A–B must be at least 0.25 s', { warn: true, ms: 2000 });
       }
     } else {
       engine.clearLoop();
@@ -84,9 +84,10 @@ export function transportFeature() {
       engine = d.engine;
       const row = d.deck.rows.transport;
 
-      els.play = h('button', { class: 'btn deck-play', type: 'button', 'aria-label': 'Play or pause', title: 'Play / pause (Space)', onclick: () => dj.actions.togglePlay(), text: '❚❚' });
-      els.back = button({ label: '−10 s', title: 'Back 10 seconds (J)', onClick: () => skip(-D.SKIP_S), cls: 'deck-skip' });
-      els.fwd = button({ label: '+10 s', title: 'Forward 10 seconds (K)', onClick: () => skip(D.SKIP_S), cls: 'deck-skip' });
+      // Play / pause is the top bar's own button (#btnPlay); this only adds the rest. Times are mono and tabular so
+      // the row does not jitter as the seconds change.
+      els.back = button({ label: '−10', title: 'Back 10 s  J', onClick: () => skip(-D.SKIP_S), cls: 'deck-skip', ariaLabel: 'Back 10 seconds' });
+      els.fwd = button({ label: '+10', title: 'Forward 10 s  K', onClick: () => skip(D.SKIP_S), cls: 'deck-skip', ariaLabel: 'Forward 10 seconds' });
       els.now = h('span', { class: 'deck-time', text: '0:00' });
       els.total = h('span', { class: 'deck-time dim', text: '0:00' });
       els.line = h('input', { type: 'range', min: 0, max: 1000, step: 1, value: 0, class: 'deck-line', 'aria-label': 'Position in the track' });
@@ -106,22 +107,23 @@ export function transportFeature() {
 
       els.btnA = button({ label: 'A', title: 'Loop start: here', onClick: () => { loopA = engine.position(); syncLoop(); }, cls: 'deck-ab' });
       els.btnB = button({ label: 'B', title: 'Loop end: here', onClick: () => { loopB = engine.position(); if (loopA != null) loopOn = true; syncLoop(); }, cls: 'deck-ab' });
-      els.btnLoop = h('button', { class: 'btn sm-text deck-loop', type: 'button', 'aria-pressed': 'false', title: 'Repeat the part between A and B', text: '⟳ Loop', onclick: () => {
-        if (loopA == null || loopB == null) return dj.ui.toast('Press A and B at two points in the song first', { warn: true, ms: 2200 });
+      els.btnLoop = h('button', { class: 'btn deck-loop', type: 'button', 'aria-pressed': 'false', title: 'Loop A–B', text: 'Loop', onclick: () => {
+        if (loopA == null || loopB == null) return dj.ui.toast('Set A and B first', { warn: true, ms: 1600 });
         loopOn = !loopOn;
         syncLoop();
       } });
-      els.btnClear = button({ label: '✕', title: 'Clear the loop points', onClick: resetLoop, cls: 'deck-ab', ariaLabel: 'Clear loop points' });
+      els.btnClear = button({ label: '×', title: 'Clear A and B', onClick: resetLoop, cls: 'deck-ab', ariaLabel: 'Clear loop points' });
 
-      row.append(els.back, els.play, els.fwd, els.now, els.track, els.total, h('span', { class: 'deck-loopbox' }, els.btnA, els.btnB, els.btnLoop, els.btnClear));
+      row.append(els.back, els.fwd, els.now, els.track, els.total, h('span', { class: 'deck-loopbox' }, els.btnA, els.btnB, els.btnLoop, els.btnClear));
 
       speedCtl = slider({
         label: 'Speed', min: D.SPEED.MIN, max: D.SPEED.MAX, step: D.SPEED.STEP, value: 1, reset: 1,
-        fmt: (v) => `${v.toFixed(2)}×`,
-        title: 'Plays faster or slower, and the pitch follows, like a record player. Double-click to reset.',
+        fmt: fmt.x,
+        cls: 'deck-speed',
+        title: 'Speed, pitch follows (tape-style). Double-click for 1.00×.  < >',
         onInput: (v) => dj.set({ speed: v }),
       });
-      d.deck.rows.knobs.append(speedCtl.el, button({ label: '1×', title: 'Back to normal speed', onClick: () => dj.set({ speed: 1 }), cls: 'deck-ab' }));
+      d.deck.rows.knobs.append(speedCtl.el);
       paintLoop();
     },
 
@@ -137,13 +139,8 @@ export function transportFeature() {
 
     update() {
       engine.tickTransport();
-      const playing = dj.store.state.playing;
-      if (playing !== lastPlaying) {
-        lastPlaying = playing;
-        els.play.textContent = playing ? '❚❚' : '▶';
-      }
       const d = dur();
-      if (!d || dj.deck.el.hidden || dj.deck.el.classList.contains('collapsed')) return;
+      if (!d) return;
       const pos = engine.position();
       if (!dragging) {
         els.line.value = Math.round((pos / d) * 1000);

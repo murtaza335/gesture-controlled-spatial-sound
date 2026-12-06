@@ -111,34 +111,34 @@ export function createStage(canvas) {
 
       // --- grid ---
       ctx.lineWidth = 1;
-      ctx.font = '11px Inter, system-ui, sans-serif';
+      ctx.font = '11px "Space Mono", monospace';
       ctx.textAlign = 'center';
       for (let az = AZ_MIN; az <= AZ_MAX; az += 30) {
         const x = toPx(az, 0).x;
-        ctx.strokeStyle = az === 0 ? 'rgba(122,162,255,0.28)' : 'rgba(255,255,255,0.06)';
+        ctx.strokeStyle = az === 0 ? 'rgba(228,255,79,0.30)' : 'rgba(242,239,230,0.07)';
         ctx.beginPath();
         ctx.moveTo(x, p.y);
         ctx.lineTo(x, p.y + p.h);
         ctx.stroke();
-        ctx.fillStyle = 'rgba(139,147,168,0.8)';
+        ctx.fillStyle = 'rgba(217,213,200,0.85)';
         ctx.fillText(`${az > 0 ? '+' : ''}${az}°`, x, p.y + p.h + 18);
       }
       ctx.textAlign = 'right';
       for (const el of [-30, 0, 30]) {
         const y = toPx(0, el).y;
-        ctx.strokeStyle = el === 0 ? 'rgba(122,162,255,0.28)' : 'rgba(255,255,255,0.06)';
+        ctx.strokeStyle = el === 0 ? 'rgba(228,255,79,0.30)' : 'rgba(242,239,230,0.07)';
         ctx.beginPath();
         ctx.moveTo(p.x, y);
         ctx.lineTo(p.x + p.w, y);
         ctx.stroke();
-        ctx.fillStyle = 'rgba(139,147,168,0.8)';
+        ctx.fillStyle = 'rgba(217,213,200,0.85)';
         ctx.fillText(`${el > 0 ? '+' : ''}${el}°`, p.x - 8, y + 4);
       }
 
       // --- facing marker (head-tracking add-on): where the user is looking, sounds stay put ---
       const hd = st.head;
       cur.face = damp(cur.face ?? 0, hd?.enabled ? 1 : 0, 8, dt);
-      if (cur.face < 0.98) drawYou(ctx, toPx(0, 0).x, p.y - 12, 10, 0.55 * (1 - cur.face), '#7aa2ff'); // you, at the centre
+      if (cur.face < 0.98) drawYou(ctx, toPx(0, 0).x, p.y - 12, 10, 0.55 * (1 - cur.face), '#e4ff4f'); // you, at the centre
       if (cur.face > 0.02) {
         const yaw = Math.max(AZ_MIN, Math.min(AZ_MAX, hd.pose.yaw));
         const fx = toPx(yaw, 0).x;

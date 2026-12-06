@@ -1,13 +1,15 @@
 // The Mixer page (DJ_PLAN.md D7): master EQ and effects, a channel strip per sound, tempo and hot cues, saved mixes.
 // The sound itself is made by audio/masterFx.js and each source's channel stage; this is the controls and the glue.
-import { h, slider, toggle, chips, group, button } from '../ui/dom.js';
+import { h, slider, toggle, chips, field, fold, button } from '../ui/dom.js';
+import { fmt } from '../ui/format.js';
 import { ECHO_BEATS, defaults, loadMixes, saveMixes, mixSubset } from '../state/djSettings.js';
 import { formatTime } from '../audio/transport.js';
 import { tapTempo, beatJumpTo, cueAction } from '../audio/mixMath.js';
 
-const dB = (v) => `${v > 0 ? '+' : ''}${v.toFixed(1)} dB`;
-const pct = (v) => `${Math.round(v * 100)}%`;
-const fmtFilter = (v) => (Math.abs(v) < 0.02 ? 'Off' : v < 0 ? `Darker ${Math.round(-v * 100)}%` : `Thinner ${Math.round(v * 100)}%`);
+const dB = fmt.db;
+const pct = fmt.pct;
+// bipolar filter: centre = off, left = low-pass, right = high-pass. "LP 40%" says which filter and how far.
+const fmtFilter = (v) => (Math.abs(v) < 0.02 ? 'Off' : v < 0 ? `LP ${Math.round(-v * 100)}%` : `HP ${Math.round(v * 100)}%`);
 
 /** Tags a control that makes no sense for a live tab; main.js greys every tagged control while one is connected. */
 const liveOff = (el) => { el.dataset.liveOff = ''; return el; };
@@ -17,7 +19,6 @@ export function mixerFeature() {
   let engine;
   const ctl = {};
   const chan = new Map(); // sound id → { mute, solo, vol } (not saved: a new track starts with a clean desk)
-  const strips = new Map();
   const taps = [];
   let stripKey = '';
   let lastApplied = '';
@@ -64,7 +65,7 @@ export function mixerFeature() {
 
   function jumpBeats(n) {
     if (locked()) return dj.ui.toast('The deck is locked during study runs', { warn: true, ms: 1500 });
-    if (!(bpm() > 0)) return dj.ui.toast('Tap the tempo first, so a beat has a length', { warn: true, ms: 1800 });
+    if (!(bpm() > 0)) return dj.ui.toast('Tap the tempo first', { warn: true, ms: 1600 });
     engine.seek(beatJumpTo(engine.position(), n, bpm(), engine.speed, engine.duration));
   }
 
@@ -79,46 +80,21 @@ export function mixerFeature() {
     else {
       list[slot] = Math.round(engine.position() * 100) / 100;
       mset({ cues: { [name]: list } });
-      dj.ui.toast(`Cue ${slot + 1} set at ${formatTime(list[slot])}`, { ms: 1000 });
+      dj.ui.toast(`Cue ${slot + 1} · ${formatTime(list[slot])}`, { ms: 1000 });
     }
   }
 
+  /**
+   * Keeps one mute / solo entry per source of the current track. The strips themselves are drawn in the left column
+   * (ui.js) and read `channel(id)`; this used to draw a second set of strips inside the Mix tab (a duplicate).
+   * The per-channel volume stays at 100%: the source's own Level (Source tab) is the one level control.
+   */
   function buildStrips() {
     const st = dj.store.state;
     const key = st.sources.map((s) => `${s.id}:${s.name}`).join('|');
     if (key === stripKey) return;
     stripKey = key;
-    ctl.strips.textContent = '';
-    strips.clear();
-    for (const s of st.sources) {
-      const c = chan.get(s.id) ?? { mute: false, solo: false, vol: 1 };
-      chan.set(s.id, c);
-      const mute = h('button', { class: 'dj-chip strip-btn', type: 'button', 'aria-pressed': 'false', title: `Mute ${s.name}`, text: 'M' });
-      const solo = h('button', { class: 'dj-chip strip-btn', type: 'button', 'aria-pressed': 'false', title: `Hear only ${s.name}`, text: 'S' });
-      const vol = slider({ label: s.name, min: 0, max: 1.5, step: 0.01, value: c.vol, reset: 1, fmt: pct, title: `${s.name} volume (double-click for 100%)`, onInput: (v) => { c.vol = v; applyChannels(); } });
-      const orbit = toggle({
-        label: 'Orbits',
-        on: dj.settings.spin.ids.includes(s.id) && dj.settings.spin.who === 'chosen',
-        title: 'Include this sound in the orbit (chooses "Chosen" sounds in Motion)',
-        onChange: (on) => {
-          const ids = new Set(dj.settings.spin.who === 'chosen' ? dj.settings.spin.ids : []);
-          if (on) ids.add(s.id); else ids.delete(s.id);
-          dj.set({ spin: { who: 'chosen', ids: [...ids] } });
-        },
-      });
-      const paint = () => {
-        mute.setAttribute('aria-pressed', String(c.mute));
-        solo.setAttribute('aria-pressed', String(c.solo));
-        mute.classList.toggle('on', c.mute);
-        solo.classList.toggle('on', c.solo);
-      };
-      mute.addEventListener('click', () => { c.mute = !c.mute; paint(); applyChannels(); });
-      solo.addEventListener('click', () => { c.solo = !c.solo; paint(); applyChannels(); });
-      paint();
-      strips.set(s.id, { vol, orbit });
-      ctl.strips.append(h('div', { class: 'strip' }, h('div', { class: 'strip-head' }, mute, solo, orbit.el), vol.el));
-    }
-    if (!st.sources.length) ctl.strips.append(h('p', { class: 'dj-note', text: 'Start a track to see its sounds here.' }));
+    for (const s of st.sources) if (!chan.has(s.id)) chan.set(s.id, { mute: false, solo: false, vol: 1 });
     applyChannels();
   }
 
@@ -126,19 +102,19 @@ export function mixerFeature() {
     const list = dj.settings.mixer.cues[trackName()] ?? [];
     ctl.cues.forEach((b, i) => {
       const v = list[i];
-      b.textContent = v != null ? `${i + 1} · ${formatTime(v)}` : `Set ${i + 1}`;
-      b.classList.toggle('on', v != null);
-      b.title = v != null ? `Jump to cue ${i + 1} (right-click or Shift+click to clear)` : `Store the current spot as cue ${i + 1}`;
+      b.textContent = v != null ? `${i + 1} ${formatTime(v)}` : `${i + 1}`;
+      b.classList.toggle('set', v != null);
+      b.title = v != null ? `Jump to cue ${i + 1} · Shift+click or right-click clears` : `Set cue ${i + 1} here`;
     });
   }
 
   function paintMixes() {
     ctl.mixList.textContent = '';
-    if (!mixes.length) ctl.mixList.append(h('p', { class: 'dj-note', text: 'No saved mixes yet.' }));
+    if (!mixes.length) ctl.mixList.append(h('p', { class: 'block-note', text: 'None saved.' }));
     mixes.forEach((m, i) => {
-      ctl.mixList.append(h('div', { class: 'dj-grid' },
-        h('span', { class: 'dj-label', text: m.name }),
-        h('span', { class: 'dj-chips' },
+      ctl.mixList.append(h('div', { class: 'field' },
+        h('span', { class: 'field-label', text: m.name }),
+        h('span', { class: 'row' },
           button({ label: 'Load', onClick: () => { dj.set(m.settings); dj.ui.toast(`Loaded ${m.name}`, { ms: 1000 }); } }),
           button({ label: 'Delete', onClick: () => { mixes.splice(i, 1); saveMixes(mixes); paintMixes(); } }))));
     });
@@ -155,7 +131,7 @@ export function mixerFeature() {
     ctl.echoMs.el.hidden = bpm() > 0;
     ctl.flangMix.set(m.flangMix); ctl.flangRate.set(m.flangRate); ctl.flangDepth.set(m.flangDepth);
     ctl.width.set(m.width);
-    ctl.bpm.textContent = bpm() > 0 ? `${Math.round(bpm() * 10) / 10} BPM${m.bpm ? ' (tapped)' : ''}` : 'Tempo unknown';
+    ctl.bpm.textContent = bpm() > 0 ? `${(Math.round(bpm() * 10) / 10).toFixed(1)} BPM${m.bpm ? ' · tap' : ''}` : '— BPM';
     paintCues();
   }
 
@@ -164,14 +140,13 @@ export function mixerFeature() {
     kill,
     /** The mute / solo state of one sound, for the picked-sound card. */
     channel: (id) => chan.get(id) ?? { mute: false, solo: false, vol: 1 },
-    /** Flips 'mute' or 'solo' for one sound and repaints the mixer strips. */
+    /** Flips 'mute' or 'solo' for one source (the channel strips repaint from channel() each frame). */
     toggleChannel(id, key) {
       if (locked()) return dj.ui.toast('The mixer is off during study runs', { warn: true, ms: 1500 });
       const c = chan.get(id);
       if (!c) return;
       c[key] = !c[key];
-      stripKey = '';
-      buildStrips();
+      applyChannels();
     },
 
     init(d) {
@@ -181,79 +156,68 @@ export function mixerFeature() {
         slider({ label, min, max, step, value: def, reset: def, fmt, title, onInput: (v) => mset({ [key]: v }) });
       const D = defaults().mixer;
 
-      ctl.low = sl('low', 'Low', -24, 6, 0.5, D.low, dB, 'Bass below about 250 Hz');
-      ctl.mid = sl('mid', 'Mid', -24, 6, 0.5, D.mid, dB, 'Around 1 kHz');
-      ctl.high = sl('high', 'High', -24, 6, 0.5, D.high, dB, 'Treble above about 3 kHz');
+      ctl.low = sl('low', 'Low', -24, 6, 0.5, D.low, dB, 'Shelf below 250 Hz');
+      ctl.mid = sl('mid', 'Mid', -24, 6, 0.5, D.mid, dB, 'Peak at 1 kHz');
+      ctl.high = sl('high', 'High', -24, 6, 0.5, D.high, dB, 'Shelf above 3 kHz');
       ctl.kill = {};
-      const killRow = h('div', { class: 'dj-chips' });
+      const killRow = h('div', { class: 'kill-row' });
       ['low', 'mid', 'high'].forEach((b, i) => {
-        ctl.kill[b] = toggle({ label: `Kill ${b}`, kbd: `⇧${i + 1}`, onChange: () => kill(b) });
+        ctl.kill[b] = toggle({ label: `Kill ${b}`, kbd: `⇧${i + 1}`, title: `Mute the ${b} band  Shift+${i + 1}`, onChange: () => kill(b) });
         killRow.append(ctl.kill[b].el);
       });
       ctl.meter = h('i');
-      ctl.filter = sl('filter', 'Filter', -1, 1, 0.01, 0, fmtFilter, 'Left darkens (low-pass), right thins (high-pass). Double-click to open it.');
-      ctl.res = sl('res', 'Resonance', 0.5, 12, 0.1, D.res, (v) => v.toFixed(1), 'A sharper peak at the cutoff');
-      ctl.echoMix = sl('echoMix', 'Echo', 0, 1, 0.01, 0, pct, 'How much echo is added');
-      ctl.echoBeats = chips({ label: 'Echo length', options: ECHO_BEATS.map((id) => ({ id, label: id })), value: D.echoBeats, onChange: (id) => mset({ echoBeats: id }) });
-      ctl.echoFb = sl('echoFb', 'Repeats', 0, 0.9, 0.01, D.echoFb, pct, 'How long the echo keeps repeating');
-      ctl.echoMs = sl('echoMs', 'Echo time', 50, 1500, 10, D.echoMs, (v) => `${Math.round(v)} ms`, 'Used while the tempo is unknown');
-      ctl.flangMix = sl('flangMix', 'Flanger', 0, 1, 0.01, 0, pct, 'The swooshing, jet-plane effect');
+      ctl.filter = sl('filter', 'Filter', -1, 1, 0.01, 0, fmtFilter, 'Left: low-pass. Right: high-pass. Double-click: off.');
+      ctl.res = sl('res', 'Resonance', 0.5, 12, 0.1, D.res, (v) => `Q ${v.toFixed(1)}`, 'Peak at the cutoff');
+      ctl.echoMix = sl('echoMix', 'Mix', 0, 1, 0.01, 0, pct, 'Echo level');
+      ctl.echoBeats = chips({ label: 'Echo time in beats', options: ECHO_BEATS.map((id) => ({ id, label: id })), value: D.echoBeats, onChange: (id) => mset({ echoBeats: id }) });
+      ctl.echoFb = sl('echoFb', 'Feedback', 0, 0.9, 0.01, D.echoFb, pct, 'How long the echo repeats');
+      ctl.echoMs = sl('echoMs', 'Time', 50, 1500, 10, D.echoMs, fmt.ms, 'Used while the tempo is unknown');
+      ctl.flangMix = sl('flangMix', 'Mix', 0, 1, 0.01, 0, pct, 'Flanger level');
       ctl.flangRate = sl('flangRate', 'Rate', 0.05, 5, 0.05, D.flangRate, (v) => `${v.toFixed(2)} Hz`);
       ctl.flangDepth = sl('flangDepth', 'Depth', 0, 1, 0.01, D.flangDepth, pct);
-      ctl.width = sl('width', 'Stereo width', 0, 1.5, 0.01, 1, (v) => (v === 1 ? 'Normal' : v < 0.02 ? 'Mono' : pct(v)), '0% is mono, 100% is as recorded, above is wider');
+      ctl.width = sl('width', 'Width', 0, 1.5, 0.01, 1, (v) => (v < 0.02 ? 'Mono' : pct(v)), '0% mono · 100% as recorded · above: wider');
 
-      ctl.strips = h('div', { class: 'dj-stack' });
-      ctl.bpm = h('span', { class: 'dj-label', text: '' });
+            ctl.bpm = h('output', { class: 'readout', text: '' });
       ctl.cues = [0, 1, 2, 3].map((i) => {
-        const b = h('button', { class: 'dj-chip', type: 'button', text: `Set ${i + 1}` });
+        const b = h('button', { class: 'btn cue', type: 'button', text: `${i + 1}` });
         b.addEventListener('click', (e) => cue(i, e.shiftKey));
         b.addEventListener('contextmenu', (e) => { e.preventDefault(); cue(i, true); });
         return b;
       });
-      ctl.mixName = h('input', { type: 'text', maxlength: '24', placeholder: 'Name this mix', 'aria-label': 'Mix name', class: 'dj-text' });
-      ctl.mixList = h('div', { class: 'dj-stack' });
+      ctl.mixName = h('input', { type: 'text', maxlength: '24', placeholder: 'Mix name', 'aria-label': 'Mix name', class: 'select' });
+      ctl.mixList = h('div', { class: 'mix-list' });
       mixes = loadMixes();
 
+      // Mix tab: a master meter on top, then one collapsible group per processor, in signal order.
       const page = dj.drawer.addPage('mixer', 'Mixer');
+      const saveMix = () => {
+        const name = ctl.mixName.value.trim().slice(0, 24);
+        if (!name) return dj.ui.toast('Name the mix first', { warn: true, ms: 1500 });
+        mixes = [{ name, settings: mixSubset(dj.settings) }, ...mixes.filter((m) => m.name !== name)].slice(0, 12);
+        saveMixes(mixes);
+        ctl.mixName.value = '';
+        paintMixes();
+      };
       page.append(
-        group('Level', 'what leaves the mixer', h('div', { class: 'strip-meter', 'aria-hidden': 'true' }, ctl.meter)),
-        h('hr', { class: 'dj-sep' }),
-        group('EQ', 'three bands', h('div', { class: 'dj-stack' }, ctl.low.el, ctl.mid.el, ctl.high.el, killRow)),
-        h('hr', { class: 'dj-sep' }),
-        group('Filter', 'sweep', h('div', { class: 'dj-stack' }, ctl.filter.el, ctl.res.el)),
-        h('hr', { class: 'dj-sep' }),
-        group('Echo', '', h('div', { class: 'dj-stack' }, ctl.echoMix.el, h('div', { class: 'dj-grid' }, h('span', { class: 'dj-label', text: 'Length' }), ctl.echoBeats.el), ctl.echoFb.el, ctl.echoMs.el)),
-        h('hr', { class: 'dj-sep' }),
-        group('Flanger', '', h('div', { class: 'dj-stack' }, ctl.flangMix.el, ctl.flangRate.el, ctl.flangDepth.el)),
-        h('hr', { class: 'dj-sep' }),
-        group('Stereo', '', ctl.width.el),
-        h('hr', { class: 'dj-sep' }),
-        group('Sounds', 'mute, solo and volume for each', ctl.strips),
-        h('hr', { class: 'dj-sep' }),
-        liveOff(group('Tempo and cues', 'jump around the track',
-          h('div', { class: 'dj-stack' },
-            h('div', { class: 'dj-grid' }, ctl.bpm, h('span', { class: 'dj-chips' }, button({ label: 'Tap tempo', title: 'Tap along with the beat', onClick: tap }), button({ label: 'Reset', onClick: () => { taps.length = 0; mset({ bpm: 0 }); } }))),
-            h('div', { class: 'dj-grid' }, h('span', { class: 'dj-label', text: 'Beat jump' }), h('span', { class: 'dj-chips' },
-              ...[-4, -1, 1, 4].map((n) => button({ label: n > 0 ? `+${n}` : `−${-n}`, title: `Jump ${Math.abs(n)} beat${Math.abs(n) > 1 ? 's' : ''} ${n > 0 ? 'ahead' : 'back'}`, onClick: () => jumpBeats(n) })))),
-            h('div', { class: 'dj-grid' }, h('span', { class: 'dj-label', text: 'Hot cues' }), h('span', { class: 'dj-chips' }, ...ctl.cues))))),
-        h('hr', { class: 'dj-sep' }),
-        group('Saved mixes', 'the look and sound, not the room',
-          h('div', { class: 'dj-stack' },
-            h('div', { class: 'dj-grid' }, ctl.mixName, button({ label: 'Save', onClick: () => {
-              const name = ctl.mixName.value.trim().slice(0, 24);
-              if (!name) return dj.ui.toast('Give the mix a name first', { warn: true, ms: 1500 });
-              mixes = [{ name, settings: mixSubset(dj.settings) }, ...mixes.filter((m) => m.name !== name)].slice(0, 12);
-              saveMixes(mixes);
-              ctl.mixName.value = '';
-              paintMixes();
-            } })),
-            ctl.mixList)),
-        h('hr', { class: 'dj-sep' }),
-        button({ label: 'Reset mixer', title: 'EQ, filter, echo, flanger and width back to neutral', onClick: () => {
+        h('div', { class: 'master-meter', title: 'Master peak' }, h('span', { class: 'field-label', text: 'Master' }), h('span', { class: 'meter', 'aria-hidden': 'true' }, ctl.meter)),
+        fold('EQ', { key: 'mix.eq' }, ctl.low.el, ctl.mid.el, ctl.high.el, killRow).el,
+        fold('Filter', { key: 'mix.filter' }, ctl.filter.el, ctl.res.el).el,
+        fold('Echo', { key: 'mix.echo', open: false }, ctl.echoMix.el, field('Time · beats', ctl.echoBeats.el), ctl.echoMs.el, ctl.echoFb.el).el,
+        fold('Flanger', { key: 'mix.flanger', open: false }, ctl.flangMix.el, ctl.flangRate.el, ctl.flangDepth.el).el,
+        fold('Stereo', { key: 'mix.stereo', open: false }, ctl.width.el).el,
+        liveOff(fold('Tempo and cues', { key: 'mix.tempo', open: false },
+          field('Tempo', h('span', { class: 'row' }, ctl.bpm, button({ label: 'Tap', title: 'Tap along with the beat', onClick: tap }), button({ label: 'Reset', onClick: () => { taps.length = 0; mset({ bpm: 0 }); } }))),
+          field('Beat jump', h('span', { class: 'row' },
+            ...[-4, -1, 1, 4].map((n) => button({ label: n > 0 ? `+${n}` : `−${-n}`, title: `${n > 0 ? 'Ahead' : 'Back'} ${Math.abs(n)} beat${Math.abs(n) > 1 ? 's' : ''}`, onClick: () => jumpBeats(n) })))),
+          field('Hot cues', h('span', { class: 'row' }, ...ctl.cues))).el),
+        fold('Saved mixes', { key: 'mix.saved', open: false },
+          h('div', { class: 'row' }, ctl.mixName, button({ label: 'Save', onClick: saveMix })),
+          ctl.mixList).el,
+        h('div', { class: 'row end' }, button({ label: 'Reset mix', title: 'EQ, filter, echo, flanger and width to neutral', onClick: () => {
           const { cues, bpm: _b, ...rest } = defaults().mixer;
           chan.clear(); stripKey = '';
           mset(rest);
-        } }),
+        } })),
       );
       paintMixes();
       paint();

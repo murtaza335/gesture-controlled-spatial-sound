@@ -80,7 +80,7 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
   function grabStart(cursor) {
     const { sources } = store.state;
     if (!cursor || !sources.length) return;
-    const { source, d } = stage.nearest(cursor.az, cursor.el, sources);
+    const { source, d } = stage.nearest(cursor.az, cursor.el, sources, cursor.dist);
     if (!source || (sources.length > 1 && d > CONFIG.GRAB_RADIUS)) {
       ui.toast('Move closer to a sound to grab it', { warn: true });
       a11y?.miss();
@@ -312,7 +312,7 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
       // hover target + hint
       let hoverId = null;
       if (cursor && !grab && st.sources.length) {
-        const { source, d } = stage.nearest(cursor.az, cursor.el, st.sources);
+        const { source, d } = stage.nearest(cursor.az, cursor.el, st.sources, cursor.dist);
         if (source && (st.sources.length === 1 || d <= CONFIG.GRAB_RADIUS)) hoverId = source.id;
       }
       if (hoverId !== st.hoverSourceId) {
