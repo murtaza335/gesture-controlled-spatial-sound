@@ -532,7 +532,7 @@ kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); borde
 .rail-btn:active { transform: scale(0.94); }
 .rail-btn.active { background: rgba(228, 255, 79, 0.22); border-color: var(--accent); color: #fff; }
 .rail-btn.locked::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--left); position: absolute; margin: -22px -34px 0 0; }
-.toolpanel { grid-area: tool; width: 300px; background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; display: flex; flex-direction: column; animation: tool-in 0.25s var(--ease) both; }
+.toolpanel { grid-column: 3; grid-row: 2 / 5; justify-self: start; z-index: 25; width: 300px; max-width: 92vw; background: var(--panel); border-right: 1px solid var(--line); box-shadow: 12px 0 32px rgba(0, 0, 0, 0.45); overflow-y: auto; display: flex; flex-direction: column; animation: tool-in 0.25s var(--ease) both; } /* a flyout over the stage: it takes no room of its own */
 .toolpanel[hidden] { display: none; }
 @keyframes tool-in { from { opacity: 0; transform: translateX(-12px); } }
 .tool { display: flex; flex-direction: column; gap: 14px; padding: 18px 16px; min-height: 100%; }

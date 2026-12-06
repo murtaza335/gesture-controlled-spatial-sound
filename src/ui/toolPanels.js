@@ -20,6 +20,7 @@ export const TOOLS = [
 ];
 
 const KEY = 'gsam.tool';
+const HOVER_CLOSE_MS = 220; // grace time so the panel does not snap shut while the pointer crosses a gap
 
 export function createToolPanels({ railEl, panelEl, appEl }) {
   const buttons = new Map();
@@ -40,7 +41,6 @@ export function createToolPanels({ railEl, panelEl, appEl }) {
   for (const s of panelEl.querySelectorAll('.tool')) sections.set(s.dataset.tool, s);
 
   let current = null; // null = panel closed
-  const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
   const resolve = (id) => (id === null ? null : TOOL_ALIAS[id] ?? id);
   /** The element a page lives in: its section's body when the tool has sections, else the tool's body. */
   const hostFor = (id) => {
@@ -49,10 +49,12 @@ export function createToolPanels({ railEl, panelEl, appEl }) {
     return (sec && tool.querySelector(`.tool-body[data-section="${sec}"]`)) || tool.querySelector('.tool-body');
   };
 
-  function open(id) {
+  let pinned = false; // opened by a click or a shortcut: stays until closed. Hover-opened panels close when the pointer leaves.
+  function open(id, { hover = false } = {}) {
     id = resolve(id);
     if (id !== null && !sections.has(id)) return;
     current = id;
+    pinned = id !== null && !hover;
     for (const [tid, b] of buttons) {
       b.classList.toggle('active', tid === id);
       b.setAttribute('aria-pressed', String(tid === id));
@@ -60,15 +62,39 @@ export function createToolPanels({ railEl, panelEl, appEl }) {
     for (const [tid, s] of sections) s.hidden = tid !== id;
     appEl.dataset.tool = id ?? '';
     panelEl.hidden = id === null;
-    try { localStorage.setItem(KEY, id ?? ''); } catch { /* ignore */ }
+    if (!hover) try { localStorage.setItem(KEY, id ?? ''); } catch { /* ignore */ }
   }
   railEl.addEventListener('click', (e) => {
     const b = e.target.closest('.rail-btn');
     if (!b) return;
-    open(current === b.dataset.tool ? null : b.dataset.tool); // clicking the open tool again folds the panel away
+    // a click pins the panel open (touch and keyboard); clicking a pinned tool again folds it away
+    if (current === b.dataset.tool && pinned) open(null);
+    else open(b.dataset.tool);
   });
-  const first = resolve(read());
-  open(first === '' ? null : sections.has(first) ? first : 'sounds');
+
+  // Hover: pointing at a tool opens its panel; it stays while the pointer is on the rail or the panel, and closes shortly after it leaves.
+  let closeTimer = 0;
+  const cancelClose = () => { clearTimeout(closeTimer); closeTimer = 0; };
+  const scheduleClose = () => {
+    cancelClose();
+    closeTimer = setTimeout(() => { if (!pinned && current !== null) open(null, { hover: true }); }, HOVER_CLOSE_MS);
+  };
+  const mouse = (fn) => (e) => { if (e.pointerType !== 'touch') fn(e); };
+  railEl.addEventListener('pointerover', mouse((e) => {
+    const b = e.target.closest('.rail-btn');
+    cancelClose();
+    if (b && !pinned && current !== b.dataset.tool) open(b.dataset.tool, { hover: true });
+  }));
+  for (const el of [railEl, panelEl]) {
+    el.addEventListener('pointerenter', mouse(cancelClose));
+    el.addEventListener('pointerleave', mouse((e) => { if (e.buttons === 0) scheduleClose(); })); // not while dragging a slider
+  }
+  // letting go of a slider outside the panel ends the drag: close then, if the pointer is not back inside
+  document.addEventListener('pointerup', mouse(() => {
+    if (!pinned && current !== null && !railEl.matches(':hover') && !panelEl.matches(':hover')) scheduleClose();
+  }));
+
+  open(null, { hover: true }); // starts folded away: hover a tool to see it
 
   return {
     open,

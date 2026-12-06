@@ -212,11 +212,12 @@ footer{border-top:0;font:600 14px var(--ui);letter-spacing:0;color:#a3a2c2;max-w
 .wf.mirror i{transform-origin:bottom}
 footer{position:relative;z-index:1;margin-top:-30px;padding-top:0}
 /* page transition into the studio */
-.enter{position:fixed;inset:0;z-index:9999;pointer-events:none;visibility:hidden;clip-path:circle(0 at 50% 50%);background:var(--lime);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;color:#10140a}
-.enter .t{font:800 clamp(28px,6vw,72px)/.95 'Syne',sans-serif;letter-spacing:-.03em;text-transform:uppercase;text-align:center;opacity:0}
-.enter .b{display:flex;align-items:flex-end;gap:6px;height:56px;opacity:0}
-.enter .b i{width:8px;height:100%;border-radius:4px;background:#10140a;transform-origin:bottom;animation:xeq .5s ease-in-out infinite alternate}
-.enter .b i:nth-child(2){animation-delay:-.15s}.enter .b i:nth-child(3){animation-delay:-.3s}.enter .b i:nth-child(4){animation-delay:-.1s}.enter .b i:nth-child(5){animation-delay:-.25s}
+.enter{position:fixed;inset:0;z-index:9999;pointer-events:none;visibility:hidden;clip-path:circle(0 at 50% 50%);background:var(--lime);display:grid;place-items:center;color:#10140a}
+.enter .t{position:absolute;left:0;right:0;bottom:calc(50% + 56px);padding:0 24px;font:800 clamp(28px,6vw,72px)/.95 'Syne',sans-serif;letter-spacing:-.03em;text-transform:uppercase;text-align:center;opacity:0}
+.enter .b{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;opacity:0}
+.enter .b i{width:10px;height:100%;border-radius:6px;background:#10140a;animation:xwave 1s ease-in-out infinite}
+.enter .b i:nth-child(1){animation-delay:-.9s}.enter .b i:nth-child(2){animation-delay:-.6s}.enter .b i:nth-child(3){animation-delay:-.3s}.enter .b i:nth-child(4){animation-delay:-.75s}
+@keyframes xwave{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
 /* one shared backdrop; sections are see-through so there are no seams */
 body{background:radial-gradient(ellipse 1000px 800px at 0% 0%,rgba(169,155,255,.2),transparent 65%),radial-gradient(ellipse 1000px 800px at 100% 100%,rgba(94,224,200,.14),transparent 65%),radial-gradient(ellipse 900px 700px at 100% 45%,rgba(226,79,196,.08),transparent 65%),#07080f;background-attachment:fixed}
 .hero,.paper,.dark:not(.final){background:transparent}
@@ -567,7 +568,7 @@ body{background:radial-gradient(ellipse 1000px 800px at 0% 0%,rgba(169,155,255,.
     </main>
 
 
-    <div class="enter" id="enter" aria-hidden="true"><div class="b"><i></i><i></i><i></i><i></i><i></i></div><div class="t">Entering<br>the studio</div></div>
+    <div class="enter" id="enter" aria-hidden="true"><div class="b"><i></i><i></i><i></i><i></i></div><div class="t">Entering<br>the studio</div></div>
 
     <script>
       // Open the studio in this tab with a grow-from-the-click transition

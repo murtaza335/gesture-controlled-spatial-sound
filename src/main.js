@@ -60,7 +60,6 @@ import { createTour } from './ui/tour.js';
 
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
-const stopTerrain = () => {}; // the start screen is now a plain splash (no wireframe landscape)
 const appEl = $('app');
 const videoEl = $('video');
 
@@ -983,8 +982,7 @@ document.addEventListener('fullscreenchange', () => {
 
 // ---------- start ----------
 async function start(useCamera) {
-  startEl.classList.add('busy');
-  $('loading').hidden = false;
+  startEl.hidden = true;
   $('startErr').hidden = true;
   try {
     // AudioContext is created synchronously inside the click handler (autoplay rule).
@@ -993,9 +991,7 @@ async function start(useCamera) {
     let cameraNote = null;
     if (useCamera) {
       try {
-        $('loadingText').textContent = 'Starting camera…';
         await startCamera(videoEl);
-        $('loadingText').textContent = 'Loading hand tracking…';
         tracker = await createHandTracker(videoEl);
         hasCamera = true;
       } catch (err) {
@@ -1006,7 +1002,6 @@ async function start(useCamera) {
       }
     }
 
-    $('loadingText').textContent = 'Preparing sounds…';
     await audioReady;
     const sources = engine.loadTrack(0);
     store.set({
@@ -1030,8 +1025,6 @@ async function start(useCamera) {
 
     appEl.removeAttribute('aria-hidden');
     appEl.classList.add('ready');
-    startEl.classList.add('leaving');
-    setTimeout(() => { stopTerrain(); startEl.remove(); }, 800);
     try {
       if (!localStorage.getItem(CONFIG.UI.TIP_KEY)) {
         localStorage.setItem(CONFIG.UI.TIP_KEY, '1');
@@ -1042,8 +1035,7 @@ async function start(useCamera) {
     requestAnimationFrame(loop);
   } catch (err) {
     console.error(err);
-    startEl.classList.remove('busy');
-    $('loading').hidden = true;
+    startEl.hidden = false; // the only time this screen shows: something went wrong
     $('startErr').hidden = false;
     $('startErr').textContent = `Something went wrong: ${err.message}`;
     $('btnStartMouse').hidden = false; // "Try again"

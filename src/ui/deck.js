@@ -30,7 +30,9 @@ export function createDeck(root) {
   paintFold();
 
   let locked = false; // a study run
-  let live = false; // a live tab is connected: no timeline, loop or speed
+  let live = false; // a live tab is connected: no timeline, loop or speed, so the whole deck is hidden
+  let shown = false;
+  const paintShown = () => { root.hidden = !shown || live; };
   function paintLock() {
     root.classList.toggle('locked', locked || live);
     body.toggleAttribute('inert', locked || live);
@@ -40,17 +42,18 @@ export function createDeck(root) {
   return {
     el: root,
     rows: { transport, knobs },
-    show(on) { root.hidden = !on; },
+    show(on) { shown = on; paintShown(); },
     /** Greys the deck out and makes it unreachable (study runs). */
     setLocked(on) {
       if (on === locked) return;
       locked = on;
       paintLock();
     },
-    /** Greys the deck out while a live tab is connected (a stream has no start, end or speed). */
+    /** Hides the deck while a live tab is connected (a stream has no start, end or speed). */
     setLive(on) {
       if (on === live) return;
       live = on;
+      paintShown();
       paintLock();
     },
     get locked() { return locked; },
