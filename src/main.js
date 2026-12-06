@@ -1,3 +1,5 @@
+import { inject } from '@vercel/analytics';
+inject();
 import './ui/layout.css';
 import './ui/dj.css';
 import './ui/retro.css';
