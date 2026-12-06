@@ -126,7 +126,8 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
 .nav,.hero h1,.big,.final h2,.sticker,.sys h3,.worlds h3{font-family:'Syne',sans-serif;font-weight:800;letter-spacing:-.03em;text-transform:uppercase}
 .nav{font-size:20px;letter-spacing:0}
 .hero-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:90px}
-.hero{padding-bottom:100px;min-height:0}
+.hero{display:flex;flex-direction:column;padding-bottom:40px;min-height:100vh;min-height:100svh}
+.hero>.wrap.hero-grid,.hero>.hero-grid{width:100%;box-sizing:border-box;margin-top:auto;margin-bottom:auto;padding-top:40px}
 .hero h1{font-size:clamp(40px,5.6vw,88px);line-height:.98}
 .hero .sub{margin-top:36px}
 .tracks{left:0}
@@ -164,6 +165,10 @@ footer{border-top:0;font:600 14px var(--ui);letter-spacing:0;color:#a3a2c2;max-w
 .cta.conn{margin-top:16px;gap:12px}
 .cta.conn .btn{padding:0 20px;height:52px;font-size:15px;gap:9px}
 .final .cta.conn{margin-top:20px}
+.cta.conn .src{display:inline-flex;align-items:center;gap:9px;font:500 15px var(--ui);color:#a9a69a;cursor:default;user-select:none}
+.cta.conn .src svg{width:20px;height:20px;flex:none;opacity:.8}
+.cta.conn{gap:22px;margin-top:22px}
+
 .connect{padding:110px 0 20px;text-align:center}
 .connect .lead{max-width:560px;margin:24px auto 0;font-size:19px;font-weight:600;color:#c9c7e6;line-height:1.5}
 .connect .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px;max-width:760px;margin:48px auto 0}
@@ -243,6 +248,28 @@ body{background:radial-gradient(ellipse 1000px 800px at 0% 0%,rgba(169,155,255,.
 .word{font-family:'Syne',sans-serif;font-weight:800;line-height:.9;letter-spacing:-.03em;text-transform:uppercase}
 @media (max-width:900px){.hero-grid,.monitor{grid-template-columns:1fr}.collage{height:520px}.hero .bigspark,.checker{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* ---- fixed top bar: hides on scroll down, returns on scroll up; its lower edge is a row of sound bars ---- */
+.topbar{position:fixed;left:0;right:0;top:0;z-index:50;padding:14px 0 12px;background:var(--lime);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.topbar.hide{transform:translateY(calc(-100% - 44px))}
+.topbar .nav{position:relative;z-index:1;color:var(--ink)}
+.topbar .nav .brand,.topbar .nav nav a,.topbar .nav nav a:hover{color:var(--ink)}
+.topbar .nav nav a:hover{text-decoration:underline;text-underline-offset:5px}
+.fringe{position:absolute;left:0;right:0;top:100%;height:34px;display:flex;gap:12px;overflow:hidden;pointer-events:none;margin-top:-1px}
+.fringe i{position:relative;flex:none;width:12px;height:var(--lo);border-radius:0 0 7px 7px;background:var(--lime);animation:fringe-breathe 2.8s ease-in-out infinite;animation-delay:var(--d)}
+.fringe i::before,.fringe i::after{content:'';position:absolute;top:0;width:6px;height:6px}
+.fringe i::before{left:-6px;background:radial-gradient(circle at 0 100%,transparent 5.5px,var(--lime) 6px)}
+.fringe i::after{right:-6px;background:radial-gradient(circle at 100% 100%,transparent 5.5px,var(--lime) 6px)}
+@keyframes fringe-breathe{0%,100%{height:var(--lo)}50%{height:var(--hi)}}
+@media (prefers-reduced-motion:reduce){.fringe i{animation:none;height:var(--lo)}}
+.topbar{transition:transform .45s cubic-bezier(.2,.8,.2,1),background-color .3s}
+.topbar.alt{background:#101015}
+.topbar.alt .fringe i{background:#101015}
+.topbar.alt .fringe i::before{background:radial-gradient(circle at 0 100%,transparent 5.5px,#101015 6px)}
+.topbar.alt .fringe i::after{background:radial-gradient(circle at 100% 100%,transparent 5.5px,#101015 6px)}
+.topbar.alt .nav,.topbar.alt .nav .brand,.topbar.alt .nav nav a,.topbar.alt .nav nav a:hover{color:var(--lime)}
+.fringe i{transition:background-color .3s}
+.hero{padding-top:96px}
     </style>
   </head>
   <body>
@@ -250,13 +277,16 @@ body{background:radial-gradient(ellipse 1000px 800px at 0% 0%,rgba(169,155,255,.
 
     <!-- ============ HERO ============ -->
     <header class="hero">
-      <div class="wrap nav">
-        <a class="brand" href="#top"><i class="ph" aria-hidden="true"></i>SPATIAL MIXER</a>
-        <nav aria-label="Main">
-          <a href="#studio">Studio</a>
-          <a href="/studio.html" style="color:var(--lime)">Open studio ↗</a>
-        </nav>
-      </div>
+    <div class="topbar" id="topbar">
+        <div class="wrap nav">
+          <a class="brand" href="#top"><i class="ph" aria-hidden="true"></i>SPATIAL MIXER</a>
+          <nav aria-label="Main">
+            <a href="#studio">Studio</a>
+            <a href="/studio.html" style="font-weight:700">Open studio ↗</a>
+          </nav>
+        </div>
+      <div class="fringe" id="fringe" aria-hidden="true"></div>
+    </div>
       <svg class="spark bigspark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0l1.4 10.6L24 12l-10.6 1.4L12 24l-1.4-10.6L0 12l10.6-1.4z"/></svg>
 
       <div class="wrap hero-grid" id="top">
@@ -267,8 +297,8 @@ body{background:radial-gradient(ellipse 1000px 800px at 0% 0%,rgba(169,155,255,.
             <a class="btn lime" href="/studio.html">▶ Open the studio</a>
           </div>
           <div class="cta conn">
-            <a class="btn" href="/studio.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1ed760"/><g fill="none" stroke="#07080f" stroke-linecap="round"><path d="M5.5 9.2c4.2-1.2 9-.9 13 1.3" stroke-width="1.9"/><path d="M6.3 12.6c3.6-1 7.4-.7 10.6 1.1" stroke-width="1.6"/><path d="M7 15.7c3-.8 6-.5 8.6.9" stroke-width="1.3"/></g></svg>Connect with Spotify</a>
-            <a class="btn" href="/studio.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect y="4.5" width="24" height="15" rx="4.5" fill="#f00"/><path d="M9.7 8.9v6.2l5.4-3.1z" fill="#fff"/></svg>Connect with YouTube</a>
+            <span class="src"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1ed760"/><g fill="none" stroke="#07080f" stroke-linecap="round"><path d="M5.5 9.2c4.2-1.2 9-.9 13 1.3" stroke-width="1.9"/><path d="M6.3 12.6c3.6-1 7.4-.7 10.6 1.1" stroke-width="1.6"/><path d="M7 15.7c3-.8 6-.5 8.6.9" stroke-width="1.3"/></g></svg>Works with Spotify</span>
+            <span class="src"><svg viewBox="0 0 24 24" aria-hidden="true"><rect y="4.5" width="24" height="15" rx="4.5" fill="#f00"/><path d="M9.7 8.9v6.2l5.4-3.1z" fill="#fff"/></svg>Works with YouTube</span>
           </div>
         </div>
 
@@ -353,7 +383,7 @@ body{background:radial-gradient(ellipse 1000px 800px at 0% 0%,rgba(169,155,255,.
 </div>
 <section class="oldlook" id="headphones" style="font-family:'Manrope',system-ui,sans-serif">
 <!-- lime poster -->
-<div style="position:relative;margin-top:0;background:#c7f03f;color:#1b1030;overflow:hidden">
+<div id="limezone" style="position:relative;margin-top:0;background:#c7f03f;color:#1b1030;overflow:hidden">
   <div style="max-width:1240px;margin:0 auto;padding:70px 32px 0;box-sizing:border-box;display:flex;justify-content:center">
     <svg viewBox="0 -100 640 570" style="display:block;width:min(100%,720px);height:auto" role="img" aria-label="A vinyl record between two pink headphone cups, under the words you deserve the beat">
       <defs>
@@ -555,10 +585,10 @@ body{background:radial-gradient(ellipse 1000px 800px at 0% 0%,rgba(169,155,255,.
       <section class="final dark">
         <div class="wrap">
           <h2>HEADPHONES ON.<br><span class="l">IT'S ALL YOURS.</span></h2>
-          <a class="btn lime" href="/studio.html">▶ Press start</a>
+          <a class="btn lime" href="/studio.html">▶ Open the studio</a>
           <div class="cta conn" style="justify-content:center">
-            <a class="btn" href="/studio.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1ed760"/><g fill="none" stroke="#07080f" stroke-linecap="round"><path d="M5.5 9.2c4.2-1.2 9-.9 13 1.3" stroke-width="1.9"/><path d="M6.3 12.6c3.6-1 7.4-.7 10.6 1.1" stroke-width="1.6"/><path d="M7 15.7c3-.8 6-.5 8.6.9" stroke-width="1.3"/></g></svg>Connect with Spotify</a>
-            <a class="btn" href="/studio.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect y="4.5" width="24" height="15" rx="4.5" fill="#f00"/><path d="M9.7 8.9v6.2l5.4-3.1z" fill="#fff"/></svg>Connect with YouTube</a>
+            <span class="src"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1ed760"/><g fill="none" stroke="#07080f" stroke-linecap="round"><path d="M5.5 9.2c4.2-1.2 9-.9 13 1.3" stroke-width="1.9"/><path d="M6.3 12.6c3.6-1 7.4-.7 10.6 1.1" stroke-width="1.6"/><path d="M7 15.7c3-.8 6-.5 8.6.9" stroke-width="1.3"/></g></svg>Works with Spotify</span>
+            <span class="src"><svg viewBox="0 0 24 24" aria-hidden="true"><rect y="4.5" width="24" height="15" rx="4.5" fill="#f00"/><path d="M9.7 8.9v6.2l5.4-3.1z" fill="#fff"/></svg>Works with YouTube</span>
           </div>
         </div>
         <div class="wavefoot" aria-hidden="true">
@@ -628,6 +658,39 @@ body{background:radial-gradient(ellipse 1000px 800px at 0% 0%,rgba(169,155,255,.
         const tick = (ms) => { paint(ms / 1000); requestAnimationFrame(tick); };
         requestAnimationFrame(tick);
       }
+    </script>
+
+    <script>
+    (function(){
+      var bar=document.getElementById('topbar'),fr=document.getElementById('fringe');
+      if(!bar||!fr)return;
+      function build(){
+        var n=Math.ceil(innerWidth/24)+2;
+        if(fr.children.length===n)return;
+        var h='';
+        for(var i=0;i<n;i++){
+          var w=.5+.5*Math.sin(i*.42)*Math.cos(i*.11+1);
+          var lo=10+Math.round(w*9), hi=lo+6+Math.round((.5+.5*Math.sin(i*1.3))*8);
+          h+='<i style="--lo:'+lo+'px;--hi:'+hi+'px;--d:'+(-(i*0.13)).toFixed(2)+'s"></i>';
+        }
+        fr.innerHTML=h;
+      }
+      build();addEventListener('resize',build);
+      var last=scrollY,tick=false;
+      addEventListener('scroll',function(){
+        if(tick)return;tick=true;
+        requestAnimationFrame(function(){
+          var y=scrollY,dy=y-last;
+          var z=document.getElementById('limezone');
+          if(z){var r=z.getBoundingClientRect();bar.classList.toggle('alt',r.top<=36&&r.bottom>=36);}
+          if(y<60)bar.classList.remove('hide');
+          else if(dy>4)bar.classList.add('hide');
+          else if(dy<-4)bar.classList.remove('hide');
+          if(Math.abs(dy)>4)last=y;
+          tick=false;
+        });
+      },{passive:true});
+    })();
     </script>
   </body>
 </html>
