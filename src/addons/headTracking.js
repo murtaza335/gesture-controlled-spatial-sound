@@ -68,7 +68,7 @@ export function createHeadTracking({ store, engine, ensureCamera, toast, isBusy 
 
   async function loadTracker(videoEl) {
     if (tracker) return tracker;
-    loading ??= import('../input/headTracker.js').then((m) => m.createHeadTracker(videoEl));
+    loading ??= import('../input/workerTracker.js').then((m) => m.createHeadTracker(videoEl));
     try {
       tracker = await loading;
     } finally {

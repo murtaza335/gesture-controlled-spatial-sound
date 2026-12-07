@@ -10,7 +10,7 @@ import { createTabBridge } from './audio/tabBridge.js';
 import { startLiveCapture, startTabCapture, describeCaptureError, isLiveCaptureSupported, liveEchoRisks } from './audio/liveCapture.js';
 import { startCamera, stopCamera } from './input/camera.js';
 import { cameraStatus, probeCamera } from './input/cameraStatus.js';
-import { createHandTracker } from './input/handTracker.js';
+import { createHandTracker } from './input/workerTracker.js'; // tracking in a Web Worker, falls back to the in-page tracker
 import { createMouseSimulator } from './input/mouseSimulator.js';
 import { HandSmoother } from './filters/oneEuroFilter.js';
 import { handScale, palmCenter } from './gestures/features.js';
