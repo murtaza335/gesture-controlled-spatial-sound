@@ -1,10 +1,12 @@
 // The Mixer page (DJ_PLAN.md D7): master EQ and effects, a channel strip per sound, tempo and hot cues, saved mixes.
 // The sound itself is made by audio/masterFx.js and each source's channel stage; this is the controls and the glue.
+import { CONFIG } from '../config.js';
 import { h, slider, toggle, chips, field, fold, button } from '../ui/dom.js';
 import { fmt } from '../ui/format.js';
 import { ECHO_BEATS, defaults, loadMixes, saveMixes, mixSubset } from '../state/djSettings.js';
 import { formatTime } from '../audio/transport.js';
 import { tapTempo, beatJumpTo, cueAction } from '../audio/mixMath.js';
+import { analyseDue } from '../perf/frameBudget.js';
 
 const dB = fmt.db;
 const pct = fmt.pct;
@@ -25,6 +27,10 @@ export function mixerFeature() {
   let mixes = [];
   let peak = 0;
   let meterBuf = null;
+  let meterAt = -Infinity;
+  let meterTf = '';
+  let meterP = 0;
+  let meterT = 0;
 
   const trackName = () => engine.tracks?.[dj.store.state.trackIndex]?.name ?? '';
   const bpm = () => dj.active.mixer.bpm || engine.tracks?.[dj.store.state.trackIndex]?.bpm || 0;
@@ -241,12 +247,23 @@ export function mixerFeature() {
       const an = engine.analysers.master;
       if (!an) return;
       meterBuf ??= new Float32Array(an.fftSize);
-      an.getFloatTimeDomainData(meterBuf);
-      let p = 0;
-      for (let i = 0; i < meterBuf.length; i++) p = Math.max(p, Math.abs(meterBuf[i]));
-      peak = p > peak ? p : peak * 0.9;
-      ctl.meter.style.transform = `scaleX(${Math.min(1, peak).toFixed(3)})`;
-      ctl.meter.parentElement.classList.toggle('hot', peak > 0.95);
+      const t = an.context.currentTime;
+      if (analyseDue(t, meterAt, CONFIG.PERF.ANALYSE_HZ)) { // a fresh read at most ANALYSE_HZ times a second; between reads the last one holds
+        meterAt = t;
+        an.getFloatTimeDomainData(meterBuf);
+        meterP = 0;
+        for (let i = 0; i < meterBuf.length; i++) meterP = Math.max(meterP, Math.abs(meterBuf[i]));
+      }
+      const now = performance.now();
+      const frames = meterT ? Math.min(6, (now - meterT) / (1000 / 60)) : 1; // fall-off of 0.9 per 60 fps frame, at any frame rate
+      meterT = now;
+      peak = meterP > peak ? meterP : Math.max(meterP, peak * 0.9 ** frames);
+      const tf = `scaleX(${Math.min(1, peak).toFixed(3)})`;
+      if (tf !== meterTf) { // style writes only on change
+        meterTf = tf;
+        ctl.meter.style.transform = tf;
+        ctl.meter.parentElement.classList.toggle('hot', peak > 0.95);
+      }
     },
   };
 }

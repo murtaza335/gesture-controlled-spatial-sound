@@ -2,6 +2,7 @@
 // the crossover sliders, and an optional Bass/Mid/High meter on the 3D view. Lives at the top of the Visuals page.
 import { h, group, slider, toggle, button } from '../ui/dom.js';
 import { DRIVERS, layersFor, rangeText } from '../visuals/layerInfo.js';
+import { setStyle } from '../ui/changeOnly.js';
 
 const WORLD_LABEL = { dj: 'the club', lake: 'the lake', hall: 'the stone hall' };
 const SOLO_MS = 3000;
@@ -129,9 +130,9 @@ export function legendFeature() {
       if (builtFor !== keyFor(world) && cfg()) { build(world); paint(); }
       const lv = dj.getScene?.()?.levels();
       if (!lv) return;
-      if (mini && !mini.el.hidden) for (const m of mini.meters) m.i.style.transform = `scaleX(${Math.min(1, lv[m.k]).toFixed(3)})`;
+      if (mini && !mini.el.hidden) for (const m of mini.meters) setStyle(m.i, 'transform', `scaleX(${Math.min(1, lv[m.k]).toFixed(3)})`);
       if (page.offsetParent === null) return; // its tool is folded away
-      for (const r of rows) if (r.meter.isConnected) r.meter.style.transform = `scaleX(${Math.min(1, lv[r.l.driver] ?? 0).toFixed(3)})`;
+      for (const r of rows) if (r.meter.isConnected) setStyle(r.meter, 'transform', `scaleX(${Math.min(1, lv[r.l.driver] ?? 0).toFixed(3)})`);
     },
   };
 }

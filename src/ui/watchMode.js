@@ -5,6 +5,7 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { controlsAlpha } from '../visuals/controlsFade.js';
 import { formatTime } from '../audio/transport.js';
+import { setStyle } from './changeOnly.js';
 
 export const WATCH_HIDE_AFTER_MS = 2000; // plan: controls hide after 2 s without input
 
@@ -104,7 +105,7 @@ export function createWatchMode({ store, actions, mainEl, getDj, getScene, getEn
       if (recDot.hidden === rec) recDot.hidden = !rec;
       if (rec && recDot.lastChild.textContent !== st.recording.time) recDot.lastChild.textContent = st.recording.time;
       const lv = getScene()?.levels?.();
-      if (lv) for (const m of meters) m.fill.style.transform = `scaleY(${Math.min(1, lv[m.k] ?? 0).toFixed(3)})`;
+      if (lv) for (const m of meters) setStyle(m.fill, 'transform', `scaleY(${Math.min(1, lv[m.k] ?? 0).toFixed(3)})`);
       if (s.alpha === 0) return; // nothing else is visible
       if (last.playing !== st.playing) {
         last.playing = st.playing;

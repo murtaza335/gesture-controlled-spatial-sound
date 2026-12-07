@@ -147,14 +147,19 @@ export function createHeadIntro({ store, engine, speak, mount }) {
       if (def.id === 'centre' && !h.simulate && h.status !== 'tracking') {
         noFaceSince ??= now;
         const warn = q('.hi-warn');
-        warn.hidden = now - noFaceSince < I.NO_FACE_MS;
-        warn.textContent = "I can't see your face. Check the light on your face, sit about an arm's length from the camera, and face it.";
+        const hide = now - noFaceSince < I.NO_FACE_MS;
+        if (warn.hidden !== hide) warn.hidden = hide; // writes only on change: this runs every frame
+        const msg = "I can't see your face. Check the light on your face, sit about an arm's length from the camera, and face it.";
+        if (warn.textContent !== msg) warn.textContent = msg;
       } else {
         noFaceSince = null;
-        q('.hi-warn').hidden = true;
+        const warn = q('.hi-warn');
+        if (!warn.hidden) warn.hidden = true;
       }
       stuck = now - stepStart > I.SKIP_AFTER_MS;
-      q('.hi-skip').textContent = stuck ? 'Skip this step' : 'Skip intro';
+      const skip = q('.hi-skip');
+      const skipText = stuck ? 'Skip this step' : 'Skip intro';
+      if (skip.textContent !== skipText) skip.textContent = skipText;
     },
   };
 }

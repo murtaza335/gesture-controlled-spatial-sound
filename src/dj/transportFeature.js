@@ -143,8 +143,11 @@ export function transportFeature() {
       if (!d) return;
       const pos = engine.position();
       if (!dragging) {
-        els.line.value = Math.round((pos / d) * 1000);
-        els.line.style.setProperty('--fill', `${(pos / d) * 100}%`);
+        const v = Math.round((pos / d) * 1000);
+        if (els.line.value !== String(v)) { // only on change: about every 1/1000 of the song, well under a pixel
+          els.line.value = v;
+          els.line.style.setProperty('--fill', `${v / 10}%`);
+        }
         const t = formatTime(pos);
         if (els.now.textContent !== t) els.now.textContent = t;
       }

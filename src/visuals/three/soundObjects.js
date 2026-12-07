@@ -1,5 +1,6 @@
 import { CONFIG } from '../../config.js';
 import { sourceHue } from '../sourceColors.js';
+import { analyseDue } from '../../perf/frameBudget.js';
 
 const damp = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -216,9 +217,13 @@ export function createSoundObject(THREE, scene, s) {
       haloMat.uniforms.uRadius.value = H.radius * (1 - 0.4 * o.tight); // the halo pulls in when held
 
       // level (overall) and treble (sparkle) from this sound's own analyser
-      let energy = 0;
-      let treble = 0;
-      if (an) {
+      // read at most CONFIG.PERF.ANALYSE_HZ times a second; the smoothing below hides the steps
+      let energy = o.energy ?? 0;
+      let treble = o.treble ?? 0;
+      if (!an) {
+        energy = treble = 0;
+      } else if (analyseDue(t, o.readAt ?? -Infinity, CONFIG.PERF.ANALYSE_HZ)) {
+        o.readAt = t;
         if (!o.freq) o.freq = new Uint8Array(an.frequencyBinCount);
         an.getByteFrequencyData(o.freq);
         const binHz = sampleRate / an.fftSize;
@@ -232,6 +237,8 @@ export function createSoundObject(THREE, scene, s) {
         energy = sum / o.freq.length / 255;
         treble = tn ? tsum / tn / 255 : 0;
       }
+      o.energy = energy;
+      o.treble = treble;
       const lvl = clamp01(energy * 3);
       o.level = damp(o.level, lvl, 14, dt);
       o.spark = damp(o.spark, clamp01(treble * 6), 10, dt);

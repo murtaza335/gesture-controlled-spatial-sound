@@ -37,3 +37,12 @@ export function createFrameGate({ toleranceMs = 1.5 } = {}) {
     reset() { last = null; },
   };
 }
+
+/**
+ * True when a throttled analyser read is due at time `t` (seconds), `hz` times a second at most.
+ * 80 % of the period counts as due, so frame timing jitter at 60 fps still gives every other frame, not every third.
+ * A clock that went backwards (a new audio context) is always due.
+ */
+export function analyseDue(t, lastAt, hz) {
+  return t < lastAt || t - lastAt >= 0.8 / hz;
+}

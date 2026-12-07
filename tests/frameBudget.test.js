@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { targetFps, createFrameGate } from '../src/perf/frameBudget.js';
+import { targetFps, createFrameGate, analyseDue } from '../src/perf/frameBudget.js';
 
 const cfg = { MAX_FPS: 60, IDLE_FPS: 30, IDLE_AFTER_MS: 5000 };
 
@@ -53,5 +53,27 @@ describe('createFrameGate', () => {
     g.shouldDraw(0, 60);
     expect(g.shouldDraw(500, 60)).toBe(true); // after a long stall
     expect(g.shouldDraw(508.3, 60)).toBe(false); // the next 120 Hz refresh is not a catch-up frame
+  });
+});
+
+describe('analyseDue', () => {
+  it('reads every other frame at 60 fps for 30 Hz, even with jitter', () => {
+    let lastAt = -Infinity;
+    let reads = 0;
+    for (let i = 0; i < 600; i++) {
+      const t = i / 60 + Math.sin(i * 7.1) * 0.0013; // ± one audio render quantum
+      if (analyseDue(t, lastAt, 30)) { lastAt = t; reads++; }
+    }
+    expect(reads).toBeGreaterThanOrEqual(295);
+    expect(reads).toBeLessThanOrEqual(305);
+  });
+  it('reads every frame at the 30 fps idle rate', () => {
+    let lastAt = -Infinity;
+    let reads = 0;
+    for (let i = 0; i < 300; i++) if (analyseDue(i / 30, lastAt, 30)) { lastAt = i / 30; reads++; }
+    expect(reads).toBe(300);
+  });
+  it('reads again when the clock goes backwards (a new audio context)', () => {
+    expect(analyseDue(0.01, 5, 30)).toBe(true);
   });
 });

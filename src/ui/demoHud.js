@@ -1,5 +1,6 @@
 import { CONFIG } from '../config.js';
 import { positionLine, settingLine, spatialBanner } from './hudText.js';
+import { setStyle } from './changeOnly.js';
 
 const BANNER_MS = 2000;
 
@@ -93,7 +94,7 @@ export function createDemoHud({ store, mount, lastChange }) {
         text(el.setLabel, 'setLabel', line.label);
         text(el.setVal, 'setVal', line.text);
         lastT = Math.min(1, Math.max(0, line.t));
-        el.bar.style.transform = `scaleX(${lastT.toFixed(3)})`;
+        setStyle(el.bar, 'transform', `scaleX(${lastT.toFixed(3)})`);
       }
       if (last.setShown !== !!showSet) {
         last.setShown = !!showSet;

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createQualityGovernor, settingsFor, TIERS } from '../src/visuals/qualityGovernor.js';
+import { createQualityGovernor, settingsFor, startTierFor, TIERS } from '../src/visuals/qualityGovernor.js';
 
 /** Feeds `ms` frames of `frameMs` at 60 Hz timing starting at `t0`; returns the tiers it changed to and the end time. */
 function run(g, frameMs, durationMs, t0 = 0) {
@@ -68,5 +68,29 @@ describe('qualityGovernor', () => {
     expect(m.pixelRatio).toBe(h.pixelRatio);
     expect(l.bloom).toBe(false);
     expect(l.pixelRatio).toBeLessThan(m.pixelRatio);
+  });
+});
+
+describe('startTierFor', () => {
+  it('starts weak machines at medium', () => {
+    expect(startTierFor({ cores: 4, memory: 8 })).toBe('medium');
+    expect(startTierFor({ cores: 2 })).toBe('medium');
+    expect(startTierFor({ cores: 8, memory: 4 })).toBe('medium');
+    expect(startTierFor({ cores: 16, memory: 2 })).toBe('medium');
+  });
+  it('starts the rest at high', () => {
+    expect(startTierFor({ cores: 8, memory: 8 })).toBe('high');
+    expect(startTierFor({ cores: 12 })).toBe('high'); // memory unknown (Firefox, Safari)
+  });
+  it('treats unknown values as unknown, not weak', () => {
+    expect(startTierFor({})).toBe('high');
+    expect(startTierFor()).toBe('high');
+    expect(startTierFor({ cores: undefined, memory: undefined })).toBe('high');
+  });
+  it('the governor honours the start and can still step up', () => {
+    const g = createQualityGovernor({ start: startTierFor({ cores: 4 }) });
+    expect(g.tier).toBe('medium');
+    const r = run(g, 10, 16000);
+    expect(r.changes).toEqual(['high']);
   });
 });

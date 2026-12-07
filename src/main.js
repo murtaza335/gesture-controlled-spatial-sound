@@ -43,7 +43,7 @@ import { enableHead, disableHead, requestInput } from './mapping/trackingMode.js
 import { createHeadIntro, introSeen } from './ui/headIntro.js';
 import { resolveView } from './mapping/viewPose.js';
 import { isNeutral } from './mapping/headPose.js';
-import { createQualityGovernor, settingsFor } from './visuals/qualityGovernor.js';
+import { createQualityGovernor, settingsFor, startTierFor } from './visuals/qualityGovernor.js';
 import { targetFps, createFrameGate } from './perf/frameBudget.js';
 import { createWorldFade } from './visuals/worldFade.js';
 import { presetById, resolvePreset } from './presets.js';
@@ -96,7 +96,7 @@ const storyBlocked = () => {
 const fadeEl = document.createElement('div');
 fadeEl.className = 's3-fade';
 document.getElementById('scene3d').parentElement.append(fadeEl);
-const governor = createQualityGovernor(); // trims visual detail when frames get slow, restores it when they are calm
+const governor = createQualityGovernor({ start: startTierFor({ cores: navigator.hardwareConcurrency, memory: navigator.deviceMemory }) }); // trims visual detail when frames get slow, restores it when they are calm
 const ease = (cur, v) => cur + (v - cur) * 0.1;
 const DEFAULT_MAP = { ...CONFIG.MAP };
 const calibration = createCalibration();
@@ -992,6 +992,8 @@ createScene3d($('scene3d'))
       actions.setQuality('low', true);
       return;
     }
+    if (governor.tier !== 'high') s.setDetail(settingsFor(governor.tier)); // a modest machine starts a step down
+
     // the graphics can be taken away by the browser; the sound keeps playing, and the picture returns by itself
     s.onContext({
       onLost: () => ui.toast('The 3D picture paused: the browser reset the graphics. The sound is still playing. Waiting for it to come back…', { warn: true, ms: 8000 }),

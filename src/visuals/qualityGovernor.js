@@ -20,6 +20,16 @@ export function settingsFor(tier) {
 }
 
 /**
+ * The tier to start at: 'medium' on a machine with 4 or fewer cores or 4 GB or less memory, else 'high'.
+ * An unknown value (undefined, as in browsers that don't report it) counts as unknown, not weak.
+ * The governor can still step up after a calm spell.
+ */
+export function startTierFor({ cores, memory } = {}) {
+  const weak = (Number.isFinite(cores) && cores > 0 && cores <= 4) || (Number.isFinite(memory) && memory > 0 && memory <= 4);
+  return weak ? 'medium' : 'high';
+}
+
+/**
  * @param {{stepDownMs?:number, stepUpMs?:number, slowMs?:number, fastMs?:number, start?:string}} [opts]
  *   A smoothed frame time above `slowMs` for `stepDownMs` steps down one tier; below `fastMs` for `stepUpMs` steps up.
  */

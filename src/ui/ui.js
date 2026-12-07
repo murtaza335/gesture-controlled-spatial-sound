@@ -6,6 +6,7 @@ import { listenChip, controlChip } from './links.js';
 import { HELP, filterHelp } from './helpData.js';
 import { isLiveCaptureSupported } from '../audio/liveCapture.js';
 import { createCardGate } from './cardGate.js';
+import { setVar, setClass, setText } from './changeOnly.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -504,9 +505,9 @@ export function createUI({ store, actions }) {
       for (const s of sources) {
         const row = rows.get(s.id);
         if (!row) continue;
-        row.li.style.setProperty('--lvl', (levels.get(s.id) ?? 0).toFixed(3));
-        row.li.classList.toggle('focused', s.id === focusedSourceId);
-        row.li.classList.toggle('grabbed', s.id === grabbedSourceId);
+        setVar(row.li, '--lvl', (levels.get(s.id) ?? 0).toFixed(2));
+        setClass(row.li, 'focused', s.id === focusedSourceId);
+        setClass(row.li, 'grabbed', s.id === grabbedSourceId);
         const txt = `${Math.round(s.az)}° az · ${Math.round(s.el)}° el · ${s.dist.toFixed(1)} m`;
         if (txt !== row.last) {
           row.last = txt;
@@ -514,7 +515,7 @@ export function createUI({ store, actions }) {
         }
       }
       const focused = sources.find((s) => s.id === focusedSourceId);
-      els.camCard.classList.toggle('tracking', tracking);
+      setClass(els.camCard, 'tracking', tracking);
 
       // setting card: camera mode only, while a left hand is tracked (held briefly, see cardGate.js)
       const showCard = cardVisible(st.inputMode === 'camera', leftHand, now);
@@ -533,7 +534,7 @@ export function createUI({ store, actions }) {
             r.input.style.setProperty('--fill', `${((v - r.d.min) / (r.d.max - r.d.min)) * 100}%`);
             r.out.textContent = r.d.fmt(v);
           }
-          r.row.classList.toggle('selected', r.d.kind === 'param' && key === st.selectedParam);
+          setClass(r.row, 'selected', r.d.kind === 'param' && key === st.selectedParam);
         }
       }
 
@@ -541,13 +542,13 @@ export function createUI({ store, actions }) {
       const def = PARAMS[st.selectedParam];
       if (focused) {
         const v = focused.params[st.selectedParam];
-        els.paramName.textContent = def.label;
-        els.paramVal.textContent = def.format(v);
+        setText(els.paramName, def.label);
+        setText(els.paramVal, def.format(v));
         const t = (v - def.min) / (def.max - def.min);
-        els.paramFill.style.setProperty('--v', t.toFixed(3));
-        els.paramFill.parentElement.style.setProperty('--d', `${((def.default - def.min) / (def.max - def.min)) * 100}%`);
+        setVar(els.paramFill, '--v', t.toFixed(3));
+        setVar(els.paramFill.parentElement, '--d', `${((def.default - def.min) / (def.max - def.min)) * 100}%`);
       }
-      els.paramCard.classList.toggle('bump', now - bump.t < 250);
+      setClass(els.paramCard, 'bump', now - bump.t < 250);
 
       // gesture chips: active state + hold progress
       const L = gests.left;
@@ -555,8 +556,8 @@ export function createUI({ store, actions }) {
       const leftOpen = L.state === 'open';
       const set = (id, active, p = 0) => {
         if (!chips[id]) return;
-        chips[id].classList.toggle('active', active);
-        chips[id].style.setProperty('--p', Math.min(1, Math.max(0, p)).toFixed(2));
+        setClass(chips[id], 'active', active);
+        setVar(chips[id], '--p', Math.min(1, Math.max(0, p)).toFixed(2));
       };
       set('g-grab', R.state === 'pinching');
       set('g-swipe', now - flash.swipe < 700);
@@ -578,11 +579,12 @@ export function createUI({ store, actions }) {
         const key = PARAM_KEYS.find((k) => PARAMS[k].fingers === L.count);
         sub = key ? `${L.count} finger${L.count > 1 ? 's' : ''} → ${PARAMS[key].label}…` : sub;
       } else if (fisting) sub = 'Hold the fist to reset';
-      if (els.paramSub.textContent !== sub) els.paramSub.textContent = sub;
+      setText(els.paramSub, sub);
     },
     setFps(fps) {
-      els.pillFps.textContent = `${Math.round(fps)} fps`;
-      els.pillFps.className = `pill ${fps >= 25 ? 'good' : fps > 0 ? 'bad' : ''}`;
+      setText(els.pillFps, `${Math.round(fps)} fps`);
+      const cls = `pill ${fps >= 25 ? 'good' : fps > 0 ? 'bad' : ''}`;
+      if (els.pillFps.className !== cls) els.pillFps.className = cls;
     },
   };
 }

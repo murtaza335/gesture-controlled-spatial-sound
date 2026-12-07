@@ -4,6 +4,7 @@ import { expMap, sphericalToCartesian, clamp } from '../mapping/handToAudio.js';
 import { worldToHead, stereoPan, isNeutral, nearGain } from '../mapping/headPose.js';
 import { roomSendScale } from './room.js';
 import { speakerGains } from './speakerLayout.js';
+import { analyseDue } from '../perf/frameBudget.js';
 
 const EPS = 1e-4;
 
@@ -76,8 +77,11 @@ export class SoundSource {
     this.spkGains = engine.speakerBuses ? engine.speakerBuses.map((bus) => new GainNode(ctx, { gain: 0 })) : [];
     this.spkGains.forEach((g, i) => g.connect(engine.speakerBuses[i]));
 
-    this.analyser = new AnalyserNode(ctx, { fftSize: CONFIG.SOURCE_ANALYSER_FFT, smoothingTimeConstant: 0.6 });
+    // read at ANALYSE_HZ (visual-only): the smoothing is per read, so it is raised to the power that keeps 0.6 at 60 reads a second
+    this.analyser = new AnalyserNode(ctx, { fftSize: CONFIG.SOURCE_ANALYSER_FFT, smoothingTimeConstant: 0.6 ** (60 / CONFIG.PERF.ANALYSE_HZ) });
     this._buf = new Uint8Array(this.analyser.fftSize);
+    this._lvl = 0;
+    this._lvlAt = -Infinity;
 
     this.src.connect(this.voice).connect(this.chan).connect(this.bass).connect(this.mid).connect(this.treble).connect(this.lowpass);
     this.lowpass.connect(this.dry).connect(this.sourceGain);
@@ -284,8 +288,16 @@ export class SoundSource {
     this.routed = want;
   }
 
-  /** RMS level 0..1 for visual pulsing. */
+  /** RMS level 0..1 for visual pulsing. Re-read at most CONFIG.PERF.ANALYSE_HZ times a second (audio time); the last value in between. */
   getLevel() {
+    const t = this.ctx.currentTime;
+    if (!analyseDue(t, this._lvlAt, CONFIG.PERF.ANALYSE_HZ)) return this._lvl;
+    this._lvlAt = t;
+    this._lvl = this._readLevel();
+    return this._lvl;
+  }
+
+  _readLevel() {
     this.analyser.getByteTimeDomainData(this._buf);
     let sum = 0;
     for (let i = 0; i < this._buf.length; i++) {
