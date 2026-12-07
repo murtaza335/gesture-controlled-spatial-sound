@@ -1188,11 +1188,27 @@ $('btnStartMouse').addEventListener('click', () => { $('btnStartMouse').hidden =
   addEventListener('keydown', wake, true);
 }
 
+/**
+ * Warms the HTTP cache with the hand model and the MediaPipe runtime while the camera offer is read, so tracking starts
+ * sooner after Yes. Low priority, once, errors ignored. (The loader picks vision_wasm_internal.* when not a module worker.)
+ */
+let trackerWarmed = false;
+function warmHandTracker() {
+  if (trackerWarmed) return;
+  trackerWarmed = true;
+  const base = import.meta.env.BASE_URL;
+  for (const path of ['models/hand_landmarker.task', 'mediapipe/wasm/vision_wasm_internal.js', 'mediapipe/wasm/vision_wasm_internal.wasm']) {
+    fetch(`${base}${path}`, { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {});
+  }
+  import('@mediapipe/tasks-vision').catch(() => {}); // the JS bundle too
+}
+
 // The camera invitation: shown once, a moment after the studio opens in mouse mode.
 function offerCamera() {
   return new Promise((resolve) => {
     const el = $('camOffer');
     if (!navigator.mediaDevices?.getUserMedia || hasCamera) return resolve();
+    warmHandTracker();
     const yes = $('coYes');
     const no = $('coNo');
     const err = $('coErr');

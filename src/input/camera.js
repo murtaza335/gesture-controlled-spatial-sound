@@ -13,11 +13,15 @@ export async function startCamera(videoEl) {
     throw new CameraError('unsupported', 'Camera is not available in this browser. Using mouse mode instead.');
   }
   let stream;
+  const base = { width: CONFIG.VIDEO.width, height: CONFIG.VIDEO.height, facingMode: 'user' };
+  const fps = CONFIG.PERF.CAMERA_FPS; // some webcams default to 60, which doubles the detection work
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { width: CONFIG.VIDEO.width, height: CONFIG.VIDEO.height, facingMode: 'user' },
-      audio: false,
-    });
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { ...base, frameRate: { ideal: fps, max: fps } }, audio: false });
+    } catch (err) {
+      if (err.name !== 'OverconstrainedError') throw err;
+      stream = await navigator.mediaDevices.getUserMedia({ video: base, audio: false }); // a camera that can't cap its rate opens as before
+    }
   } catch (err) {
     if (err.name === 'NotAllowedError' || err.name === 'SecurityError') {
       throw new CameraError('denied', 'Camera blocked. Allow camera access in the address bar, then press Start again. Using mouse mode for now.');
