@@ -115,6 +115,16 @@ export const CONFIG = {
     SIM_TURN_DEG_S: 60,
     OFF_EASE_MS: 200,
   },
+  // Browser and laptop load (PERF_PLAN.md)
+  PERF: {
+    MAX_FPS: 60, // nothing in the app gains from more
+    IDLE_FPS: 30, // paused, nothing moving, no input for IDLE_AFTER_MS
+    IDLE_AFTER_MS: 5000,
+    FRAME_TOLERANCE_MS: 1.5, // a frame this close to due is drawn (timing jitter)
+    ANALYSE_HZ: 30, // how often the visuals re-read each sound's analyser
+    CAMERA_FPS: 30,
+    WORKER_READY_MS: 15000, // the tracking worker must report ready within this, or the in-page trackers take over
+  },
   // Anonymous usage analytics (ANALYTICS_PLAN.md)
   ANALYTICS: {
     ENABLED_IN_DEV: false, // true (or ?analytics=debug) to send from `npm run dev`

@@ -135,3 +135,26 @@
 - **Usage analytics with PostHog (2026-12-06):** built from [ANALYTICS_PLAN.md](ANALYTICS_PLAN.md). **Deliberate exception to "no new dependencies":** `posthog-js` 1.457.11, pinned exactly, lazy-loaded after first paint (own chunk). All PostHog code lives in `src/analytics/analytics.js`; the allow-list, throttle and session counters are pure (`src/analytics/events.js`, tested in `tests/analytics.test.js`). Anonymous, no cookies (localStorage), no autocapture, no session replay, IP discarded on the PostHog side. Events go through `/ingest` (`vercel.json` rewrite to the **US** cloud). The key is `VITE_POSTHOG_KEY`: it is in `.env.local` (git-ignored) and must also be set in **Vercel → Environment Variables**, or production sends nothing. Off in `npm run dev` (use `?analytics=debug` to test), off with no key, off when opted out (Setup → Privacy, or the landing footer), off with Do Not Track / Global Privacy Control, and off while a study run is going.
   - *Differs from the plan:* `calibration_completed`, `tour_completed`/`tour_skipped` and `room_changed` are not sent (the tour has no end callback yet, and the room is counted in the session summary instead). `tour_started` only fires from Setup → Quick tour, not the automatic first-run tour. The app starts itself in mouse mode, so `entry_mode` is set when someone enters Immersive mode (hands/head/mouse), not at start.
   - *Not verified:* events arriving in PostHog (needs a deploy with the key set); the US/EU choice was a guess. If the project is on the EU cloud, change the three hosts in `vercel.json` and `VITE_POSTHOG_UI_HOST`.
+
+## Lighter on the laptop (PERF_PLAN.md): P1–P4
+
+### Perf baseline (P0)
+**Not measured yet:** this needs the user's laptop, Chrome's Task Manager and the debug panel (`D`); it can't be done from the build machine. Fill in the "before" columns from a commit before `Perf 1` (e.g. `fa3489c`) and the "after" columns from the latest one.
+
+Screen refresh rate: ___ Hz
+
+| Scenario | Render FPS before / after | Tab CPU % before / after | GPU proc % before / after | trackMs before / after | Tier |
+|---|---|---|---|---|---|
+| Landing page, top, idle | | | | – | – |
+| Studio, mouse mode, 3D, demo playing | | | | – | |
+| Studio, camera on, hand in view | | | | | |
+| Studio, camera + head tracking | | | | | |
+| Immersive mode, camera on | | | | | |
+| Studio, paused, idle 10 s | | | | – | |
+
+### P1: quick wins (2026-12-07)
+- **Frame cap:** `src/perf/frameBudget.js` (`targetFps`, `createFrameGate`, tested in `tests/frameBudget.test.js`). The gate keeps an ideal schedule instead of "now minus last", so a 144 Hz screen alternates 2 and 3 refreshes and averages about 60 (a plain "skip if under 15.2 ms" would have given 48). It never runs ahead of the screen (a 60.1 Hz screen never drops a frame) and never bursts to catch up after a stall.
+- **Idle rate, added to the plan's conditions:** the loop also stays at 60 while *anything moves by itself* (sound paths and Auto orbit keep moving when paused, detected by a change in the sum of all sound positions), during a world fade, in Watch mode, with head tracking on (turning your head moves the view), while a live tab is on, and during calibration or the head intro. Without these, those would have looked choppier at 30.
+- **Governor:** keeps the old whole-frame feed (`dt`), which already equals ~16.7 ms at the cap on any screen; it is simply **not fed while idle**, so 30 fps on purpose is never read as slowness. The Light-mode fallback also ignores idle periods.
+- **Blur:** removed `backdrop-filter` from the panels that stay over the canvas: the small map/scene view, camera badge, head intro, immersive HUD, immersive deck, and Watch mode's island, leave button and meters (the last three are not in the plan's list, but they sit over the live canvas for as long as Watch mode runs and already had 0.82–0.88 alpha). Backgrounds raised to 0.88–0.92. Kept on short-lived overlays (camera offer, tour, toasts, help, calibration and study cards, drop zone, recording badge).
+- **GPU:** `powerPreference: 'default'`. **Landing wave:** runs only while on screen and the tab is visible. **wireTerrain.js** deleted (nothing imported it).

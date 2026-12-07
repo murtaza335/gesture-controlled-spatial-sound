@@ -7,7 +7,7 @@ import { CONFIG } from '../../config.js';
 export async function createRenderer(THREE, canvas) {
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'default' });
   } catch (err) {
     console.warn('WebGL unavailable', err);
     return null;

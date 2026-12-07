@@ -15,7 +15,7 @@
 .deck.locked .deck-body { filter: grayscale(0.7); pointer-events: none; }
 
 /* In immersive mode the grid is gone, so the deck floats over the scene and fades with the other controls. */
-.app.immersive .deck { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(980px, calc(100% - 28px)); z-index: 20; border: 1px solid var(--line); border-radius: 16px; background: rgba(22, 22, 24, 0.82); backdrop-filter: blur(12px); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); transition: opacity 0.3s var(--ease); }
+.app.immersive .deck { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(980px, calc(100% - 28px)); z-index: 20; border: 1px solid var(--line); border-radius: 16px; background: rgba(22, 22, 24, 0.9); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); transition: opacity 0.3s var(--ease); }
 .app.immersive .deck.faded { opacity: 0; pointer-events: none; }
 
 /* A row of choices where one is on. */

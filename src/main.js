@@ -44,6 +44,7 @@ import { createHeadIntro, introSeen } from './ui/headIntro.js';
 import { resolveView } from './mapping/viewPose.js';
 import { isNeutral } from './mapping/headPose.js';
 import { createQualityGovernor, settingsFor } from './visuals/qualityGovernor.js';
+import { targetFps, createFrameGate } from './perf/frameBudget.js';
 import { createWorldFade } from './visuals/worldFade.js';
 import { presetById, resolvePreset } from './presets.js';
 import { createStory, storySeen, markStorySeen, STORY_TRACK } from './story/storyRunner.js';
@@ -1236,6 +1237,9 @@ let lastNow = performance.now();
 let fpsAcc = 0;
 let fpsCount = 0;
 let renderFps = 0;
+let idleNow = false; // drawing at the idle rate (PERF_PLAN.md P1.1)
+let lastPoseSum = NaN; // sum of all sound positions last frame: a change means something moves by itself
+const frameGate = createFrameGate({ toleranceMs: CONFIG.PERF.FRAME_TOLERANCE_MS });
 let lastRawT = -1;
 let smoothed = { t: 0, left: null, right: null };
 const levels = new Map();
@@ -1249,8 +1253,30 @@ function withScale(frame) {
   return out;
 }
 
+/** True when something on screen moves without input: these keep the full frame rate even when paused. */
+function animatingNow() {
+  const st = store.state;
+  let sum = 0;
+  for (const s of st.sources) sum += s.az + s.el * 7 + s.dist * 13;
+  const moved = sum !== lastPoseSum;
+  lastPoseSum = sum;
+  return moved || worldFade.busy || st.watch || st.head.enabled || !!st.live?.on || calibration.active || headIntro.active;
+}
+
 function loop(now) {
   requestAnimationFrame(loop);
+  const sNow = store.state;
+  const fps = targetFps({
+    playing: sNow.playing,
+    lastInputAt: sNow.lastInputAt,
+    now,
+    recording: sNow.recording.phase !== 'idle',
+    storyActive: story.running,
+    studyActive: !!sNow.study.running || runner.running || loc.running,
+    animating: animatingNow(),
+  }, CONFIG.PERF);
+  idleNow = fps < CONFIG.PERF.MAX_FPS;
+  if (!frameGate.shouldDraw(now, fps)) return;
   const dt = Math.min(0.1, (now - lastNow) / 1000);
   lastNow = now;
   fpsAcc += dt;
@@ -1263,7 +1289,7 @@ function loop(now) {
     // performance pass: sustained slow rendering with 3D on → Light mode
     // (immersive mode never drops to 2D: losing the world mid-session is worse than losing detail)
     // (only as a last resort: detail is already at its lowest, nothing was forced by hand, and it is still slow)
-    if (store.state.quality === 'high' && scene3 && !store.state.immersive && !store.state.watch && !document.hidden && now > 6000 && renderFps < 20 && governor.tier === 'low' && !governor.manual) lowFpsStreak++;
+    if (store.state.quality === 'high' && scene3 && !store.state.immersive && !store.state.watch && !document.hidden && !idleNow && now > 6000 && renderFps < 20 && governor.tier === 'low' && !governor.manual) lowFpsStreak++;
     else lowFpsStreak = 0;
     if (lowFpsStreak >= 8) {
       lowFpsStreak = 0;
@@ -1382,8 +1408,9 @@ function loop(now) {
   if (draw2d) scope.render(engine.analysers.master, engine.ctx.sampleRate, st.visCfg);
   cpu.draw2dMs = ease(cpu.draw2dMs, draw2d ? performance.now() - t2d0 : 0);
   if (scene3 && st.quality === 'high') scene3.render(now, dt, st, engine.analysers, engine.ctx.sampleRate, view, frame.source === 'camera' ? frame.right?.lm ?? null : null);
-  if (scene3 && st.quality === 'high' && !scene3.lost && !document.hidden && now > 3000) {
-    const tier = governor.update(dt * 1000, now); // whole-frame time, so audio and drawing both count
+  if (scene3 && st.quality === 'high' && !scene3.lost && !document.hidden && !idleNow && now > 3000) {
+    // whole-frame time, so audio and drawing both count; not fed while idle, where the slower rate is on purpose
+    const tier = governor.update(dt * 1000, now);
     if (tier) scene3.setDetail(settingsFor(tier));
   }
   cpu.tier = governor.tier + (governor.manual ? ' (set by hand)' : '');

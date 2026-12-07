@@ -659,8 +659,22 @@ body{background:radial-gradient(ellipse 1000px 800px at 0% 0%,rgba(169,155,255,.
       };
       paint(0);
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        const tick = (ms) => { paint(ms / 1000); requestAnimationFrame(tick); };
-        requestAnimationFrame(tick);
+        // only animate while the wave is on screen and the tab is visible
+        let raf = 0;
+        let inView = false;
+        const tick = (ms) => { paint(ms / 1000); raf = requestAnimationFrame(tick); };
+        const sync = () => {
+          const want = inView && !document.hidden;
+          if (want && !raf) raf = requestAnimationFrame(tick);
+          else if (!want && raf) { cancelAnimationFrame(raf); raf = 0; }
+        };
+        if ('IntersectionObserver' in window) {
+          new IntersectionObserver((entries) => { inView = entries[entries.length - 1].isIntersecting; sync(); }).observe(wf);
+        } else {
+          inView = true;
+        }
+        document.addEventListener('visibilitychange', sync);
+        sync();
       }
     </script>
 
