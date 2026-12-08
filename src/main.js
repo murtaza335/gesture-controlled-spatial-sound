@@ -1011,42 +1011,49 @@ for (const type of ['pointermove', 'pointerdown', 'wheel', 'keydown']) {
 }
 let carryHeld = null; // while a sound is held with the mouse: re-aims it at the pointer, so looking around carries it
 
-// Drag empty space to look around (inside view). Dragging pulls the world with the pointer. Double-click recentres.
+// Drag a sound to move it (inside and outside 3D views). Drag empty space to look around (inside view only):
+// dragging pulls the world with the pointer. Double-click recentres.
 {
   const el = $('scene3d');
   const V = CONFIG.HEAD.VIEW;
   let drag = null;
   el.style.touchAction = 'none';
-  // 3D picking: the pointer's ray into the room (inside view only)
+  // 3D picking. Inside: the camera sits at the listener's head. Outside (3D as the main view): the camera floats
+  // above and behind, so the scene gives the ray from its own camera.
+  const outside = () => !store.state.head.inside;
+  const pickable = () => !outside() || (store.state.view === '3d' && !!scene3);
+  const PICK_DEG_OUTSIDE = 6; // the camera is ~6 m away outside, so the inside 12° would cover a metre
   const rayAt = (e) => {
     const r = el.getBoundingClientRect();
     const aspect = r.width / Math.max(1, r.height);
-    return screenToRay({
-      ndcX: ((e.clientX - r.left) / r.width) * 2 - 1,
-      ndcY: 1 - ((e.clientY - r.top) / r.height) * 2,
-      camera: view.camera,
-      fov: fovFor(aspect, CONFIG.HEAD.VIEW),
-      aspect,
-    });
+    const ndcX = ((e.clientX - r.left) / r.width) * 2 - 1;
+    const ndcY = 1 - ((e.clientY - r.top) / r.height) * 2;
+    if (outside() && scene3) return scene3.rayAt(ndcX, ndcY);
+    return screenToRay({ ndcX, ndcY, camera: view.camera, fov: fovFor(aspect, CONFIG.HEAD.VIEW), aspect });
   };
+  const pickAt = (e) => pickSound(rayAt(e), store.state.sources, outside() ? PICK_DEG_OUTSIDE : undefined);
   let grabbed3d = false;
   let pointer = null; // last pointer position, so the held sound can follow the view without the mouse moving
   const holdAtPointer = () => {
     const s = store.state.sources.find((x) => x.id === controller.grabbedId);
-    const p = s && pointer && pointOnSphere(rayAt(pointer), s.dist);
+    // outside, the camera is beyond the sphere: keep the sound on the side it is on (and on the rim when off it)
+    const p = s && pointer && pointOnSphere(rayAt(pointer), s.dist, outside() ? s : null);
     if (p) controller.move3d({ az: p.az, el: p.el });
   };
   el.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || !store.state.head.inside) return;
-    const hit = pickSound(rayAt(e), store.state.sources);
+    if (e.button !== 0 || !pickable()) return;
+    const hit = pickAt(e);
     if (hit && controller.grab3d(hit.id)) {
       grabbed3d = true;
       pointer = { clientX: e.clientX, clientY: e.clientY };
-      carryHeld = holdAtPointer;
+      // inside: re-aim every frame, so looking around carries the sound. Outside the camera only drifts on its own,
+      // so following it would make a held sound creep (and re-send its position every frame): pointer moves only.
+      carryHeld = outside() ? null : holdAtPointer;
       el.setPointerCapture(e.pointerId);
       el.style.cursor = 'grabbing';
       return;
     }
+    if (outside()) return; // looking around only means something from inside the head
     drag = { x: e.clientX, y: e.clientY };
     el.setPointerCapture(e.pointerId);
   });
@@ -1058,9 +1065,9 @@ let carryHeld = null; // while a sound is held with the mouse: re-aims it at the
     }
     if (!drag) {
       // the cursor says what a press will do: grab a sound, or look around
-      if (store.state.head.inside) {
-        const over = pickSound(rayAt(e), store.state.sources);
-        el.style.cursor = over ? 'grab' : 'move';
+      if (pickable()) {
+        const over = pickAt(e);
+        el.style.cursor = over ? 'grab' : outside() ? '' : 'move';
         if ((over?.id ?? null) !== store.state.pointerHoverId) store.set({ pointerHoverId: over?.id ?? null });
       }
       return;
@@ -1081,8 +1088,8 @@ let carryHeld = null; // while a sound is held with the mouse: re-aims it at the
   };
   // wheel: distance of the sound being held, or under the pointer
   el.addEventListener('wheel', (e) => {
-    if (!store.state.head.inside) return;
-    const id = controller.grabbedId ?? pickSound(rayAt(e), store.state.sources)?.id;
+    if (!pickable()) return;
+    const id = controller.grabbedId ?? pickAt(e)?.id;
     const s = store.state.sources.find((x) => x.id === id);
     if (!s) return;
     e.preventDefault();
