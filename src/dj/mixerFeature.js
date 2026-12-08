@@ -59,7 +59,7 @@ export function mixerFeature() {
     if (locked()) { paint(); return dj.ui.toast('The mixer is off during study runs', { warn: true, ms: 1500 }); }
     const on = !dj.settings.mixer.kill[band];
     mset({ kill: { [band]: on } });
-    dj.ui.toast(`${band[0].toUpperCase()}${band.slice(1)} ${on ? 'killed' : 'back'}`, { ms: 700 });
+    dj.ui.toast(`${band[0].toUpperCase()}${band.slice(1)} ${on ? 'killed' : 'back'}`, { ms: 700, tip: on ? 'kill' : null });
   }
 
   function tap() {

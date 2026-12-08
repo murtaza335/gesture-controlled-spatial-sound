@@ -7,6 +7,8 @@ import { HELP, filterHelp } from './helpData.js';
 import { isLiveCaptureSupported } from '../audio/liveCapture.js';
 import { createCardGate } from './cardGate.js';
 import { setVar, setClass, setText } from './changeOnly.js';
+import { cameraUseLabel } from '../input/cameraStatus.js';
+import { createTips } from './tips.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -46,12 +48,137 @@ export function createUI({ store, actions }) {
     fileInput: $('fileInput'),
   };
   hydrateIcons(document);
+  const tips = createTips({ storage: (() => { try { return localStorage; } catch { return null; } })() });
   const chips = Object.fromEntries(CHIPS.map((id) => [id, $(id)]));
   for (const id of ['g-select', 'g-adjust', 'g-fist']) chips[id]?.classList.add('left');
 
-  // ---------- toasts ----------
-  function toast(msg, { warn = false, ms = 3200 } = {}) {
-    for (const t of els.toasts.children) if (t.textContent === msg) return; // dedupe
+  // ---------- toasts and notification cards ----------
+  // Quick status notes ("Paused", "+10 s") are small toasts at the top. Tips, and anything that asks the person
+  // to do something, are notification cards in the bottom-right corner.
+  const cardStack = document.createElement('div');
+  cardStack.className = 'ncards';
+  cardStack.setAttribute('role', 'status');
+  cardStack.setAttribute('aria-live', 'polite');
+  document.body.appendChild(cardStack);
+  const MAX_CARDS = 3;
+  // keys named in a message ("Press G", "J and K", "Esc") are drawn as keycaps
+  const KEY_RE = /(?<![\w–-])(Esc|Delete|Space|[A-Z])(?![\w–-])|(?<=[\s(])([+<>[\]])(?=[\s,).])/g;
+  function withKeys(el, text) {
+    let at = 0;
+    for (const m of text.matchAll(KEY_RE)) {
+      if (m.index > at) el.append(text.slice(at, m.index));
+      const k = document.createElement('kbd');
+      k.textContent = m[0];
+      el.append(k);
+      at = m.index + m[0].length;
+    }
+    if (at < text.length) el.append(text.slice(at));
+  }
+
+  /**
+   * A notification card. `kind`: 'tip' | 'warn' | 'info'.
+   * @param {{title:string, text:string, icon?:string, kind?:string, action?:{label:string,onClick:()=>void}|null, ms?:number}} c
+   */
+  function card({ title, text, icon: iconName = 'help', kind = 'info', action = null, ms = 8000 }) {
+    const key = `${title}|${text}`;
+    for (const c of cardStack.children) if (c.dataset.key === key && !c.classList.contains('out')) return; // dedupe
+    const live = [...cardStack.children].filter((c) => !c.classList.contains('out'));
+    if (live.length >= MAX_CARDS) live[0].dispatchEvent(new Event('ncard-close')); // the oldest makes room
+
+    // a small window in the app's own style: file-name title bar, icon tile, title, text, optional button
+    const el = document.createElement('div');
+    el.className = `ncard ${kind}`;
+    el.dataset.key = key;
+    el.style.setProperty('--life', `${ms}ms`);
+    const bar = document.createElement('div');
+    bar.className = 'ncard-bar';
+    const file = document.createElement('span');
+    file.className = 'ncard-file';
+    file.textContent = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}.${{ tip: 'tip', warn: 'alert', hint: 'hint' }[kind] ?? 'msg'}`;
+    const tag = document.createElement('span');
+    tag.className = 'ncard-tag';
+    tag.textContent = { tip: 'New', warn: 'Heads up', hint: 'Hint' }[kind] ?? 'Info';
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'ncard-x';
+    x.setAttribute('aria-label', 'Close');
+    x.appendChild(icon('close', 14));
+    bar.append(file, tag, x);
+    const main = document.createElement('div');
+    main.className = 'ncard-main';
+    const tile = document.createElement('span');
+    tile.className = 'ncard-tile';
+    tile.appendChild(icon(iconName, 22));
+    const body = document.createElement('div');
+    body.className = 'ncard-body';
+    const h = document.createElement('div');
+    h.className = 'ncard-title';
+    h.textContent = title;
+    const p = document.createElement('p');
+    p.className = 'ncard-text';
+    withKeys(p, text);
+    body.append(h, p);
+    main.append(tile, body);
+    const timer = document.createElement('div');
+    timer.className = 'ncard-timer';
+    timer.appendChild(document.createElement('i'));
+
+    let left = ms;
+    let startedAt = performance.now();
+    let t = null;
+    const close = () => {
+      if (el.classList.contains('out')) return;
+      clearTimeout(t);
+      el.classList.add('out');
+      setTimeout(() => el.remove(), 380);
+    };
+    if (action) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ncard-btn';
+      b.textContent = action.label;
+      b.addEventListener('click', () => { close(); action.onClick(); });
+      body.appendChild(b);
+    }
+    // hovering pauses the countdown, so a card never vanishes while it is being read
+    el.addEventListener('pointerenter', () => {
+      clearTimeout(t);
+      left -= performance.now() - startedAt;
+      el.classList.add('paused');
+    });
+    el.addEventListener('pointerleave', () => {
+      startedAt = performance.now();
+      el.classList.remove('paused');
+      t = setTimeout(close, Math.max(1200, left));
+    });
+    el.addEventListener('ncard-close', close);
+    x.addEventListener('click', close);
+    el.append(bar, main, timer);
+    cardStack.appendChild(el);
+    t = setTimeout(close, ms);
+  }
+
+  /**
+   * A message. Options:
+   *  tip: a TIPS id: the first time, its card shows instead of `msg` (msg may be null; then nothing shows later).
+   *  card: { title, icon }: show `msg` as a notification card instead of a small toast.
+   *  action: { label, onClick }: a button (always a card; the button closes it).
+   */
+  function toast(msg, { warn = false, ms = 3200, tip = null, action = null, card: asCard = null } = {}) {
+    const t = tip && !store.state.study?.running ? tips.take(tip) : null;
+    if (t) return card({ ...t, kind: t.kind ?? 'tip', action, ms: Math.max(action ? 12000 : 7000, 3500 + t.text.length * 45) });
+    if (!msg) return;
+    if (asCard || action) {
+      return card({
+        title: asCard?.title ?? (warn ? 'Heads up' : 'Note'),
+        icon: asCard?.icon ?? (warn ? 'help' : 'check'),
+        text: msg,
+        kind: warn ? 'warn' : 'info',
+        action,
+        ms: Math.max(ms, 6000),
+      });
+    }
+    for (const el of els.toasts.children) if (el.textContent === msg) return; // dedupe
     const el = document.createElement('div');
     el.className = `toast${warn ? ' warn' : ''}`;
     el.textContent = msg;
@@ -447,11 +574,14 @@ export function createUI({ store, actions }) {
     if ('inputMode' in patch) {
       setSeg(els.inputSeg, s.inputMode);
       els.pillInput.textContent = s.inputMode === 'camera' ? 'Camera' : 'Mouse';
-      els.camLabel.textContent = s.inputMode === 'camera' ? 'Camera' : 'Mouse mode';
+      els.camLabel.textContent = cameraUseLabel({ inputMode: s.inputMode, headOn: !!s.head?.enabled });
       els.hud.dataset.input = s.inputMode; // the setting card only exists in camera mode
       pop(els.pillInput);
     }
-    if ('head' in patch) renderHead(s.head);
+    if ('head' in patch) {
+      renderHead(s.head);
+      els.camLabel.textContent = cameraUseLabel({ inputMode: s.inputMode, headOn: !!s.head?.enabled });
+    }
     if ('live' in patch || 'musicTabs' in patch) renderLive(s);
     if ('study' in patch) renderStudyTab(s);
     if ('room' in patch) {
@@ -490,6 +620,10 @@ export function createUI({ store, actions }) {
   renderStudyTab(store.state);
   return {
     toast,
+    /** Show every first-time tip again. */
+    resetTips: () => tips.reset(),
+    /** Was this tip / hint shown already (on this device)? */
+    tipSeen: (id) => tips.has(id),
     setSeg,
     showHelp,
     showSettings,

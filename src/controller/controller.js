@@ -138,7 +138,7 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
     if (!created) return null;
     store.set({ sources: [...sources, created], focusedSourceId: created.id });
     stage.burst(created.id, true);
-    ui.toast(`${created.name} added: grab it to move it`, { ms: 1800 });
+    ui.toast(`${created.name} added: grab it to move it`, { ms: 1800, tip: 'clone' });
     logger?.log('clone', { source_id: created.id, extra: { from: from.id } });
     return created;
   }
@@ -155,7 +155,7 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
     engine.removeSource(id);
     const rest = store.state.sources.filter((x) => x.id !== id);
     store.set({ sources: rest, focusedSourceId: rest.some((x) => x.id === s.cloneOf) ? s.cloneOf : rest[0]?.id ?? 0, hoverSourceId: null });
-    ui.toast(`${s.name} removed`, { ms: 1400 });
+    ui.toast(`${s.name} removed`, { ms: 1400, tip: 'remove' });
     logger?.log('clone_remove', { source_id: id });
     return true;
   }
@@ -321,7 +321,7 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
       }
 
       const h = hintFor({
-        mode: st.inputMode,
+        mode: frame?.source === 'mouse' ? 'mouse' : st.inputMode, // the mouse can steer with hand control on too
         adjusting: adj ? PARAMS[adj.key].label : null,
         grabbed: grab ? sourceById(grab.id)?.name ?? 'sound' : null,
         hasCursor: !!cursor,

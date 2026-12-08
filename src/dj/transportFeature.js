@@ -29,14 +29,14 @@ export function transportFeature() {
     const d = dur();
     if (!d) return;
     engine.seek((((engine.position() + delta) % d) + d) % d);
-    dj.ui.toast(`${delta > 0 ? '+' : '−'}${Math.abs(delta)} s`, { ms: 700 });
+    dj.ui.toast(`${delta > 0 ? '+' : '−'}${Math.abs(delta)} s`, { ms: 700, tip: 'skip' });
   }
 
   function nudgeSpeed(dir) {
     if (dj.locked) return dj.ui.toast('The deck is locked during study runs', { warn: true, ms: 1500 });
     const v = Math.round((dj.settings.speed + dir * 0.05) * 100) / 100;
     dj.set({ speed: v });
-    dj.ui.toast(`Speed ${fmt.x(dj.settings.speed)}`, { ms: 800 });
+    dj.ui.toast(`Speed ${fmt.x(dj.settings.speed)}`, { ms: 800, tip: 'speed' });
   }
 
   /** Pushes A/B to the engine as a loop (or removes it). */

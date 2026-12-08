@@ -30,7 +30,7 @@ export function spinFeature() {
     if (dj.locked) return dj.ui.toast('Auto-orbit is off during study runs', { warn: true, ms: 1500 });
     const on = !dj.settings.spin.on;
     dj.set({ spin: { on } });
-    dj.ui.toast(on ? 'Auto-orbit on' : 'Auto-orbit off', { ms: 900 });
+    dj.ui.toast(on ? 'Auto-orbit on' : 'Auto-orbit off', { ms: 900, tip: on ? 'spin' : null });
   }
 
   function place(src, az) {
@@ -46,7 +46,7 @@ export function spinFeature() {
     if (list.length < 2) return dj.ui.toast('Needs two or more orbiting sources', { warn: true, ms: 1800 });
     const az = spreadAz(list.length, list[0].az);
     list.forEach((s, i) => place(s, az[i]));
-    dj.ui.toast('Spread evenly', { ms: 1200 });
+    dj.ui.toast('Spread evenly', { ms: 1200, tip: 'spread' });
   }
 
   function paint() {

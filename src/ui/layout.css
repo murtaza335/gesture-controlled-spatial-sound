@@ -142,6 +142,56 @@ button, select, input { font: inherit; color: inherit; }
 .toasts { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; z-index: 5; }
 .toast { padding: 9px 16px; border-radius: 12px; background: rgba(27, 27, 29, 0.92); border: 1px solid var(--line); backdrop-filter: blur(10px); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4); animation: toast-in 0.45s var(--spring) both; max-width: 520px; text-align: center; }
 .toast.warn { border-color: rgba(255, 190, 90, 0.5); }
+/* ---------- notification cards (tips, and messages that ask for something), bottom right ----------
+   Built like the app's other windows (camera.feed, quick_tour.exe): file-name title bar, solid panel,
+   hard offset shadow in the accent colour. No glow. */
+.ncards { position: fixed; right: 84px; bottom: 24px; z-index: 80; display: flex; flex-direction: column; align-items: flex-end; gap: 14px; width: min(372px, calc(100vw - 108px)); pointer-events: none; }
+.ncard {
+  --hue: var(--lime, #e4ff4f);
+  position: relative; pointer-events: auto; width: 100%; overflow: hidden;
+  background: #161618; color: var(--text); border: 2px solid var(--text); border-radius: 4px;
+  box-shadow: 6px 6px 0 var(--hue), 0 18px 48px rgba(0, 0, 0, 0.55);
+  animation: ncard-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+.ncard.warn { --hue: #ffb547; }
+.ncard.info { --hue: #6fe3ff; }
+.ncard.hint { --hue: #6fe3ff; }
+.ncard.out { animation: ncard-out 0.22s ease-in both; }
+
+.ncard-bar { display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 10px; background: #2a2a2a; border-bottom: 2px solid var(--text); font: 12px var(--f-mono); color: var(--paper2, #f4f1ea); }
+.ncard-file { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ncard-tag { padding: 1px 7px; border-radius: 2px; background: var(--hue); color: #111; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.ncard-x { width: 22px; height: 22px; display: grid; place-items: center; border: 1px solid #5a5852; border-radius: 2px; background: transparent; color: var(--paper2, #f4f1ea); cursor: pointer; }
+.ncard-x:hover { border-color: var(--hue); color: var(--hue); }
+
+.ncard-main { display: grid; grid-template-columns: 44px 1fr; gap: 14px; padding: 16px 16px 20px; }
+.ncard-tile { width: 44px; height: 44px; display: grid; place-items: center; background: var(--hue); color: #111; border: 2px solid #111; border-radius: 3px; box-shadow: 0 3px 0 var(--text); }
+.ncard-tile svg { stroke-width: 2.2; }
+.ncard-body { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.ncard-title { font-family: var(--f-display); font-weight: 400; font-size: 22px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: var(--text); }
+.ncard-text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.ncard-text kbd { display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 1px; border: 1px solid #5a5852; border-bottom-width: 2px; border-radius: 2px; background: #222; color: var(--text); font: 12px/18px var(--f-mono); text-align: center; }
+.ncard-btn {
+  align-self: flex-start; margin-top: 8px; padding: 8px 16px; cursor: pointer;
+  background: var(--hue); color: #111; border: 2px solid #111; border-radius: 3px; box-shadow: 0 3px 0 var(--text);
+  font: inherit; font-weight: 700; transition: transform 0.12s, box-shadow 0.12s;
+}
+.ncard-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 0 var(--text); }
+.ncard-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--text); }
+/* time left: a segmented meter along the bottom, like the master meter (pauses while hovered) */
+.ncard-timer { position: absolute; left: 16px; right: 16px; bottom: 8px; height: 4px; }
+.ncard-timer i {
+  display: block; height: 100%; background: var(--hue); transform-origin: left; animation: ncard-life var(--life, 8s) linear both;
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px); mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+}
+.ncard.paused .ncard-timer i { animation-play-state: paused; }
+
+@keyframes ncard-in { from { opacity: 0; transform: translateY(16px); } }
+@keyframes ncard-out { to { opacity: 0; transform: translateX(24px); } }
+@keyframes ncard-life { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .ncard, .ncard.out { animation: none; }
+}
 .toast.out { animation: toast-out 0.3s var(--ease) both; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-14px) scale(0.92); } }
 @keyframes toast-out { to { opacity: 0; transform: translateY(-8px) scale(0.96); } }

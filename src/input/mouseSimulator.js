@@ -23,7 +23,10 @@ export function createMouseSimulator(stageEl, getPlot) {
     shift: false,
     alt: false,
     leftY: 0.5,
+    activeAt: -Infinity, // last move / press / wheel over the stage (hands and mouse work together)
   };
+  const touch = () => { sim.activeAt = performance.now(); };
+  stageEl.addEventListener('pointermove', touch);
 
   const onMove = (e) => {
     const r = stageEl.getBoundingClientRect();
@@ -35,6 +38,7 @@ export function createMouseSimulator(stageEl, getPlot) {
   };
   stageEl.addEventListener('pointerdown', (e) => {
     if (!sim.enabled) return;
+    touch();
     onMove(e);
     if (e.shiftKey) return; // shift = left hand
     sim.down = true;
@@ -50,6 +54,7 @@ export function createMouseSimulator(stageEl, getPlot) {
     'wheel',
     (e) => {
       if (!sim.enabled) return;
+      touch();
       e.preventDefault();
       sim.scale = Math.min(0.3, Math.max(0.09, sim.scale * Math.exp(-e.deltaY * 0.0012)));
     },
@@ -85,6 +90,10 @@ export function createMouseSimulator(stageEl, getPlot) {
     sim,
     get enabled() {
       return sim.enabled;
+    },
+    /** In use right now: a button held, or moved / scrolled over the stage within `holdMs`. */
+    isActive(now, holdMs) {
+      return sim.enabled && (sim.down || now - sim.activeAt < holdMs);
     },
     setEnabled(v) {
       sim.enabled = v;
