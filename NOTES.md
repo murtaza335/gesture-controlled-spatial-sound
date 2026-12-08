@@ -180,3 +180,21 @@ Screen refresh rate: ___ Hz
 - **Fallback:** no `Worker` / `createImageBitmap` / `OffscreenCanvas`, `?worker=0`, a load error, or no ready within `WORKER_READY_MS` → the in-page trackers. A worker that errors later hands each tracker over to an in-page one. The worker is terminated when its last tracker closes. The debug panel shows `GPU (worker)` or `GPU (main)`.
 - **Checked in Chrome (production build, `vite preview`, a canvas stream standing in for the webcam, no hands in view):** both models load on the GPU in the worker (hand + face in ~0.35 s from the HTTP cache); detection ~20–30 ms (hand) and ~15–20 ms (face) per frame in the worker; with the camera on, **render 60 fps, tracking ~29 fps, `GPU (worker)`**. With `?worker=0` the same scene showed **render 46 fps, `GPU (main)`**. Head tracking loaded in the same worker (`GPU (worker)`).
 - **Not verified:** real hands and a real face (needs a webcam and a person), Firefox, and that no worker lingers after toggling (DevTools → Sources → Threads).
+
+### P4 follow-up: worker tracking off by default (2026-12-08)
+The user reported the app lagging *more* after P1–P4, only with the camera on **and** the 3D view running. Measured on the user's laptop (Intel Raptor Lake UHD iGPU, 12 cores, 60 Hz screen, HP True Vision webcam), Chrome, production builds, demo playing, a 12 s clip of the user's real hand replayed as the camera:
+
+| Build | Render fps | Frames > 40 ms (12 s) | Hand detections/s | ms per detection |
+|---|---|---|---|---|
+| Before P1 (`fa3489c`) | 29–43 | 52 | 15 | ~35 |
+| P4 worker, GPU delegate | 60 | 1 | ~8 | 60–90 |
+| P4 worker, CPU delegate | 60 | 0 | ~9 | 60–90 |
+| P4 worker, `VideoFrame` instead of `ImageBitmap` | 23–60 | 18 | ~7 | 70–560 |
+| **In page (now the default)** | **~45, steady** | **3** | **15** | **~31** |
+
+- **Finding:** with a hand in view, detection in the worker is about twice as slow as in the page, whichever delegate or frame type, so the hand is followed at half the rate with twice the delay. That is the lag. With *no* hand in view (the P4 check above) the worker looked fine; the landmark stage is what slows down there. Smooth drawing doesn't make up for hands lagging in a hand-controlled app.
+- **Change:** `CONFIG.PERF.TRACK_IN_WORKER = false`. `?worker=1` turns the worker on for a page load, `?worker=0` off. The worker code stays for machines where it may help (untested: discrete GPUs, Apple silicon).
+- **Detail tier doesn't fix the in-page hitch:** forcing medium or low detail gave the same ~45 fps; the hitch is the ~30 ms detection itself, one per camera frame.
+- **The webcam delivers 15 fps**, although `getSettings()` reports 30 (`exposureMode: continuous`: it slows down to gather light). Hand updates are capped at 15/s by that, in every build. More light on the hands should raise it.
+- **Plan assumptions that don't hold on this laptop:** 60 Hz screen (the frame cap gains nothing), one GPU (`powerPreference` changes nothing), a 30 fps-max webcam (the camera cap changes nothing). Mouse mode was 60 fps with ~3 ms of work per frame before and after.
+- **Bug, not fixed:** in `npm run dev` the worker fails to start (`ModuleFactory not set`: the module-worker `importScripts` stand-in doesn't satisfy the loader) and falls back to the page. Harmless while the worker is off by default; fix it before turning the worker on again.

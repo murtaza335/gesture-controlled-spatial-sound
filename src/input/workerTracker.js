@@ -2,8 +2,13 @@
 //   createHandTracker(videoEl) → { stats, getFrame(now), close() }        (handTracker.js)
 //   createHeadTracker(videoEl) → { stats, getSample(now), close() }       (headTracker.js)
 // Drawing no longer waits for detection. If the worker can't start (no Worker / createImageBitmap / OffscreenCanvas,
-// an error, or no "ready" within CONFIG.PERF.WORKER_READY_MS), or with ?worker=0 in the URL, the in-page trackers run
-// unchanged. A worker that fails later hands over to them too.
+// an error, or no "ready" within CONFIG.PERF.WORKER_READY_MS), the in-page trackers run unchanged. A worker that fails
+// later hands over to them too.
+//
+// OFF by default (CONFIG.PERF.TRACK_IN_WORKER): measured on an Intel iGPU laptop with a real hand and the 3D view on,
+// the worker kept drawing at 60 fps but tracked the hand at ~8 Hz with 60–90 ms per detection, against 15 Hz (every
+// camera frame) and ~30 ms in the page. Hands lagging behind is worse than the 3D skipping a refresh per camera frame.
+// ?worker=1 turns it on for a page load, ?worker=0 off.
 import { CONFIG } from '../config.js';
 import { createHandFrameBuilder } from './handFrame.js';
 import { matrixToPose } from '../mapping/headPose.js';
@@ -15,11 +20,13 @@ const abs = (path) => new URL(`${BASE}${path}`, location.href).href;
 
 function workerAllowed() {
   if (typeof Worker === 'undefined' || typeof createImageBitmap === 'undefined' || typeof OffscreenCanvas === 'undefined') return false;
+  let q = null;
   try {
-    return new URLSearchParams(location.search).get('worker') !== '0';
-  } catch {
-    return true;
-  }
+    q = new URLSearchParams(location.search).get('worker');
+  } catch {}
+  if (q === '0') return false;
+  if (q === '1') return true;
+  return !!CONFIG.PERF.TRACK_IN_WORKER;
 }
 
 // ---------- the shared worker ("hub"): one per video element, alive while a tracker uses it ----------

@@ -123,6 +123,7 @@ export const CONFIG = {
     FRAME_TOLERANCE_MS: 1.5, // a frame this close to due is drawn (timing jitter)
     ANALYSE_HZ: 30, // how often the visuals re-read each sound's analyser
     CAMERA_FPS: 30,
+    TRACK_IN_WORKER: false, // hand/head detection in a Web Worker: smoother drawing but slower hand updates on iGPU laptops (NOTES.md); ?worker=1 to try
     WORKER_READY_MS: 15000, // the tracking worker must report ready within this, or the in-page trackers take over
   },
   // Anonymous usage analytics (ANALYTICS_PLAN.md)
