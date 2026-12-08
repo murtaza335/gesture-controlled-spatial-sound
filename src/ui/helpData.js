@@ -16,8 +16,8 @@ export const HELP = [
   {
     title: 'Moving sounds',
     items: [
-      { q: 'How do I move a sound?', a: 'Drag a ball on the stage with the mouse. The wheel brings it nearer or farther. With your hands, pinch near it with your right hand and move.' },
-      { q: 'How do I use my hands instead of the mouse?', a: 'Open <b>Setup → Control</b> and choose <b>Hands</b>, then allow the camera. Right hand: pinch to grab, swipe to change track. Left hand: hold up 1–5 fingers to pick a setting, pinch and drag to change it, make a fist to reset.', k: 'camera gesture' },
+      { q: 'How do I move a sound?', a: 'Drag a ball with the mouse, on the flat map or in the 3D room. The wheel brings it nearer or farther. With the camera on, pinch near it with your right hand and move; the mouse still works then too.' },
+      { q: 'How do I use my hands instead of the mouse?', a: 'Press <b>Camera</b> at the top (or <kbd>M</kbd>) and allow the camera. That is all: the app starts following your hand straight away, and the mouse keeps working too. Right hand: pinch to grab, swipe to change track. Left hand: hold up 1–5 fingers to pick a setting, pinch and drag to change it, make a fist to reset.', k: 'camera gesture' },
       { q: 'How do I make sounds circle around me?', a: 'Open the <b>Move</b> tool on the left and turn on <b>Auto-orbit</b>, or press <kbd>G</kbd>.', k: 'orbit spin rotate' },
       { q: 'How do I copy a sound?', a: 'Open the <b>Sounds</b> tool and press <b>Copy sound</b>, or press <kbd>+</kbd>. Press <kbd>Delete</kbd> to remove a copy.', k: 'clone duplicate' },
       { q: 'How do I switch between the map and the 3D view?', a: 'Press <kbd>V</kbd> or press <b>Swap view</b> on the small window.' },
@@ -49,7 +49,7 @@ export const HELP = [
       { q: 'How do I turn on head tracking?', a: 'Open <b>Setup → Control → Head tracking</b>, or press <kbd>T</kbd>. Press <kbd>Z</kbd> to recentre.', k: 'camera head' },
       { q: 'How do I use it without looking at the screen?', a: 'Open <b>Setup → More</b> and turn on <b>Audio cues &amp; speech</b> (<kbd>A</kbd>) and <b>Screen off</b> (<kbd>X</kbd>).', k: 'accessibility blind screen reader' },
       { q: 'How do I record what I hear?', a: 'Press <b>Record</b> at the top (or <kbd>R</kbd>). Extra options are in <b>Setup → More</b>. Recording is off while a live tab is connected.' },
-      { q: 'How do I see the quick tour again?', a: 'Open <b>Setup → More</b> and press <b>Quick tour</b>.', k: 'tutorial intro guide' },
+      { q: 'How do I see the quick tour again?', a: 'Open <b>Setup → More</b> and press <b>Quick tour</b>. It also brings back the one-time tips that explain each feature the first time you use it.', k: 'tutorial intro guide tips' },
     ],
   },
   {

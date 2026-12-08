@@ -31,8 +31,11 @@ import { createEarcons } from './audio/earcons.js';
 import { createAccessibility } from './ui/accessibility.js';
 import { createLogger } from './study/logger.js';
 import { resetExperience } from './state/resetExperience.js';
+import { defaults as djDefaults } from './state/djSettings.js';
 import { createEntryCard } from './ui/entryCard.js';
 import { needsCamera } from './mapping/entryMode.js';
+import { pickInputSource, createNoHandNudge, MOUSE_HOLD_MS } from './mapping/inputSource.js';
+import { createCoach } from './ui/coach.js';
 import { screenToRay, pickSound, pointOnSphere } from './mapping/picking.js';
 import { fovFor } from './mapping/viewPose.js';
 import { createTaskRunner } from './study/taskRunner.js';
@@ -147,7 +150,7 @@ let camProbe = { supported: !!navigator.mediaDevices?.getUserMedia, hasDevice: n
 const camBtn = $('btnCam');
 function renderCam() {
   if (!camBtn) return;
-  const s = cameraStatus({ ...camProbe, on: !!videoEl.srcObject?.active, busy: camBusy });
+  const s = cameraStatus({ ...camProbe, on: !!videoEl.srcObject?.active, busy: camBusy, use: store.state.head.enabled ? 'head' : 'hands' });
   camBtn.dataset.state = s.state;
   camBtn.title = s.title;
   camBtn.setAttribute('aria-pressed', String(s.state === 'on'));
@@ -160,6 +163,9 @@ async function refreshCam() {
   renderCam();
 }
 
+/** The button on "needs 3D" messages: turns the 3D room back on (the person then tries again). */
+const needs3d = { label: 'Turn on 3D', onClick: () => actions.setQuality('high') };
+const needs3dCard = { title: '3D is off', icon: 'cube' };
 const actions = {
   focus: (id) => {
     lastPanelUse = performance.now();
@@ -218,7 +224,7 @@ const actions = {
         countdownTimer = null;
         if (recorder.state === 'recording') {
           store.set({ recording: { ...store.state.recording, phase: 'recording' } });
-          ui.toast('Recording. Press R to stop', { ms: 2000 });
+          ui.toast('Recording. Press R to stop', { ms: 2000, tip: 'record' });
         }
       }
     }, 1000);
@@ -239,7 +245,7 @@ const actions = {
     engine.setSpatialMode(mode);
     store.set({ spatialMode: mode });
     analytics.track('spatial_mode_changed', { mode });
-    ui.toast(mode === 'hrtf' ? '3D binaural (HRTF)' : 'Plain stereo', { ms: 1400 });
+    ui.toast(mode === 'hrtf' ? 'Headphones (3D): sounds all around you' : 'Plain stereo: left and right only', { ms: 1800, tip: 'spatial' });
   },
   /** Orbs (each sound from its own spot) or Speakers (the club's six speakers). Speakers need the club world and 3D sound. */
   setOutput(mode) {
@@ -262,7 +268,7 @@ const actions = {
     engine.setOutput(mode);
     store.set({ outputMode: mode });
     analytics.track('output_changed', { mode });
-    ui.toast(mode === 'speakers' ? 'Speakers: sound comes from the club speakers' : 'Orbs: each sound comes from its own spot', { ms: 1800 });
+    ui.toast(mode === 'speakers' ? 'Speakers: sound comes from the club speakers' : 'Orbs: each sound comes from its own spot', { ms: 1800, tip: mode === 'speakers' ? 'output' : null });
   },
   toggleOutput() {
     actions.setOutput(store.state.outputMode === 'orbs' ? 'speakers' : 'orbs');
@@ -270,56 +276,79 @@ const actions = {
   toggleSpatial() {
     actions.setSpatialMode(store.state.spatialMode === 'hrtf' ? 'stereo' : 'hrtf');
   },
-  setInputMode(mode) {
+  setInputMode(mode, { silent = false } = {}) {
     if (mode === 'camera' && !hasCamera) {
-      ui.toast('No camera available. Press Start with camera on the start screen after allowing access.', { warn: true });
-      ui.setSeg(ui.els.inputSeg, store.state.inputMode);
+      // choosing Hands with the camera off simply turns the camera on (same as the toolbar button)
+      ui.setSeg(ui.els.inputSeg, store.state.inputMode); // shows Hands once the camera is really running
+      actions.startHands('settings');
       return;
     }
     controllerReset();
+    let headPaused = false;
     if (mode === 'camera' && headAddon?.enabled) {
       // hand gestures and head tracking can't share the camera: the add-on steps aside
       const r = requestInput({ headOn: true, mode });
-      if (r.turnHeadOff) headAddon.disable(performance.now());
+      if (r.turnHeadOff) {
+        headAddon.disable(performance.now());
+        headPaused = true;
+      }
     }
-    mouse.setEnabled(mode === 'mouse');
+    mouse.setEnabled(true); // the mouse always works, also with hand control on
+    handSrc = 'camera';
     store.set({ inputMode: mode });
     ui.els.camCard.classList.toggle('hidden', false);
-    ui.toast(mode === 'mouse' ? 'Mouse mode — click-drag near a sound, wheel = depth' : 'Camera mode', { ms: 2200 });
+    if (silent) return;
+    if (mode === 'camera') {
+      ui.toast(
+        `Hold up your right hand and pinch a ball to grab it. Swipe to change track. The mouse still works.${headPaused ? ' Head tracking is off now, because hands need the camera.' : ''}`,
+        { ms: 8000, card: { title: 'Hands on', icon: 'hand' } },
+      );
+    } else {
+      ui.toast('Mouse: drag a ball to move it. Scroll over it to bring it nearer or farther.', { ms: 3500 }); // a quick note: the mouse needs no introduction
+    }
+  },
+  /** Camera on + hand tracking (toolbar button, Setup → Hands, the M key). Reuses the camera if head tracking has it. */
+  async startHands(context = 'toolbar') {
+    if (camBusy) return false;
+    camBusy = true;
+    renderCam();
+    ui.toast('Starting the camera… allow it if the browser asks.', { ms: 2500 });
+    try {
+      if (!videoEl.srcObject?.active) await startCamera(videoEl);
+      tracker ??= await createHandTracker(videoEl);
+      hasCamera = true;
+      analytics.track('camera_started', { context });
+      actions.setInputMode('camera');
+      return true;
+    } catch (err) {
+      console.warn(err);
+      analytics.track('camera_failed', { context, reason: reasonFromError(err) });
+      if (!store.state.head.enabled) stopCamera(videoEl);
+      tracker = null;
+      hasCamera = false;
+      ui.toast(`${err.code ? err.message : 'The camera could not start.'} You can keep using the mouse.`, { warn: true, ms: 9000, card: { title: 'Camera problem', icon: 'camera' } });
+      return false;
+    } finally {
+      camBusy = false;
+      await refreshCam();
+    }
   },
   /** Toolbar camera button: off → on starts the camera and hand tracking; on → off releases the camera and goes to mouse. */
   async toggleCamera() {
     if (camBusy) return;
     if (videoEl.srcObject?.active) {
-      if (store.state.head.enabled) await actions.setHeadTracking(false); // head tracking shares the camera
-      actions.setInputMode('mouse');
+      const headWasOn = store.state.head.enabled;
+      if (headWasOn) await actions.setHeadTracking(false, { silent: true }); // head tracking shares the camera
+      actions.setInputMode('mouse', { silent: true });
       tracker?.close?.();
       tracker = null;
       hasCamera = false;
       stopCamera(videoEl);
-      ui.toast('Camera off. Using the mouse.', { ms: 2200 });
+      ui.toast(`Camera off${headWasOn ? ': head tracking and hand control stopped' : ''}. Use the mouse: drag a ball to move it.`, { ms: 3500 });
       renderCam();
       return;
     }
-    camBusy = true;
-    renderCam();
-    try {
-      await startCamera(videoEl);
-      tracker ??= await createHandTracker(videoEl);
-      hasCamera = true;
-      analytics.track('camera_started', { context: 'toolbar' });
-      actions.setInputMode('camera');
-    } catch (err) {
-      console.warn(err);
-      analytics.track('camera_failed', { context: 'toolbar', reason: reasonFromError(err) });
-      stopCamera(videoEl);
-      tracker = null;
-      hasCamera = false;
-      ui.toast(err.code ? err.message : 'Camera could not start.', { warn: true, ms: 6000 });
-    } finally {
-      camBusy = false;
-      await refreshCam();
-    }
+    await actions.startHands('toolbar');
   },
   toggleInput() {
     actions.setInputMode(store.state.inputMode === 'mouse' ? 'camera' : 'mouse');
@@ -328,7 +357,7 @@ const actions = {
   nudgeSpeed: (dir) => { analytics.track('dj_action_used', { action: 'nudge_speed' }); analytics.feature('dj:speed'); return dj.f.transport?.nudgeSpeed(dir); },
   toggleSpin: () => { analytics.track('dj_action_used', { action: 'spin_toggle' }); analytics.feature('dj:spin'); return dj.f.spin?.toggle(); },
   openMixer: () => { analytics.track('dj_tool_opened', { tool: 'mixer' }); analytics.feature('dj:mixer'); return dj.openTab('mixer'); },
-  startTour: () => { analytics.track('tour_started'); return tour.start({ force: true }); },
+  startTour: () => { analytics.track('tour_started'); ui.resetTips(); return tour.start({ force: true }); }, // the tour also brings the first-time tips back
   openTool: (i) => { analytics.track('dj_tool_opened', { tool: TOOLS[i]?.id ?? 'none' }); analytics.feature('tool:' + (TOOLS[i]?.id ?? 'none')); return tools.open(TOOLS[i]?.id ?? null); },
   killBand: (band) => { analytics.track('dj_action_used', { action: 'kill_band' }); analytics.feature('dj:kill'); return dj.f.mixer?.kill(band); },
   cloneFocused: () => { analytics.track('dj_action_used', { action: 'clone' }); analytics.feature('clone'); return controller.cloneSource(); },
@@ -365,7 +394,7 @@ const actions = {
     a11y.track(name);
     logger.log('track_change', { extra: { name } });
   },
-  async setHeadTracking(on) {
+  async setHeadTracking(on, { silent = false } = {}) {
     if (headBusy || !store.state.started || on === store.state.head.enabled) return;
     if (on) {
       if (store.state.study.running) {
@@ -391,7 +420,7 @@ const actions = {
         mouse.setEnabled(true);
         store.set({ inputMode: next.inputMode });
         ui.els.camCard.classList.remove('hidden');
-        ui.toast('Head tracking on. Hand gestures are paused: use the mouse.', { ms: 3500 });
+        ui.toast(`Turn your head and the sound turns with you. Move balls with the mouse.${next.restore === 'camera' ? ' Hand gestures are paused while head tracking has the camera.' : ''}`, { ms: 8000, card: { title: 'Head tracking on', icon: 'head' } });
         analytics.track('head_tracking_toggled', { on: true });
         analytics.feature('head_tracking');
       } catch (err) {
@@ -404,8 +433,8 @@ const actions = {
       if (store.state.immersive) await actions.setImmersive(false); // immersive mode needs head tracking
       headAddon.disable(performance.now());
       const next = disableHead({ restore: headRestore, hasHandTracker: !!tracker });
-      actions.setInputMode(next.inputMode);
-      ui.toast('Head tracking off', { ms: 1600 });
+      actions.setInputMode(next.inputMode, { silent: true });
+      if (!silent) ui.toast(next.inputMode === 'camera' ? 'Head tracking off. Hands are back: pinch a ball to grab it.' : 'Head tracking off. Drag a ball with the mouse to move it.', { ms: 3500 });
       analytics.track('head_tracking_toggled', { on: false });
     }
   },
@@ -424,7 +453,7 @@ const actions = {
   },
   setInside(on) {
     if (on && store.state.quality === 'low') {
-      ui.toast('Inside view needs the 3D view: switch Visuals to High', { warn: true });
+      ui.toast('The inside view needs the 3D room, which is off right now (Light mode).', { warn: true, ms: 8000, action: needs3d, card: needs3dCard });
       ui.setSeg($('camSeg'), 'outside');
       return;
     }
@@ -525,12 +554,14 @@ const actions = {
     if (on) {
       if (store.state.study.running) return ui.toast('Watch mode is off during study runs', { warn: true });
       if (store.state.immersive) await actions.setImmersive(false);
-      if (!scene3 || store.state.quality !== 'high') return ui.toast('Watch mode needs the 3D room: switch Picture to Full 3D in Setup', { warn: true });
+      if (!scene3) return ui.toast("Watch mode needs the 3D room, which this browser can't show.", { warn: true });
+      if (store.state.quality !== 'high') return ui.toast('Watch mode needs the 3D room, which is off right now (Light mode).', { warn: true, ms: 8000, action: needs3d, card: needs3dCard });
       watchPrev = { view: store.state.view };
       ui.showSettings(false);
       ui.showHelp(false);
       appEl.classList.add('watch');
       store.set({ watch: true, view: '3d' });
+      ui.toast(null, { tip: 'watch' });
       analytics.track('watch_mode_toggled', { on: true });
       analytics.feature('watch');
       watchMode.show(true);
@@ -589,6 +620,7 @@ const actions = {
       run();
     } else actions.setWorld(plan.world);
     ui.toast([`${preset.label}`, ...plan.notes].join(' · '), { ms: 2200 });
+    ui.toast(null, { tip: 'preset' });
     analytics.track('preset_applied', { preset_id: id });
     analytics.feature('preset');
   },
@@ -607,6 +639,7 @@ const actions = {
     analytics.world(w);
     if (w !== 'dj' && store.state.outputMode === 'speakers') actions.setOutput('orbs'); // the speakers are in the club
     ui.toast(WORLD_NAMES[w] ?? w, { ms: 1400 });
+    ui.toast(null, { tip: 'world' });
     if (afterWorld) { const run = afterWorld; afterWorld = null; run(); } // a preset's output and room echo
   },
   cycleWorld() {
@@ -618,6 +651,22 @@ const actions = {
     store.set({ room: v });
     analytics.feature('room');
   },
+  /**
+   * Back to the sound as it comes in (the shared tab or the track as recorded): every mixer effect off, normal speed,
+   * no auto-orbit, no room echo, no mute or solo, and each sound's tone and spot as the track brought them.
+   * The look of the room, the tempo and the hot cues are left alone: they don't change the sound.
+   */
+  resetSound() {
+    if (storyBlocked()) return;
+    if (store.state.study.running) return ui.toast('The sound is already plain during study runs', { ms: 1800 });
+    analytics.track('dj_action_used', { action: 'reset_sound' });
+    controller.resetSounds();
+    dj.f.mixer?.clearChannels();
+    const { cues: _c, bpm: _b, ...mixer } = djDefaults().mixer;
+    dj.set({ speed: 1, spin: { on: false }, mixer });
+    if (store.state.room !== 0) actions.setRoom(0);
+    ui.toast(engine.isLive ? 'Original sound: you now hear the tab as it plays' : 'Original sound: every effect is off', { ms: 2200 });
+  },
   toggleAttention() {
     if (!store.state.head.enabled) {
       ui.toast('Turn on head tracking first (T)', { warn: true });
@@ -625,12 +674,13 @@ const actions = {
     }
     const on = !store.state.head.attention;
     headAddon.setAttention(on);
-    ui.toast(on ? 'Look to listen on: face a sound to bring it forward' : 'Look to listen off', { ms: 2200 });
+    ui.toast(on ? 'Look to listen on: face a sound to bring it forward' : 'Look to listen off', { ms: 2200, tip: on ? 'attention' : null });
   },
   recentreHead() {
     look.yaw = 0;
     look.pitch = 0;
     if (store.state.head.enabled) headAddon.recentre();
+    ui.toast('Recentred', { ms: 1200, tip: 'recentre' });
   },
   toast: (m, o) => ui.toast(m, o),
   sliderStart: () => {
@@ -716,6 +766,7 @@ const actions = {
       const cap = streamId ? await startTabCapture(streamId) : await startLiveCapture({ silenceTab: hear });
       const idx = engine.addLiveTrack(cap, { hear });
       store.set({ live: { on: true, hear }, tracks: engine.tracks.map((t) => ({ name: t.name })) });
+      coachFacts.ownMusic = true;
       actions.setTrack(idx);
       if (hear && cap.silenced === false) {
         // Chrome says it did not silence the tab: both copies would play (an echo). Say so instead of leaving a mystery.
@@ -776,6 +827,7 @@ const actions = {
       store.set({ tracks: engine.tracks.map((t) => ({ name: t.name })) });
       actions.setTrack(idx);
       ui.toast(`♪ ${store.state.tracks[idx].name} — grab it and move it!`, { ms: 3000 });
+      coachFacts.ownMusic = true;
     } catch (err) {
       console.warn(err);
       ui.toast('This file could not be decoded. Try an MP3, WAV or OGG file.', { warn: true, ms: 5000 });
@@ -783,11 +835,29 @@ const actions = {
   },
   setQuality(q, auto = false) {
     if (q === store.state.quality) return;
+    if (!auto) qualityPinned = true; // the person chose: the frame-rate check never overrides them again
+    const wasView = store.state.view;
     store.set({ quality: q, view: q === 'low' ? 'stage' : store.state.view });
-    ui.toast(
-      q === 'low' ? (auto ? 'Frame rate was low — switched to Light mode (2D only)' : 'Light mode: 2D only') : '3D view on',
-      { warn: auto, ms: auto ? 5000 : 1600 },
-    );
+    if (auto === 'no3d') {
+      ui.toast("This browser can't show the 3D room, so you get the flat map. Everything works the same there.", { warn: true, ms: 9000, card: { title: 'No 3D here', icon: 'flat' } });
+      return;
+    }
+    if (q === 'low' && auto) {
+      ui.toast('Things got slow, so the 3D room was turned off to keep the sound smooth. The flat map works the same way.', {
+        warn: true,
+        card: { title: '3D paused', icon: 'cube' },
+        ms: 12000,
+        action: {
+          label: 'Bring back 3D',
+          onClick: () => {
+            actions.setQuality('high');
+            if (wasView === '3d' && scene3) store.set({ view: '3d' });
+          },
+        },
+      });
+      return;
+    }
+    ui.toast(q === 'low' ? 'Light mode: the flat map only, smoother on slow computers.' : '3D on. Press V to switch between the 3D room and the flat map.', { ms: 2600 });
   },
   /** 'auto' lets the governor choose; 'high' | 'medium' | 'low' forces a detail level. */
   setDetail(mode) {
@@ -798,7 +868,7 @@ const actions = {
   },
   swapView() {
     if (store.state.quality === 'low') {
-      ui.toast('3D is off in Light mode — switch Visuals to High', { warn: true });
+      ui.toast('Light mode is on, so only the flat map is shown. Turn 3D back on to see the room.', { warn: true, ms: 8000, card: needs3dCard, action: { label: 'Turn on 3D', onClick: () => { actions.setQuality('high'); if (scene3) actions.swapView(); } } });
       return;
     }
     if (!scene3) {
@@ -811,7 +881,7 @@ const actions = {
     controller.reset();
     analytics.track('calibration_started');
     calibration.start();
-    ui.toast('Calibration: hold still at each position', { ms: 2500 });
+    ui.toast('Calibration: hold still at each position', { ms: 2500, tip: 'calibration' });
   },
   cancelCalibration() {
     if (!calibration.active) return;
@@ -911,7 +981,7 @@ const story = createStory({
       return false;
     }
     if (!scene3 || store.state.quality !== 'high') {
-      ui.toast('First Night needs the 3D view: switch Visuals to High', { warn: true });
+      ui.toast(scene3 ? 'First Night needs the 3D room, which is off right now (Light mode).' : "First Night needs the 3D room, which this browser can't show.", { warn: true, ms: 8000, action: scene3 ? needs3d : null, card: needs3dCard });
       return false;
     }
     if (idx !== store.state.trackIndex) actions.setTrack(idx, { silent: true });
@@ -989,7 +1059,7 @@ createScene3d($('scene3d'))
   .then((s) => {
     scene3 = s;
     if (!s) {
-      actions.setQuality('low', true);
+      actions.setQuality('low', 'no3d');
       return;
     }
     if (governor.tier !== 'high') s.setDetail(settingsFor(governor.tier)); // a modest machine starts a step down
@@ -1002,51 +1072,59 @@ createScene3d($('scene3d'))
   })
   .catch((err) => {
     console.warn('3D scene failed', err);
-    actions.setQuality('low', true);
+    actions.setQuality('low', 'no3d');
   });
 let lowFpsStreak = 0;
+let qualityPinned = false; // set once the person picks Light / 3D themselves: no automatic switch after that
 // anything the person does counts as input; the 3D controls fade after 3 s without it
 for (const type of ['pointermove', 'pointerdown', 'wheel', 'keydown']) {
   window.addEventListener(type, () => { store.state.lastInputAt = performance.now(); }, { passive: true });
 }
 let carryHeld = null; // while a sound is held with the mouse: re-aims it at the pointer, so looking around carries it
 
-// Drag empty space to look around (inside view). Dragging pulls the world with the pointer. Double-click recentres.
+// Drag a sound to move it (inside and outside 3D views). Drag empty space to look around (inside view only):
+// dragging pulls the world with the pointer. Double-click recentres.
 {
   const el = $('scene3d');
   const V = CONFIG.HEAD.VIEW;
   let drag = null;
   el.style.touchAction = 'none';
-  // 3D picking: the pointer's ray into the room (inside view only)
+  // 3D picking. Inside: the camera sits at the listener's head. Outside (3D as the main view): the camera floats
+  // above and behind, so the scene gives the ray from its own camera.
+  const outside = () => !store.state.head.inside;
+  const pickable = () => !outside() || (store.state.view === '3d' && !!scene3);
+  const PICK_DEG_OUTSIDE = 6; // the camera is ~6 m away outside, so the inside 12° would cover a metre
   const rayAt = (e) => {
     const r = el.getBoundingClientRect();
     const aspect = r.width / Math.max(1, r.height);
-    return screenToRay({
-      ndcX: ((e.clientX - r.left) / r.width) * 2 - 1,
-      ndcY: 1 - ((e.clientY - r.top) / r.height) * 2,
-      camera: view.camera,
-      fov: fovFor(aspect, CONFIG.HEAD.VIEW),
-      aspect,
-    });
+    const ndcX = ((e.clientX - r.left) / r.width) * 2 - 1;
+    const ndcY = 1 - ((e.clientY - r.top) / r.height) * 2;
+    if (outside() && scene3) return scene3.rayAt(ndcX, ndcY);
+    return screenToRay({ ndcX, ndcY, camera: view.camera, fov: fovFor(aspect, CONFIG.HEAD.VIEW), aspect });
   };
+  const pickAt = (e) => pickSound(rayAt(e), store.state.sources, outside() ? PICK_DEG_OUTSIDE : undefined);
   let grabbed3d = false;
   let pointer = null; // last pointer position, so the held sound can follow the view without the mouse moving
   const holdAtPointer = () => {
     const s = store.state.sources.find((x) => x.id === controller.grabbedId);
-    const p = s && pointer && pointOnSphere(rayAt(pointer), s.dist);
+    // outside, the camera is beyond the sphere: keep the sound on the side it is on (and on the rim when off it)
+    const p = s && pointer && pointOnSphere(rayAt(pointer), s.dist, outside() ? s : null);
     if (p) controller.move3d({ az: p.az, el: p.el });
   };
   el.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || !store.state.head.inside) return;
-    const hit = pickSound(rayAt(e), store.state.sources);
+    if (e.button !== 0 || !pickable()) return;
+    const hit = pickAt(e);
     if (hit && controller.grab3d(hit.id)) {
       grabbed3d = true;
       pointer = { clientX: e.clientX, clientY: e.clientY };
-      carryHeld = holdAtPointer;
+      // inside: re-aim every frame, so looking around carries the sound. Outside the camera only drifts on its own,
+      // so following it would make a held sound creep (and re-send its position every frame): pointer moves only.
+      carryHeld = outside() ? null : holdAtPointer;
       el.setPointerCapture(e.pointerId);
       el.style.cursor = 'grabbing';
       return;
     }
+    if (outside()) return; // looking around only means something from inside the head
     drag = { x: e.clientX, y: e.clientY };
     el.setPointerCapture(e.pointerId);
   });
@@ -1058,9 +1136,9 @@ let carryHeld = null; // while a sound is held with the mouse: re-aims it at the
     }
     if (!drag) {
       // the cursor says what a press will do: grab a sound, or look around
-      if (store.state.head.inside) {
-        const over = pickSound(rayAt(e), store.state.sources);
-        el.style.cursor = over ? 'grab' : 'move';
+      if (pickable()) {
+        const over = pickAt(e);
+        el.style.cursor = over ? 'grab' : outside() ? '' : 'move';
         if ((over?.id ?? null) !== store.state.pointerHoverId) store.set({ pointerHoverId: over?.id ?? null });
       }
       return;
@@ -1081,8 +1159,8 @@ let carryHeld = null; // while a sound is held with the mouse: re-aims it at the
   };
   // wheel: distance of the sound being held, or under the pointer
   el.addEventListener('wheel', (e) => {
-    if (!store.state.head.inside) return;
-    const id = controller.grabbedId ?? pickSound(rayAt(e), store.state.sources)?.id;
+    if (!pickable()) return;
+    const id = controller.grabbedId ?? pickAt(e)?.id;
     const s = store.state.sources.find((x) => x.id === id);
     if (!s) return;
     e.preventDefault();
@@ -1152,7 +1230,7 @@ async function start(useCamera) {
     setTimeout(() => offerCamera().finally(() => tour.start({ headIntroActive: headIntro.active })), 1800);
     dj.onTrack(engine.tracks[0].name, 0);
     const mode = hasCamera ? 'camera' : 'mouse';
-    mouse.setEnabled(mode === 'mouse');
+    mouse.setEnabled(true); // the mouse always works, also with hand control on
     store.set({ inputMode: mode });
     if (!hasCamera) ui.els.camCard.classList.remove('hidden');
 
@@ -1259,6 +1337,8 @@ let idleNow = false; // drawing at the idle rate (PERF_PLAN.md P1.1)
 let lastPoseSum = NaN; // sum of all sound positions last frame: a change means something moves by itself
 const frameGate = createFrameGate({ toleranceMs: CONFIG.PERF.FRAME_TOLERANCE_MS });
 let lastRawT = -1;
+let handSrc = 'camera'; // with hand control on: which one is steering right now ('camera' | 'mouse')
+const noHand = createNoHandNudge();
 let smoothed = { t: 0, left: null, right: null };
 const levels = new Map();
 
@@ -1279,6 +1359,62 @@ function animatingNow() {
   const moved = sum !== lastPoseSum;
   lastPoseSum = sum;
   return moved || worldFade.busy || st.watch || st.head.enabled || !!st.live?.on || calibration.active || headIntro.active;
+}
+
+
+// ---------- the coach: notices when someone looks stuck and offers one hint (ui/coach.js) ----------
+const coach = createCoach();
+const coachFacts = { startedAt: null, moves: 0, lastMoveAt: 0, misses: [], toolsOpened: false, ownMusic: false };
+/** One-click buttons for the hints that have an obvious next step. */
+const COACH_ACTIONS = {
+  audioWaiting: { label: 'Start sound', onClick: () => engine.ctx?.resume().catch(() => {}) },
+  paused: { label: 'Play', onClick: () => { if (!store.state.playing) actions.togglePlay(); } },
+  shape: { label: 'Open Mix', onClick: () => actions.openMixer() },
+  ownMusic: { label: 'Add a file', onClick: () => $('fileInput')?.click() },
+};
+store.subscribe((st, patch) => {
+  if ('started' in patch && st.started && coachFacts.startedAt === null) coachFacts.startedAt = performance.now();
+  if ('grabbedSourceId' in patch) {
+    if (st.grabbedSourceId !== null) coachFacts.moves++;
+    else coachFacts.lastMoveAt = performance.now();
+  }
+});
+// a press on the main view that grabs nothing counts as a miss (the small second view does not count)
+for (const [id, view] of [['stage', 'stage'], ['scene3d', '3d']]) {
+  $(id)?.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || store.state.view !== view || (view === '3d' && store.state.head.inside)) return;
+    setTimeout(() => {
+      if (store.state.grabbedSourceId === null) coachFacts.misses.push(performance.now());
+    }, 180);
+  });
+}
+$('rail')?.addEventListener('pointerdown', () => { coachFacts.toolsOpened = true; });
+$('toneBubble')?.addEventListener('pointerenter', () => { coachFacts.toolsOpened = true; });
+function runCoach(now) {
+  const st = store.state;
+  if (coachFacts.startedAt === null) return;
+  coachFacts.misses = coachFacts.misses.filter((t) => now - t < 12000);
+  const offer = $('camOffer');
+  const id = coach.update({
+    now,
+    startedAt: coachFacts.startedAt,
+    quiet: tour.active || !!st.study.running || st.watch || storyLocked || calibration.active || headIntro.active || (offer && !offer.hidden) || document.hidden,
+    busy: controller.grabbing || controller.adjusting,
+    audioWaiting: engine.ctx?.state === 'suspended',
+    playing: !!st.playing,
+    moves: coachFacts.moves,
+    lastMoveAt: coachFacts.lastMoveAt,
+    missesRecent: coachFacts.misses.length,
+    spatialMode: st.spatialMode,
+    inputMode: handSrc === 'mouse' || st.inputMode === 'mouse' ? 'mouse' : 'camera',
+    view: st.view,
+    toolsOpened: coachFacts.toolsOpened,
+    ownMusic: coachFacts.ownMusic || !!st.live?.on,
+    seen: (hint) => ui.tipSeen(hint),
+  });
+  if (!id) return;
+  if (id === 'missedBall') coachFacts.misses = [];
+  ui.toast(null, { tip: id, action: COACH_ACTIONS[id] ?? null });
 }
 
 function loop(now) {
@@ -1304,10 +1440,11 @@ function loop(now) {
     fpsAcc = 0;
     fpsCount = 0;
     ui.setFps(store.state.inputMode === 'camera' ? tracker?.stats.trackFps ?? 0 : renderFps);
+    runCoach(now);
     // performance pass: sustained slow rendering with 3D on → Light mode
     // (immersive mode never drops to 2D: losing the world mid-session is worse than losing detail)
     // (only as a last resort: detail is already at its lowest, nothing was forced by hand, and it is still slow)
-    if (store.state.quality === 'high' && scene3 && !store.state.immersive && !store.state.watch && !document.hidden && !idleNow && now > 6000 && renderFps < 20 && governor.tier === 'low' && !governor.manual) lowFpsStreak++;
+    if (!qualityPinned && store.state.quality === 'high' && scene3 && !store.state.immersive && !store.state.watch && !document.hidden && !idleNow && now > 6000 && renderFps < 20 && governor.tier === 'low' && !governor.manual) lowFpsStreak++;
     else lowFpsStreak = 0;
     if (lowFpsStreak >= 8) {
       lowFpsStreak = 0;
@@ -1319,20 +1456,31 @@ function loop(now) {
   let frame;
   let rawFrame;
   if (store.state.inputMode === 'camera' && tracker) {
+    // hands and mouse together: the hand leads, the mouse takes over while it is being used
+    const mouseActive = mouse.isActive(now, MOUSE_HOLD_MS);
+    handSrc = pickInputSource({ current: handSrc, mouseActive, busy: controller.grabbing || controller.adjusting, calibrating: calibration.active });
     const raw = tracker.getFrame(now);
-    rawFrame = raw;
     if (raw.t !== lastRawT) {
       lastRawT = raw.t;
       smoothed = smoother.apply(raw, now);
     }
-    frame = smoothed;
+    if (noHand.update({ now, watching: !!videoEl.srcObject?.active, handSeen: !!raw.right, mouseActive })) {
+      ui.toast('Sit back a little, face the camera and raise your right hand. The mouse works too.', { ms: 9000, warn: true, card: { title: "Can't see your hand", icon: 'hand' } });
+    }
+    if (handSrc === 'mouse') {
+      rawFrame = mouse.getFrame(now);
+      frame = withScale(rawFrame);
+    } else {
+      rawFrame = raw;
+      frame = smoothed;
+    }
   } else {
     rawFrame = mouse.getFrame(now);
     frame = withScale(rawFrame);
   }
   const gests = recognizer.update(frame, now);
   // only camera gestures count, not mouse-simulated ones; counted per gesture, never one event per frame
-  if (hasCamera && store.state.inputMode === 'camera' && gests.events.length) {
+  if (hasCamera && store.state.inputMode === 'camera' && handSrc === 'camera' && gests.events.length) {
     for (const ev of gests.events) analytics.gesture(ev.type);
   }
   if (calibration.active) {
@@ -1468,6 +1616,23 @@ ui.setSeg(ui.els.outputSeg, 'orbs');
 ui.setSeg(ui.els.inputSeg, 'mouse');
 camBtn?.addEventListener('click', () => actions.toggleCamera());
 store.subscribe((_s, patch) => { if ('head' in patch || 'inputMode' in patch) renderCam(); });
+// first-time tips for the views, whichever way the person got there (V, Swap view, Bring back 3D, I)
+{
+  let prevView = store.state.view;
+  let prevInside = !!store.state.head.inside;
+  store.subscribe((st, patch) => {
+    if (!store.state.started || st.watch || st.study?.running) return;
+    if ('head' in patch && !!st.head.inside !== prevInside) {
+      prevInside = !!st.head.inside;
+      if (prevInside && !st.immersive) ui.toast(null, { tip: 'inside' });
+    }
+    if ('view' in patch && st.view !== prevView) {
+      prevView = st.view;
+      if (st.head.inside) return;
+      ui.toast(null, { tip: st.view === '3d' ? 'view3d' : 'viewMap' });
+    }
+  });
+}
 navigator.mediaDevices?.addEventListener?.('devicechange', refreshCam);
 navigator.permissions?.query({ name: 'camera' }).then((p) => { p.onchange = refreshCam; }).catch(() => {});
 setInterval(renderCam, 1500); // the stream can end by itself (camera unplugged)

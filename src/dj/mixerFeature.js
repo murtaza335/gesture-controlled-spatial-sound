@@ -7,6 +7,7 @@ import { ECHO_BEATS, defaults, loadMixes, saveMixes, mixSubset } from '../state/
 import { formatTime } from '../audio/transport.js';
 import { tapTempo, beatJumpTo, cueAction } from '../audio/mixMath.js';
 import { analyseDue } from '../perf/frameBudget.js';
+import { MIX_PRESETS, mixPreset, matchPreset } from './mixPresets.js';
 
 const dB = fmt.db;
 const pct = fmt.pct;
@@ -59,7 +60,7 @@ export function mixerFeature() {
     if (locked()) { paint(); return dj.ui.toast('The mixer is off during study runs', { warn: true, ms: 1500 }); }
     const on = !dj.settings.mixer.kill[band];
     mset({ kill: { [band]: on } });
-    dj.ui.toast(`${band[0].toUpperCase()}${band.slice(1)} ${on ? 'killed' : 'back'}`, { ms: 700 });
+    dj.ui.toast(`${band[0].toUpperCase()}${band.slice(1)} ${on ? 'killed' : 'back'}`, { ms: 700, tip: on ? 'kill' : null });
   }
 
   function tap() {
@@ -139,6 +140,7 @@ export function mixerFeature() {
     ctl.echoMore.hidden = !(m.echoMix > 0);
     ctl.flangMore.hidden = !(m.flangMix > 0);
     ctl.width.set(m.width);
+    ctl.presets.set(matchPreset(m)); // lit while the mixer still matches it; a turned knob makes it a custom mix
     ctl.bpm.textContent = bpm() > 0 ? `${(Math.round(bpm() * 10) / 10).toFixed(1)} BPM${m.bpm ? ' · tap' : ''}` : '— BPM';
     paintCues();
   }
@@ -148,6 +150,8 @@ export function mixerFeature() {
     kill,
     /** The mute / solo state of one sound, for the picked-sound card. */
     channel: (id) => chan.get(id) ?? { mute: false, solo: false, vol: 1 },
+    /** Every mute and solo off (part of "Original sound"). */
+    clearChannels() { chan.clear(); stripKey = ''; applyChannels(); },
     /** Flips 'mute' or 'solo' for one source (the channel strips repaint from channel() each frame). */
     toggleChannel(id, key) {
       if (locked()) return dj.ui.toast('The mixer is off during study runs', { warn: true, ms: 1500 });
@@ -183,6 +187,17 @@ export function mixerFeature() {
       ctl.flangMix = sl('flangMix', 'Mix', 0, 1, 0.01, 0, pct, 'Flanger level');
       ctl.flangRate = sl('flangRate', 'Rate', 0.05, 5, 0.05, D.flangRate, (v) => `${v.toFixed(2)} Hz`);
       ctl.flangDepth = sl('flangDepth', 'Depth', 0, 1, 0.01, D.flangDepth, pct);
+      ctl.presets = chips({
+        label: 'Mix presets',
+        cls: 'mix-presets',
+        options: MIX_PRESETS.map((p) => ({ id: p.id, label: p.label, title: p.title })),
+        value: null,
+        onChange: (id) => {
+          if (locked()) { paint(); return dj.ui.toast('The mixer is off during study runs', { warn: true, ms: 1500 }); }
+          mset(mixPreset(id));
+          dj.ui.toast(`Mix: ${MIX_PRESETS.find((p) => p.id === id).label}`, { ms: 900 });
+        },
+      });
       ctl.width = sl('width', 'Width', 0, 1.5, 0.01, 1, (v) => (v < 0.02 ? 'Mono' : pct(v)), '0% mono · 100% as recorded · above: wider');
 
             ctl.bpm = h('output', { class: 'readout', text: '' });
@@ -211,6 +226,13 @@ export function mixerFeature() {
         paintMixes();
       };
       page.append(
+        h('div', { class: 'row original-row' }, button({
+          label: '↺ Original sound',
+          cls: 'original-btn',
+          title: 'Turn every sound change off: mixer, speed, orbit, room echo, mutes, and each sound\'s tone and spot. You hear the tab (or track) as it really plays.',
+          onClick: () => dj.actions.resetSound(),
+        })),
+        field('Presets', ctl.presets.el),
         h('div', { class: 'master-meter', title: 'Master peak' }, h('span', { class: 'field-label', text: 'Master' }), h('span', { class: 'meter', 'aria-hidden': 'true' }, ctl.meter)),
         fold('EQ', { key: 'mix.eq' }, ctl.low.el, ctl.mid.el, ctl.high.el, killRow).el,
         fold('Filter', { key: 'mix.filter' }, ctl.filter.el, ctl.res.el).el,
@@ -225,11 +247,6 @@ export function mixerFeature() {
         fold('Saved mixes', { key: 'mix.saved', open: false },
           h('div', { class: 'row' }, ctl.mixName, button({ label: 'Save', onClick: saveMix })),
           ctl.mixList).el,
-        h('div', { class: 'row end' }, button({ label: 'Reset mix', title: 'EQ, filter, echo, flanger and width to neutral', onClick: () => {
-          const { cues, bpm: _b, ...rest } = defaults().mixer;
-          chan.clear(); stripKey = '';
-          mset(rest);
-        } })),
       );
       paintMixes();
       paint();

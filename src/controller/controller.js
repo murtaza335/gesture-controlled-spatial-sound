@@ -138,7 +138,7 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
     if (!created) return null;
     store.set({ sources: [...sources, created], focusedSourceId: created.id });
     stage.burst(created.id, true);
-    ui.toast(`${created.name} added: grab it to move it`, { ms: 1800 });
+    ui.toast(`${created.name} added: grab it to move it`, { ms: 1800, tip: 'clone' });
     logger?.log('clone', { source_id: created.id, extra: { from: from.id } });
     return created;
   }
@@ -155,7 +155,7 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
     engine.removeSource(id);
     const rest = store.state.sources.filter((x) => x.id !== id);
     store.set({ sources: rest, focusedSourceId: rest.some((x) => x.id === s.cloneOf) ? s.cloneOf : rest[0]?.id ?? 0, hoverSourceId: null });
-    ui.toast(`${s.name} removed`, { ms: 1400 });
+    ui.toast(`${s.name} removed`, { ms: 1400, tip: 'remove' });
     logger?.log('clone_remove', { source_id: id });
     return true;
   }
@@ -224,6 +224,20 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
     },
     resetParam(key = store.state.selectedParam) {
       setParam(key, engine.paramDefault(key));
+    },
+    /** Every sound as the track brought it: copies removed, tone settings at their start values, back on its start spot. */
+    resetSounds() {
+      if (grab) grabEnd();
+      adj = null;
+      for (const s of store.state.sources) if (s.cloneOf !== undefined) engine.removeSource(s.id);
+      const sources = store.state.sources.filter((s) => s.cloneOf === undefined);
+      const stems = engine.currentTrack?.stems ?? [];
+      for (const s of sources) {
+        for (const key of PARAM_KEYS) setParam(key, engine.paramDefault(key), [s]);
+        const home = stems[s.id];
+        if (home) setPosition(s.id, { az: home.az, el: home.el, dist: home.dist });
+      }
+      store.set({ sources, focusedSourceId: sources.some((s) => s.id === store.state.focusedSourceId) ? store.state.focusedSourceId : sources[0]?.id ?? 0, grabbedSourceId: null, hoverSourceId: null });
     },
 
     /** Called once per frame. */
@@ -321,7 +335,7 @@ export function createController({ store, engine, stage, ui, actions, a11y, logg
       }
 
       const h = hintFor({
-        mode: st.inputMode,
+        mode: frame?.source === 'mouse' ? 'mouse' : st.inputMode, // the mouse can steer with hand control on too
         adjusting: adj ? PARAMS[adj.key].label : null,
         grabbed: grab ? sourceById(grab.id)?.name ?? 'sound' : null,
         hasCursor: !!cursor,

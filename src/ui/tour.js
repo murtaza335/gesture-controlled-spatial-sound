@@ -10,6 +10,8 @@ export function tourSteps(inputMode) {
     {
       target: '#main',
       place: 'center',
+      // the bright window is the main view only: the small second view, the camera preview and the bubbles stay dimmed
+      dim: ['.main[data-view="3d"] #stageWrap', '.main[data-view="stage"] #sceneWrap', '#camCard', '#toneBubble', '#btnSettings'],
       title: 'The stage',
       text: inputMode === 'camera'
         ? 'You are in the centre. Pinch a coloured ball with your right hand and move it to place the sound.'
@@ -45,14 +47,27 @@ export function createTour({ store, hostEl = document.body }) {
   const veil = h('div', { class: 'tour-veil', hidden: true, 'aria-hidden': 'true' });
   hostEl.append(veil, card);
 
-  /** Blur and dim everything except a window around the tip's target. */
-  function spotlight(el) {
+  /**
+   * Blur and dim everything except a window around the tip's target. `dimSel`: things inside that window that
+   * should stay dimmed (each is cut to the window, so the even-odd fill puts the veil back over exactly that part).
+   */
+  function spotlight(el, dimSel = []) {
     if (!el) { veil.style.clipPath = 'none'; return; }
     const r = el.getBoundingClientRect();
     const pad = 8;
     const x1 = Math.max(0, r.left - pad), y1 = Math.max(0, r.top - pad);
     const x2 = Math.min(innerWidth, r.right + pad), y2 = Math.min(innerHeight, r.bottom + pad);
-    veil.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${x1}px ${y1}px, ${x1}px ${y2}px, ${x2}px ${y2}px, ${x2}px ${y1}px, ${x1}px ${y1}px)`;
+    const rect = (a, b, c, d) => `${a}px ${b}px, ${a}px ${d}px, ${c}px ${d}px, ${c}px ${b}px, ${a}px ${b}px`;
+    const patches = [];
+    for (const sel of dimSel) {
+      for (const d of document.querySelectorAll(sel)) {
+        const q = d.getBoundingClientRect();
+        if (!q.width || !q.height || getComputedStyle(d).display === 'none') continue;
+        const a = Math.max(x1, q.left), b = Math.max(y1, q.top), c = Math.min(x2, q.right), e = Math.min(y2, q.bottom);
+        if (c > a && e > b) patches.push(`${rect(a, b, c, e)}, ${x1}px ${y1}px`); // back to the window's corner, so the bridge lines cancel
+      }
+    }
+    veil.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${[rect(x1, y1, x2, y2), ...patches].join(', ')})`;
   }
 
   function place(el, p) {
@@ -88,7 +103,7 @@ export function createTour({ store, hostEl = document.body }) {
     veil.hidden = false;
     card.classList.toggle('travel', moving);
     if (el) place(el, s.place);
-    spotlight(el);
+    spotlight(el, s.dim);
     if (moving) {
       card.classList.remove('wobble'); void card.offsetWidth; card.classList.add('wobble');
     }
@@ -108,7 +123,7 @@ export function createTour({ store, hostEl = document.body }) {
   function onKey(e) {
     if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); end(); }
   }
-  function onResize() { if (step >= 0) { const el = document.querySelector(steps[step].target); if (el) place(el, steps[step].place); spotlight(el); } }
+  function onResize() { if (step >= 0) { const el = document.querySelector(steps[step].target); if (el) place(el, steps[step].place); spotlight(el, steps[step].dim); } }
   skip.addEventListener('click', end);
   next.addEventListener('click', () => (step >= steps.length - 1 ? end() : show(step + 1)));
 

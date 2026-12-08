@@ -73,3 +73,31 @@ describe('pointOnSphere', () => {
     expect(p.az).toBeCloseTo((Math.asin(0.5 / 2) * 180) / Math.PI, 6); // a camera 0.5 m to the right sees the sphere 14.5° to the right
   });
 });
+
+describe('pointOnSphere from outside the sphere (outside 3D view)', () => {
+  // a camera above and behind the listener, looking down towards the origin, as the outside view does
+  const origin = { x: 0, y: 2.5, z: 5.5 };
+  const toward = (p) => {
+    const v = { x: p.x - origin.x, y: p.y - origin.y, z: p.z - origin.z };
+    const l = Math.hypot(v.x, v.y, v.z);
+    return { origin, dir: { x: v.x / l, y: v.y / l, z: v.z / l } };
+  };
+  it('without a hint it keeps the far crossing (the inside-view rule)', () => {
+    expect(pointOnSphere(toward({ x: 0, y: 0, z: -2 }), 2).az).toBeCloseTo(0, 5); // far root: in front
+  });
+  it('keeps a sound in front on the front side', () => {
+    const p = pointOnSphere(toward({ x: 0.3, y: 0, z: -2 }), 2, { az: 0, el: 0 });
+    expect(Math.abs(p.az)).toBeLessThan(90);
+    expect(p.az).toBeGreaterThan(0);
+  });
+  it('keeps a sound behind on the back side (the near crossing)', () => {
+    const p = pointOnSphere(toward({ x: 0.3, y: 0, z: 2 }), 2, { az: 180, el: 0 });
+    expect(Math.abs(p.az)).toBeGreaterThan(90);
+  });
+  it('slides along the rim when the pointer is off the sphere', () => {
+    const p = pointOnSphere(toward({ x: 6, y: 0, z: 0 }), 2, { az: 80, el: 0 });
+    expect(p).not.toBeNull();
+    expect(p.dist).toBe(2);
+    expect(p.az).toBeGreaterThan(45);
+  });
+});

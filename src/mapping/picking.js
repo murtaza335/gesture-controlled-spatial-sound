@@ -54,16 +54,38 @@ export function pickSound(ray, sources, maxDeg = 12) {
   return best;
 }
 
-/** Where the ray meets a sphere of radius `dist` round the listener (the room origin): { az, el, dist }, or null. */
-export function pointOnSphere(ray, dist) {
+/**
+ * Where the ray meets a sphere of radius `dist` round the listener (the room origin): { az, el, dist }, or null.
+ * Without `near`: the far root (the camera is inside the sphere, as in the inside view).
+ * With `near` ({az, el}, e.g. where the held sound is now; the camera may be outside the sphere): of the two
+ * crossings, the one nearer `near`, so a sound never jumps to the other side; and when the ray misses the sphere,
+ * the point of the sphere nearest the ray (the sound slides along the rim instead of stopping).
+ */
+export function pointOnSphere(ray, dist, near = null) {
   const o = ray.origin;
   const d = ray.dir;
   const b = dot(o, d);
   const c = dot(o, o) - dist * dist;
   const disc = b * b - c;
-  if (disc < 0) return null;
-  const t = -b + Math.sqrt(disc); // the far root: the camera is inside the sphere
-  if (t < 0) return null;
-  const p = { x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t };
-  return { az: Math.atan2(p.x, -p.z) * DEG, el: Math.asin(Math.min(1, Math.max(-1, p.y / dist))) * DEG, dist };
+  const at = (t) => ({ x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t });
+  const toSph = (p) => {
+    const l = Math.hypot(p.x, p.y, p.z) || 1;
+    return { az: Math.atan2(p.x, -p.z) * DEG, el: Math.asin(Math.min(1, Math.max(-1, p.y / l))) * DEG, dist };
+  };
+  if (!near) {
+    if (disc < 0) return null;
+    const t = -b + Math.sqrt(disc); // the far root: the camera is inside the sphere
+    if (t < 0) return null;
+    return toSph(at(t));
+  }
+  if (disc < 0) return toSph(at(Math.max(0, -b))); // the ray's closest approach, pushed out onto the sphere
+  const q = Math.sqrt(disc);
+  const roots = [-b - q, -b + q].filter((t) => t >= 0);
+  if (!roots.length) return null;
+  const n = sphericalToCartesian(near.az, near.el, dist);
+  const gap = (t) => {
+    const p = at(t);
+    return (p.x - n.x) ** 2 + (p.y - n.y) ** 2 + (p.z - n.z) ** 2;
+  };
+  return toSph(at(roots.reduce((a, t) => (gap(t) < gap(a) ? t : a))));
 }

@@ -264,8 +264,18 @@ export async function createScene3d(canvas) {
     avatar.group.visible = false; // the main view (inside the figure's head) never draws it
   }
 
+  const rayDir = new THREE.Vector3();
   return {
     resize,
+    /**
+     * The pointer's ray in room metres, from the camera as last drawn (outside or inside view).
+     * ndcX/ndcY run from -1 (left / bottom) to +1 (right / top). Same shape as mapping/picking.js screenToRay.
+     */
+    rayAt(ndcX, ndcY) {
+      rayDir.set(ndcX, ndcY, 0.5).unproject(camera).sub(camera.position).normalize();
+      const o = camera.position;
+      return { origin: { x: o.x / SCALE, y: o.y / SCALE, z: o.z / SCALE }, dir: { x: rayDir.x, y: rayDir.y, z: rayDir.z } };
+    },
     /** Calls back when the graphics context is lost and when it is restored: ({onLost, onRestored}). */
     onContext(cb) {
       rend.onContext({ onLost: cb.onLost, onRestored: () => { resize(); cb.onRestored?.(); } });
