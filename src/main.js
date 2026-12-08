@@ -31,6 +31,7 @@ import { createEarcons } from './audio/earcons.js';
 import { createAccessibility } from './ui/accessibility.js';
 import { createLogger } from './study/logger.js';
 import { resetExperience } from './state/resetExperience.js';
+import { defaults as djDefaults } from './state/djSettings.js';
 import { createEntryCard } from './ui/entryCard.js';
 import { needsCamera } from './mapping/entryMode.js';
 import { pickInputSource, createNoHandNudge, MOUSE_HOLD_MS } from './mapping/inputSource.js';
@@ -649,6 +650,22 @@ const actions = {
     engine.setRoom(v);
     store.set({ room: v });
     analytics.feature('room');
+  },
+  /**
+   * Back to the sound as it comes in (the shared tab or the track as recorded): every mixer effect off, normal speed,
+   * no auto-orbit, no room echo, no mute or solo, and each sound's tone and spot as the track brought them.
+   * The look of the room, the tempo and the hot cues are left alone: they don't change the sound.
+   */
+  resetSound() {
+    if (storyBlocked()) return;
+    if (store.state.study.running) return ui.toast('The sound is already plain during study runs', { ms: 1800 });
+    analytics.track('dj_action_used', { action: 'reset_sound' });
+    controller.resetSounds();
+    dj.f.mixer?.clearChannels();
+    const { cues: _c, bpm: _b, ...mixer } = djDefaults().mixer;
+    dj.set({ speed: 1, spin: { on: false }, mixer });
+    if (store.state.room !== 0) actions.setRoom(0);
+    ui.toast(engine.isLive ? 'Original sound: you now hear the tab as it plays' : 'Original sound: every effect is off', { ms: 2200 });
   },
   toggleAttention() {
     if (!store.state.head.enabled) {
