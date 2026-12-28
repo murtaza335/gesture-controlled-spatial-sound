@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spatial Mixer: visual code map</title>
+<style>
+:root { --bg: #121211; --panel: #1b1b19; --line: #3a3934; --text: #f2efe6; --muted: #b9b5a8; --lime: #e4ff4f; --ink: #111; --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; display: grid; grid-template: auto 1fr / 216px minmax(0, 1fr) 400px; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, sans-serif; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+header { grid-column: 1 / -1; display: flex; align-items: center; gap: 20px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+h1 { margin: 0; font-size: 16px; white-space: nowrap; }
+.find { position: relative; flex: 0 1 380px; }
+.find input { width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.hits { position: absolute; z-index: 9; top: calc(100% + 4px); left: 0; right: 0; max-height: 60vh; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.hits:empty { display: none; }
+.hits button { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 8px 12px; border: 0; background: none; text-align: left; }
+.hits button:hover, .hits button.sel { background: #2b2b27; }
+.hits small { color: var(--muted); }
+.mode { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--muted); white-space: nowrap; }
+.mode div { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.mode button { padding: 7px 14px; border: 0; background: none; color: var(--text); }
+.mode button[aria-pressed=true] { background: var(--lime); color: var(--ink); font-weight: 600; }
+nav { overflow: auto; padding: 8px; border-right: 1px solid var(--line); }
+nav h2 { margin: 14px 8px 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+nav button { display: block; width: 100%; padding: 6px 8px; border: 0; border-radius: 5px; background: none; text-align: left; }
+nav button:hover { background: #242421; }
+nav button[aria-current=true] { background: #33332d; color: var(--lime); }
+main { overflow: auto; padding: 16px; }
+.pic { position: relative; margin: 0 auto; }
+.pic img { display: block; width: 100%; border-radius: 4px; }
+.spot { position: absolute; padding: 0; border: 1px solid rgba(255, 255, 255, .28); border-radius: 3px; background: none; }
+.spot:hover, .spot:focus-visible, .spot.on { border: 2px solid var(--lime); background: rgba(228, 255, 79, .13); outline: 0; box-shadow: 0 0 0 1px #000; }
+.tip { position: fixed; z-index: 10; padding: 4px 8px; border-radius: 4px; background: var(--lime); color: var(--ink); font-weight: 600; pointer-events: none; white-space: nowrap; }
+aside { overflow: auto; padding: 16px; border-left: 1px solid var(--line); }
+aside h2 { margin: 0 0 4px; font-size: 19px; text-wrap: balance; }
+aside h3 { margin: 20px 0 6px; font-size: 13px; color: var(--lime); }
+aside p { margin: 0 0 8px; color: var(--muted); }
+.link { display: block; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: inherit; text-decoration: none; overflow: hidden; }
+.link:hover { border-color: var(--lime); }
+.link b, .link span { display: block; padding: 0 10px; }
+.link b { padding-top: 7px; font-weight: 600; }
+.link .at { color: var(--muted); font: 12px/1.6 var(--mono); overflow-wrap: anywhere; }
+.link pre { margin: 6px 0 0; padding: 6px 0; background: #0c0c0b; font: 11.5px/1.55 var(--mono); overflow: hidden; }
+.link code { display: block; padding: 0 10px; white-space: pre; overflow: hidden; text-overflow: ellipsis; color: #8f8b80; }
+.link code.hit { background: #32351a; color: var(--text); }
+.sw { display: inline-block; width: 13px; height: 13px; margin-left: 5px; border: 1px solid #888; border-radius: 3px; vertical-align: -2px; }
+.cols { max-width: 900px; margin: 0 auto; }
+.cols h2 { font-size: 17px; margin: 22px 0 8px; }
+.cols a { display: grid; grid-template-columns: 280px 1fr auto; gap: 14px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+.cols a:hover { background: #242421; }
+.cols .sw { width: 22px; height: 22px; margin: 0 4px 0 0; }
+.cols small { color: var(--muted); font: 12px var(--mono); }
+@media (max-width: 1100px) { body { grid-template-columns: 170px minmax(0, 1fr) 320px; } h1 { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Visual code map</h1>
+  <div class="find"><input id="q" type="search" placeholder="Find a component, e.g. play" aria-label="Find a component" autocomplete="off"><div class="hits" id="hits"></div></div>
+  <div class="mode"><span>Clicking opens</span><div id="mode">
+    <button data-k="color">Colour</button><button data-k="layout">Layout</button><button data-k="does">Behaviour</button>
+  </div></div>
+</header>
+<nav id="nav" aria-label="Screens"></nav>
+<main id="main"></main>
+<aside id="side" aria-live="polite"></aside>
+<script>
+const D = /*DATA*/null;
+// opened as a file: the project is the folder this page is in, so it still works if the project moves
+const ROOT = location.protocol === 'file:' ? decodeURIComponent(location.pathname.replace(/\/[^/]*$/, '')) : D.root;
+const url = (l) => `vscode://file${encodeURI(ROOT.startsWith('/') ? ROOT : '/' + ROOT)}/${l.file}:${l.line}:1`;
+const KIND = { color: 'Colour and style', layout: 'Layout and text', does: 'Behaviour' };
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const sw = (list) => (list ?? []).map((c) => { const s = el('i', { className: 'sw', title: c }); s.style.background = c; return s; });
+let mode = 'color';
+try { mode = localStorage.getItem('codemap.mode') || mode; } catch {}
+let cur = null, picked = null;
+
+const pick = (it) => it.links[mode][0] ?? it.links.layout[0] ?? it.links.does[0] ?? it.links.color[0];
+function linkCard(l) {
+  const pre = el('pre');
+  l.code.forEach((c, i) => pre.append(el('code', { className: l.from + i === l.line ? 'hit' : '', textContent: `${String(l.from + i).padStart(4)}  ${c}` })));
+  return el('a', { className: 'link', href: url(l) }, el('b', {}, l.what, ...sw(l.sw)), el('span', { className: 'at', textContent: `${l.file}:${l.line}` }), pre);
+}
+function side(it) {
+  const s = $('side');
+  s.scrollTop = 0;
+  if (!it) return s.replaceChildren(el('h2', { textContent: 'Click a component' }), el('p', { textContent: 'Its code opens in VS Code, and every related line is listed here.' }), el('p', { textContent: 'Choose Colour, Layout or Behaviour at the top to decide what a click opens. The first time, the browser asks whether to open VS Code: allow it.' }));
+  s.replaceChildren(el('h2', { textContent: it.name }), el('p', { textContent: 'Click any card to open that line.' }));
+  for (const k of [mode, ...Object.keys(KIND).filter((k) => k !== mode)]) if (it.links[k].length) s.append(el('h3', { textContent: KIND[k] }), ...it.links[k].map(linkCard));
+}
+function choose(it, spot) {
+  picked = it;
+  document.querySelectorAll('.spot.on').forEach((x) => x.classList.remove('on'));
+  spot?.classList.add('on');
+  side(it);
+}
+const tip = el('div', { className: 'tip', hidden: true });
+document.body.append(tip);
+function show(id, name) {
+  cur = id;
+  picked = null;
+  tip.hidden = true;
+  history.replaceState(null, '', '#' + id);
+  document.querySelectorAll('nav button').forEach((b) => b.setAttribute('aria-current', b.dataset.id === id));
+  const m = $('main');
+  m.scrollTop = 0;
+  side(null);
+  if (id === 'colours') {
+    const box = el('div', { className: 'cols' });
+    for (const g of D.colours) box.append(el('h2', { textContent: g.title }), ...g.rows.map((r) => el('a', { href: url(r) }, el('span', { textContent: r.name }), el('span', {}, ...sw(r.sw)), el('small', { textContent: `${r.file}:${r.line}` }))));
+    return m.replaceChildren(box);
+  }
+  const s = D.screens.find((x) => x.id === id);
+  const pic = el('div', { className: 'pic' }, el('img', { src: s.img, alt: `Screenshot: ${s.title}` }));
+  pic.style.maxWidth = (s.w < 700 ? s.w * 1.35 : s.w) + 'px';
+  // small components sit above the big ones that contain them
+  for (const it of [...s.items].sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3])) {
+    const b = el('button', { className: 'spot', type: 'button' });
+    b.setAttribute('aria-label', it.name);
+    const [x, y, w, h] = it.box;
+    Object.assign(b.style, { left: x + '%', top: y + '%', width: w + '%', height: h + '%' });
+    b.onpointermove = (e) => { tip.hidden = false; tip.textContent = it.name; tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = e.clientY + 18 + 'px'; };
+    b.onpointerleave = () => { tip.hidden = true; };
+    b.onclick = () => { choose(it, b); el('a', { href: url(pick(it)) }).click(); };
+    pic.append(b);
+    if (it.name === name) requestAnimationFrame(() => { choose(it, b); b.scrollIntoView({ block: 'center' }); });
+  }
+  m.replaceChildren(pic);
+}
+
+const nav = $('nav');
+const navBtn = (id, title) => { const b = el('button', { type: 'button', textContent: title, onclick: () => show(id) }); b.dataset.id = id; return b; };
+nav.append(navBtn('colours', 'All colours'));
+let group = '';
+for (const s of [...D.screens].sort((a, b) => (a.group === 'Landing page') - (b.group === 'Landing page'))) {
+  if (s.group !== group) nav.append(el('h2', { textContent: (group = s.group) }));
+  nav.append(navBtn(s.id, s.title));
+}
+const setMode = (k) => { mode = k; try { localStorage.setItem('codemap.mode', k); } catch {} document.querySelectorAll('#mode button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === k)); if (picked) side(picked); };
+$('mode').onclick = (e) => e.target.dataset.k && setMode(e.target.dataset.k);
+setMode(mode in KIND ? mode : 'color');
+
+const q = $('q'), hits = $('hits');
+let sel = 0;
+q.oninput = () => {
+  const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+  sel = 0;
+  const found = words.length ? D.screens.flatMap((s) => s.items.map((it) => ({ s, it }))).filter(({ s, it }) => words.every((w) => `${it.name} ${s.title} ${s.group}`.toLowerCase().includes(w))) : [];
+  const score = ({ it }) => (it.name.toLowerCase().includes(words[0]) ? 0 : 1);
+  hits.replaceChildren(...found.sort((a, b) => score(a) - score(b)).slice(0, 30).map(({ s, it }, i) => el('button', { type: 'button', className: i ? '' : 'sel', onclick: () => { hits.replaceChildren(); q.value = ''; show(s.id, it.name); } }, el('span', { textContent: it.name }), el('small', { textContent: s.title }))));
+  if (words.length && !found.length) hits.append(el('button', { type: 'button', disabled: true, textContent: 'Nothing found' }));
+};
+q.onkeydown = (e) => {
+  const list = [...hits.children];
+  if (e.key === 'Escape') { q.value = ''; hits.replaceChildren(); }
+  if (e.key === 'Enter') list[sel]?.click();
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); list[sel]?.classList.remove('sel'); sel = Math.max(0, Math.min(list.length - 1, sel + (e.key === 'ArrowDown' ? 1 : -1))); list[sel]?.classList.add('sel'); list[sel]?.scrollIntoView({ block: 'nearest' }); }
+};
+addEventListener('click', (e) => { if (!e.target.closest('.find')) hits.replaceChildren(); });
+const start = location.hash.slice(1);
+show(start === 'colours' || D.screens.some((s) => s.id === start) ? start : 'studio');
+</script>
+</body>
+</html>
