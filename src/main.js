@@ -1,3 +1,24 @@
+// ============================================================================
+// main.js: the conductor. It creates every part of the studio, connects them and runs the loop.
+//
+// CONTENTS (search for "SECTION 4" and so on to jump there)
+//    1. IMPORTS
+//    2. SETUP AND SHARED VARIABLES
+//    3. CAMERA HELPERS
+//    4. ACTIONS (what every button and shortcut does)
+//    5. CREATE THE PARTS AND CONNECT THEM
+//    6. 3D SCENE
+//    7. MOUSE CONTROL IN THE 3D VIEW
+//    8. SMALL HELPERS
+//    9. START THE APP
+//   10. MAIN LOOP (the heart of the app)
+//   11. FINAL WIRING
+// ============================================================================
+
+// ============================================================================
+// SECTION 1: IMPORTS
+// Every module this file connects. The CSS order matters: later files override earlier ones.
+// ============================================================================
 import { inject } from '@vercel/analytics';
 inject();
 import './ui/layout.css';
@@ -65,6 +86,11 @@ import { initFitScreen } from './ui/fitScreen.js';
 import { analytics } from './analytics/analytics.js';
 import { reasonFromError } from './analytics/events.js';
 
+// ============================================================================
+// SECTION 2: SETUP AND SHARED VARIABLES
+// Page elements, the 2D stage, hand smoothing and gesture recognition, and the
+// variables that change while the app runs (tracker, hasCamera, view...).
+// ============================================================================
 const $ = (id) => document.getElementById(id);
 const startEl = $('start');
 const appEl = $('app');
@@ -106,6 +132,7 @@ const smoother = new HandSmoother(CONFIG.SMOOTH, CONFIG.SMOOTH_DEPTH);
 const recognizer = createRecognizer(CONFIG);
 const debug = createDebug($('debug'));
 
+// Hand tracking: both stay empty/false until the camera is switched on.
 let tracker = null;
 let hasCamera = false;
 
@@ -128,6 +155,10 @@ let view = resolveView({ cfg: CONFIG.HEAD.VIEW });
 let listenerWasNeutral = true;
 const damp = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
 
+// ============================================================================
+// SECTION 3: CAMERA HELPERS
+// Start the camera when a feature needs it, and keep the toolbar camera button up to date.
+// ============================================================================
 async function ensureCamera() {
   if (videoEl.srcObject) return true;
   try {
@@ -160,12 +191,21 @@ async function refreshCam() {
   renderCam();
 }
 
+// ============================================================================
+// SECTION 4: ACTIONS (what every button and shortcut does)
+// ui.js and keyboard.js call these. Most follow the same steps:
+//   1. check it is allowed   2. tell the engine (or another module)
+//   3. save with store.set   4. show a short message (toast)
+// To find one, search for "ACTIONS:" or for its name, e.g. "togglePlay".
+// ============================================================================
 const actions = {
+  // ---------- ACTIONS: pick a sound ----------
   focus: (id) => {
     lastPanelUse = performance.now();
     controller.focus(id);
   },
-  // ----- demo recording (RECORDING_PLAN.md) -----
+
+  // ---------- ACTIONS: recording (see RECORDING_PLAN.md) ----------
   async toggleRecord() {
     const phase = store.state.recording.phase;
     if (phase === 'picking') return;
@@ -230,6 +270,8 @@ const actions = {
     recorder.cancel();
   },
   setMicGain: (v) => recorder.setMicGain(v),
+
+  // ---------- ACTIONS: play / pause and sound output ----------
   async togglePlay() {
     const playing = await engine.togglePlay();
     store.set({ playing });
@@ -270,6 +312,8 @@ const actions = {
   toggleSpatial() {
     actions.setSpatialMode(store.state.spatialMode === 'hrtf' ? 'stereo' : 'hrtf');
   },
+
+  // ---------- ACTIONS: mouse or camera (hands) ----------
   setInputMode(mode) {
     if (mode === 'camera' && !hasCamera) {
       ui.toast('No camera available. Press Start with camera on the start screen after allowing access.', { warn: true });
@@ -324,6 +368,9 @@ const actions = {
   toggleInput() {
     actions.setInputMode(store.state.inputMode === 'mouse' ? 'camera' : 'mouse');
   },
+
+  // ---------- ACTIONS: DJ shortcuts and tool panels ----------
+  // Each one records usage, then hands the work to a feature in src/dj/.
   skip: (delta) => { analytics.track('dj_action_used', { action: 'skip' }); analytics.feature('dj:skip'); return dj.f.transport?.skip(delta); },
   nudgeSpeed: (dir) => { analytics.track('dj_action_used', { action: 'nudge_speed' }); analytics.feature('dj:speed'); return dj.f.transport?.nudgeSpeed(dir); },
   toggleSpin: () => { analytics.track('dj_action_used', { action: 'spin_toggle' }); analytics.feature('dj:spin'); return dj.f.spin?.toggle(); },
@@ -333,11 +380,15 @@ const actions = {
   killBand: (band) => { analytics.track('dj_action_used', { action: 'kill_band' }); analytics.feature('dj:kill'); return dj.f.mixer?.kill(band); },
   cloneFocused: () => { analytics.track('dj_action_used', { action: 'clone' }); analytics.feature('clone'); return controller.cloneSource(); },
   removeFocused: () => { analytics.track('dj_action_used', { action: 'remove' }); return controller.removeSource(); },
+
+  // ---------- ACTIONS: debug panel (D) ----------
   toggleDebug() {
     const on = !store.state.debug;
     store.set({ debug: on });
     debug.toggle(on);
   },
+
+  // ---------- ACTIONS: tracks ----------
   setTrack(i, { silent = false } = {}) {
     if (storyBlocked()) return;
     controller.reset();
@@ -365,6 +416,8 @@ const actions = {
     a11y.track(name);
     logger.log('track_change', { extra: { name } });
   },
+
+  // ---------- ACTIONS: head tracking ----------
   async setHeadTracking(on) {
     if (headBusy || !store.state.started || on === store.state.head.enabled) return;
     if (on) {
@@ -422,6 +475,8 @@ const actions = {
   stopIntro() {
     headIntro.stop();
   },
+
+  // ---------- ACTIONS: inside view and immersive mode ----------
   setInside(on) {
     if (on && store.state.quality === 'low') {
       ui.toast('Inside view needs the 3D view: switch Visuals to High', { warn: true });
@@ -500,6 +555,8 @@ const actions = {
       if (p && !p.headWasOn && store.state.head.enabled) await actions.setHeadTracking(false); // we turned it on, so we turn it off
     }
   },
+
+  // ---------- ACTIONS: First Night (the guided story) ----------
   /** Plays First Night (steps inside first if needed). */
   async startStory() {
     if (story.running) return;
@@ -518,6 +575,8 @@ const actions = {
   skipStory() {
     return story.skip();
   },
+
+  // ---------- ACTIONS: Watch mode ----------
   /** Watch mode: the 3D room fills the screen, everything else steps aside, one island of controls fades when idle. */
   async setWatch(on) {
     on = !!on;
@@ -558,6 +617,8 @@ const actions = {
     const mode = await entryCard.ask();
     if (mode) return actions.setImmersive(true, mode);
   },
+
+  // ---------- ACTIONS: 3D worlds and room echo ----------
   /** Changes the place. In the 3D view it fades to dark and back; `instant` (or reduced motion, or no 3D) cuts. */
   setWorld(w, { instant = false } = {}) {
     if (w === store.state.world && !worldFade.busy) return;
@@ -618,6 +679,8 @@ const actions = {
     store.set({ room: v });
     analytics.feature('room');
   },
+
+  // ---------- ACTIONS: look to listen, recentre and small helpers ----------
   toggleAttention() {
     if (!store.state.head.enabled) {
       ui.toast('Turn on head tracking first (T)', { warn: true });
@@ -638,7 +701,7 @@ const actions = {
     runner.note('adjust');
   },
 
-  // ----- accessibility -----
+  // ---------- ACTIONS: accessibility ----------
   toggleA11y() {
     const on = !store.state.a11yMode;
     store.set({ a11yMode: on });
@@ -653,7 +716,7 @@ const actions = {
     if (on && !store.state.a11yMode) actions.toggleA11y(); // eyes-free use needs the audio cues
   },
 
-  // ----- study -----
+  // ---------- ACTIONS: user study ----------
   _beginStudy({ participantId, condition }, running) {
     if (store.state.head.enabled) actions.setHeadTracking(false); // study conditions stay comparable
     resetExperience({ state: store.state, actions }); // plain room, original sounds, ±90° range
@@ -707,7 +770,8 @@ const actions = {
     studyUI.updateLogCount();
     ui.toast('Log cleared', { ms: 1400 });
   },
-  // ----- listen to another browser tab (LIVE_AUDIO_PLAN.md) -----
+
+  // ---------- ACTIONS: listen to another browser tab (see LIVE_AUDIO_PLAN.md) ----------
   /** Asks for a tab and makes it the live track. `hear` false = only visualize; the tab keeps playing as normal. */
   async beginLive(hear, streamId = null) {
     try {
@@ -769,6 +833,8 @@ const actions = {
     actions.liveEnded();
     ui.toast('Stopped listening to the tab', { ms: 2000 });
   },
+
+  // ---------- ACTIONS: add your own audio file ----------
   async upload(file) {
     ui.toast(`Adding ${file.name}…`, { ms: 1500 });
     try {
@@ -781,6 +847,8 @@ const actions = {
       ui.toast('This file could not be decoded. Try an MP3, WAV or OGG file.', { warn: true, ms: 5000 });
     }
   },
+
+  // ---------- ACTIONS: picture quality and views ----------
   setQuality(q, auto = false) {
     if (q === store.state.quality) return;
     store.set({ quality: q, view: q === 'low' ? 'stage' : store.state.view });
@@ -807,6 +875,8 @@ const actions = {
     }
     store.set({ view: store.state.view === 'stage' ? '3d' : 'stage' });
   },
+
+  // ---------- ACTIONS: hand calibration ----------
   startCalibration() {
     controller.reset();
     analytics.track('calibration_started');
@@ -829,6 +899,8 @@ const actions = {
     ui.setCalibState('default range');
     ui.toast('Calibration reset to defaults', { ms: 2000 });
   },
+
+  // ---------- ACTIONS: tone sliders, help and settings ----------
   trackShortcut: (key) => analytics.trackShortcut(key),
   setParam: (k, v) => { analytics.trackParam(k, 'slider'); return controller.setParam(k, v); }, // never the value, only which control
   resetParam: (k) => controller.resetParam(k),
@@ -839,6 +911,10 @@ const actions = {
   state: () => store.state,
 };
 
+// ============================================================================
+// SECTION 5: CREATE THE PARTS AND CONNECT THEM
+// Each create...() call builds one module and passes it what it needs.
+// ============================================================================
 const ui = createUI({ store, actions });
 // Spotify / YouTube tabs reported by the companion extension (extension/); nothing happens without it.
 const tabBridge = createTabBridge(
@@ -852,6 +928,8 @@ let storyStartedAt = 0; // for the analytics time at which First Night was skipp
 let liveStartedAt = 0; // for the analytics length of a tab-listening session
 let fallbackOffered = false;
 let stageCapture; // created once the demo HUD exists, below
+
+// ---------- Recorder ----------
 const recorder = createRecorder({
   engine,
   onTick: (ms) => {
@@ -884,10 +962,14 @@ store.subscribe((s, patch) => {
   for (const el of document.querySelectorAll('[data-live-off]')) el.toggleAttribute('inert', s.live.on);
 });
 refreshRecording();
+
+// ---------- Controller (gestures and mouse -> changes to the sounds) and guides ----------
 const logger = createLogger();
 const headIntro = createHeadIntro({ store, engine, speak: (t) => a11y.speak(t), mount: $('main') });
 const a11y = createAccessibility({ store, earcons: createEarcons(engine) });
 const controller = createController({ store, engine, stage, ui, actions, a11y, logger, getCamera: () => view.camera });
+
+// ---------- First Night story ----------
 const storyOffer = createStoryOffer();
 const story = createStory({
   store,
@@ -922,6 +1004,8 @@ const story = createStory({
     return true;
   },
 });
+
+// ---------- Study panel and demo labels ----------
 const studyUI = createStudyUI({ store, logger, actions });
 const demoHud = createDemoHud({ store, mount: $('main'), lastChange: () => controller.lastChange });
 stageCapture = createStageCapture({
@@ -969,6 +1053,8 @@ const loc = createLocalizationTest({
 });
 let lastPointAt = 0;
 const st0 = () => store.state;
+
+// ---------- Keyboard, side panels and DJ features ----------
 installKeyboard(actions);
 const watchMode = createWatchMode({ store, actions, mainEl: $('main'), getDj: () => dj, getScene: () => scene3, getEngine: () => engine });
 const tour = createTour({ store });
@@ -983,6 +1069,9 @@ dj.use(roomFeature());
 dj.use(mixerFeature());
 const scope = createScope($('wave'), $('spectrum'));
 
+// ============================================================================
+// SECTION 6: 3D SCENE
+// ============================================================================
 // 3D scene loads lazily (keeps first paint fast); falls back to Light mode if WebGL is missing.
 let scene3 = null;
 createScene3d($('scene3d'))
@@ -1009,6 +1098,12 @@ let lowFpsStreak = 0;
 for (const type of ['pointermove', 'pointerdown', 'wheel', 'keydown']) {
   window.addEventListener(type, () => { store.state.lastInputAt = performance.now(); }, { passive: true });
 }
+
+// ============================================================================
+// SECTION 7: MOUSE CONTROL IN THE 3D VIEW
+// Inside view only: drag a sound to move it, drag empty space to look around,
+// wheel = distance, double-click = recentre.
+// ============================================================================
 let carryHeld = null; // while a sound is held with the mouse: re-aims it at the pointer, so looking around carries it
 
 // Drag empty space to look around (inside view). Dragging pulls the world with the pointer. Double-click recentres.
@@ -1096,16 +1191,24 @@ let carryHeld = null; // while a sound is held with the mouse: re-aims it at the
   el.addEventListener('dblclick', () => actions.recentreHead());
 }
 
+// ============================================================================
+// SECTION 8: SMALL HELPERS
+// ============================================================================
 function controllerReset() {
   if (controller.grabbing) controller.grabEnd();
 }
 
+// Leaving full screen (Esc) also leaves immersive or Watch mode.
 document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement && immersiveFs && store.state.immersive) actions.setImmersive(false);
   if (!document.fullscreenElement && watchFs && store.state.watch) actions.setWatch(false);
 });
 
-// ---------- start ----------
+// ============================================================================
+// SECTION 9: START THE APP
+// start() sets up audio, loads the first track and begins the loop.
+// It runs by itself in mouse mode; the camera is offered about 2 seconds later.
+// ============================================================================
 async function start(useCamera) {
   startEl.hidden = true;
   $('startErr').hidden = true;
@@ -1250,7 +1353,11 @@ function offerCamera() {
 // open straight into the studio (mouse mode); the camera is offered once inside
 start(false);
 
-// ---------- main loop ----------
+// ============================================================================
+// SECTION 10: MAIN LOOP (the heart of the app)
+// Runs on every frame: input -> smooth -> recognise -> control -> sound -> draw.
+// Search for "STEP" to jump between its parts.
+// ============================================================================
 let lastNow = performance.now();
 let fpsAcc = 0;
 let fpsCount = 0;
@@ -1262,6 +1369,7 @@ let lastRawT = -1;
 let smoothed = { t: 0, left: null, right: null };
 const levels = new Map();
 
+/** Adds the hand's size to each hand; the size tells how near the hand is. */
 function withScale(frame) {
   const out = { ...frame };
   for (const side of ['left', 'right']) {
@@ -1283,6 +1391,7 @@ function animatingNow() {
 
 function loop(now) {
   requestAnimationFrame(loop);
+  // ---------- STEP 1: decide whether to draw this frame (slower when idle) ----------
   const sNow = store.state;
   const fps = targetFps({
     playing: sNow.playing,
@@ -1297,6 +1406,8 @@ function loop(now) {
   if (!frameGate.shouldDraw(now, fps)) return;
   const dt = Math.min(0.1, (now - lastNow) / 1000);
   lastNow = now;
+
+  // ---------- STEP 2: measure the frame rate; switch to 2D if it stays too slow ----------
   fpsAcc += dt;
   fpsCount++;
   if (fpsAcc >= 0.5) {
@@ -1315,6 +1426,7 @@ function loop(now) {
     }
   }
 
+  // ---------- STEP 3: get the hand (camera or mouse), smooth it, recognise gestures ----------
   // input → smooth → recognize → control
   let frame;
   let rawFrame;
@@ -1335,6 +1447,8 @@ function loop(now) {
   if (hasCamera && store.state.inputMode === 'camera' && gests.events.length) {
     for (const ev of gests.events) analytics.gesture(ev.type);
   }
+
+  // ---------- STEP 4: calibration and the listening test may take over the gestures ----------
   if (calibration.active) {
     // calibration owns the right hand: no grabs / gestures while it runs
     gests.events.length = 0;
@@ -1371,6 +1485,8 @@ function loop(now) {
     if (ev.type === 'grabStart') runner.note('grab');
     else if (ev.type === 'adjustStart') runner.note('adjust');
   }
+
+  // ---------- STEP 5: apply the gestures: move the sounds and update the features ----------
   const tAudio0 = performance.now();
   story.update(now);
   if (worldFade.busy) {
@@ -1385,6 +1501,7 @@ function loop(now) {
   watchMode.update(now);
   headAddon?.update(now);
 
+  // ---------- STEP 6: work out where the listener is looking ----------
   // one answer for both the picture and the ears
   insideT = damp(insideT, store.state.head.inside ? 1 : 0, CONFIG.HEAD.VIEW.INSIDE_TC, dt);
   view = resolveView({ head: store.state.head.pose, manual: look, inside: insideT < 0.001 ? 0 : insideT > 0.999 ? 1 : insideT, reducedMotion, cfg: CONFIG.HEAD.VIEW });
@@ -1400,6 +1517,7 @@ function loop(now) {
   loc.tick(now);
   studyUI.tickTimer(now);
 
+  // ---------- STEP 7: draw everything ----------
   // visuals
   for (const s of store.state.sources) levels.set(s.id, engine.level(s.id));
   cpu.audioMs = ease(cpu.audioMs, performance.now() - tAudio0);
@@ -1431,6 +1549,8 @@ function loop(now) {
     const tier = governor.update(dt * 1000, now);
     if (tier) scene3.setDetail(settingsFor(tier));
   }
+
+  // ---------- STEP 8: collect the numbers for the debug panel (D) ----------
   cpu.tier = governor.tier + (governor.manual ? ' (set by hand)' : '');
   if (scene3) {
     const s3 = scene3.stats;
@@ -1460,6 +1580,10 @@ function loop(now) {
   });
 }
 
+// ============================================================================
+// SECTION 11: FINAL WIRING
+// First button states, camera plugged in or removed, and the end of tab sharing.
+// ============================================================================
 if (savedCal) ui.setCalibState('calibrated');
 
 // Reflect initial state in the UI before Start.
