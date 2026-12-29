@@ -8358,5 +8358,1326 @@
     ]
    }
   }
+ },
+ "note-music": {
+  "w": 1440,
+  "h": 900,
+  "items": {
+   "\"Spotify is playing\"": {
+    "css": [
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 739,
+      "value": "rgba(20, 20, 24, 0.92)",
+      "prop": "background",
+      "text": ".tab-prompt { position: fixed; left: 50%; top: 76px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 10px; max-width: min(92vw, 560px); padding: 10px 12px 10px 16px; border: 1px solid var(--edge); border-radius: 999px; background: rgba(20, 20, 24, 0.92); backdrop-filter: blur(10px); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4); }"
+     },
+     {
+      "what": "Border",
+      "file": "src/ui/layout.css",
+      "line": 739,
+      "value": "1px solid var(--edge)",
+      "prop": "border",
+      "text": ".tab-prompt { position: fixed; left: 50%; top: 76px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 10px; max-width: min(92vw, 560px); padding: 10px 12px 10px 16px; border: 1px solid var(--edge); border-radius: 999px; background: rgba(20, 20, 24, 0.92); backdrop-filter: blur(10px); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4); }"
+     },
+     {
+      "what": "Corners",
+      "file": "src/ui/layout.css",
+      "line": 739,
+      "value": "999px",
+      "prop": "border-radius",
+      "text": ".tab-prompt { position: fixed; left: 50%; top: 76px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 10px; max-width: min(92vw, 560px); padding: 10px 12px 10px 16px; border: 1px solid var(--edge); border-radius: 999px; background: rgba(20, 20, 24, 0.92); backdrop-filter: blur(10px); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4); }"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 24,
+      "value": "var(--text)",
+      "prop": "color",
+      "parent": "body",
+      "text": "  color: var(--text);"
+     }
+    ],
+    "box": [
+     36.95,
+     8.44,
+     26.1,
+     7.14
+    ]
+   },
+   "Music tab text": {
+    "css": [
+     {
+      "what": "Text size",
+      "file": "src/ui/layout.css",
+      "line": 741,
+      "value": "14px",
+      "prop": "font-size",
+      "text": ".tab-prompt-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }"
+     },
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 739,
+      "value": "rgba(20, 20, 24, 0.92)",
+      "prop": "background",
+      "parent": "#tabPrompt",
+      "text": ".tab-prompt { position: fixed; left: 50%; top: 76px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 10px; max-width: min(92vw, 560px); padding: 10px 12px 10px 16px; border: 1px solid var(--edge); border-radius: 999px; background: rgba(20, 20, 24, 0.92); backdrop-filter: blur(10px); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4); }"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 24,
+      "value": "var(--text)",
+      "prop": "color",
+      "parent": "body",
+      "text": "  color: var(--text);"
+     }
+    ],
+    "box": [
+     39.38,
+     10.89,
+     11.97,
+     2.26
+    ]
+   },
+   "Connect": {
+    "css": [
+     {
+      "what": "Background",
+      "file": "src/ui/retro.css",
+      "line": 48,
+      "value": "var(--lime)",
+      "prop": "background",
+      "text": "  background: var(--lime); color: var(--ink); border: 2px solid var(--ink); font-weight: 700;"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/retro.css",
+      "line": 48,
+      "value": "var(--ink)",
+      "prop": "color",
+      "text": "  background: var(--lime); color: var(--ink); border: 2px solid var(--ink); font-weight: 700;"
+     },
+     {
+      "what": "Border",
+      "file": "src/ui/retro.css",
+      "line": 48,
+      "value": "2px solid var(--ink)",
+      "prop": "border",
+      "text": "  background: var(--lime); color: var(--ink); border: 2px solid var(--ink); font-weight: 700;"
+     },
+     {
+      "what": "Corners",
+      "file": "src/ui/retro.css",
+      "line": 44,
+      "value": "3px",
+      "prop": "border-radius",
+      "text": ".btn, .tb-chip, .tb-ico, .select, .seg, .seg-thumb, .chip, .pill, .toggle, .dj-chip, .ch-card, .dr-tab, .dr-ico, .ch-ico, .rail-btn, .pick-btn, .world-card, .strip, .source, .lg-row, .param-card, .view-btn, .tb-track, .wm-btn, .wm-pill, .dj-text { border-radius: 3px; }"
+     }
+    ],
+    "box": [
+     52.05,
+     9.67,
+     6.44,
+     4.7
+    ]
+   },
+   "Not now": {
+    "css": [
+     {
+      "what": "Border",
+      "file": "src/ui/layout.css",
+      "line": 228,
+      "value": "1px solid var(--edge)",
+      "prop": "border",
+      "text": ".btn { position: relative; overflow: hidden; min-height: 40px; border: 1px solid var(--edge); background: rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 9px 16px; cursor: pointer; transition: transform 0.18s var(--spring), background 0.2s, border-color 0.2s, box-shadow 0.25s; }"
+     },
+     {
+      "what": "Background (see-through now)",
+      "file": "src/ui/retro.css",
+      "line": 45,
+      "value": "transparent",
+      "prop": "background",
+      "text": ".btn { border-width: 1.5px; background: transparent; }"
+     },
+     {
+      "what": "Corners",
+      "file": "src/ui/retro.css",
+      "line": 44,
+      "value": "3px",
+      "prop": "border-radius",
+      "text": ".btn, .tb-chip, .tb-ico, .select, .seg, .seg-thumb, .chip, .pill, .toggle, .dj-chip, .ch-card, .dr-tab, .dr-ico, .ch-ico, .rail-btn, .pick-btn, .world-card, .strip, .source, .lg-row, .param-card, .view-btn, .tb-track, .wm-btn, .wm-pill, .dj-text { border-radius: 3px; }"
+     },
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 739,
+      "value": "rgba(20, 20, 24, 0.92)",
+      "prop": "background",
+      "parent": "#tabPrompt",
+      "text": ".tab-prompt { position: fixed; left: 50%; top: 76px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 10px; max-width: min(92vw, 560px); padding: 10px 12px 10px 16px; border: 1px solid var(--edge); border-radius: 999px; background: rgba(20, 20, 24, 0.92); backdrop-filter: blur(10px); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4); }"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 24,
+      "value": "var(--text)",
+      "prop": "color",
+      "parent": "body",
+      "text": "  color: var(--text);"
+     }
+    ],
+    "box": [
+     59.18,
+     9.78,
+     2.97,
+     4.48
+    ]
+   },
+   "Recording timer": {
+    "css": [
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 490,
+      "value": "rgba(15, 15, 16, 0.7)",
+      "prop": "background",
+      "text": ".rec-ind { position: absolute; left: 16px; top: 14px; z-index: 7; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; border: 1px solid rgba(255, 90, 90, 0.5); background: rgba(15, 15, 16, 0.7); backdrop-filter: blur(8px); color: var(--text); font: 600 13px Inter, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 490,
+      "value": "var(--text)",
+      "prop": "color",
+      "text": ".rec-ind { position: absolute; left: 16px; top: 14px; z-index: 7; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; border: 1px solid rgba(255, 90, 90, 0.5); background: rgba(15, 15, 16, 0.7); backdrop-filter: blur(8px); color: var(--text); font: 600 13px Inter, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }"
+     },
+     {
+      "what": "Border",
+      "file": "src/ui/layout.css",
+      "line": 490,
+      "value": "1px solid rgba(255, 90, 90, 0.5)",
+      "prop": "border",
+      "text": ".rec-ind { position: absolute; left: 16px; top: 14px; z-index: 7; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; border: 1px solid rgba(255, 90, 90, 0.5); background: rgba(15, 15, 16, 0.7); backdrop-filter: blur(8px); color: var(--text); font: 600 13px Inter, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }"
+     },
+     {
+      "what": "Text size",
+      "file": "src/ui/layout.css",
+      "line": 490,
+      "value": "600 13px Inter, sans-serif",
+      "prop": "font",
+      "text": ".rec-ind { position: absolute; left: 16px; top: 14px; z-index: 7; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; border: 1px solid rgba(255, 90, 90, 0.5); background: rgba(15, 15, 16, 0.7); backdrop-filter: blur(8px); color: var(--text); font: 600 13px Inter, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }"
+     },
+     {
+      "what": "Corners",
+      "file": "src/ui/layout.css",
+      "line": 490,
+      "value": "99px",
+      "prop": "border-radius",
+      "text": ".rec-ind { position: absolute; left: 16px; top: 14px; z-index: 7; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; border: 1px solid rgba(255, 90, 90, 0.5); background: rgba(15, 15, 16, 0.7); backdrop-filter: blur(8px); color: var(--text); font: 600 13px Inter, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }"
+     }
+    ],
+    "box": [
+     6.39,
+     9.56,
+     5.36,
+     3.22
+    ]
+   }
+  }
+ },
+ "note-cards": {
+  "w": 1440,
+  "h": 900,
+  "items": {
+   "Hint card (you look stuck)": {
+    "css": [
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 152,
+      "value": "#161618",
+      "prop": "background",
+      "text": "  background: #161618; color: var(--text); border: 2px solid var(--text); border-radius: 4px;"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 152,
+      "value": "var(--text)",
+      "prop": "color",
+      "text": "  background: #161618; color: var(--text); border: 2px solid var(--text); border-radius: 4px;"
+     },
+     {
+      "what": "Border",
+      "file": "src/ui/layout.css",
+      "line": 152,
+      "value": "2px solid var(--text)",
+      "prop": "border",
+      "text": "  background: #161618; color: var(--text); border: 2px solid var(--text); border-radius: 4px;"
+     },
+     {
+      "what": "Corners",
+      "file": "src/ui/layout.css",
+      "line": 152,
+      "value": "4px",
+      "prop": "border-radius",
+      "text": "  background: #161618; color: var(--text); border: 2px solid var(--text); border-radius: 4px;"
+     }
+    ],
+    "box": [
+     68.33,
+     37.74,
+     25.83,
+     18.33
+    ]
+   },
+   "Tip card (first time you use something)": {
+    "css": [
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 152,
+      "value": "#161618",
+      "prop": "background",
+      "text": "  background: #161618; color: var(--text); border: 2px solid var(--text); border-radius: 4px;"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 152,
+      "value": "var(--text)",
+      "prop": "color",
+      "text": "  background: #161618; color: var(--text); border: 2px solid var(--text); border-radius: 4px;"
+     },
+     {
+      "what": "Border",
+      "file": "src/ui/layout.css",
+      "line": 152,
+      "value": "2px solid var(--text)",
+      "prop": "border",
+      "text": "  background: #161618; color: var(--text); border: 2px solid var(--text); border-radius: 4px;"
+     },
+     {
+      "what": "Corners",
+      "file": "src/ui/layout.css",
+      "line": 152,
+      "value": "4px",
+      "prop": "border-radius",
+      "text": "  background: #161618; color: var(--text); border: 2px solid var(--text); border-radius: 4px;"
+     }
+    ],
+    "box": [
+     68.33,
+     57.63,
+     25.83,
+     16.11
+    ]
+   },
+   "Warning card": {
+    "css": [
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 152,
+      "value": "#161618",
+      "prop": "background",
+      "text": "  background: #161618; color: var(--text); border: 2px solid var(--text); border-radius: 4px;"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 152,
+      "value": "var(--text)",
+      "prop": "color",
+      "text": "  background: #161618; color: var(--text); border: 2px solid var(--text); border-radius: 4px;"
+     },
+     {
+      "what": "Border",
+      "file": "src/ui/layout.css",
+      "line": 152,
+      "value": "2px solid var(--text)",
+      "prop": "border",
+      "text": "  background: #161618; color: var(--text); border: 2px solid var(--text); border-radius: 4px;"
+     },
+     {
+      "what": "Corners",
+      "file": "src/ui/layout.css",
+      "line": 152,
+      "value": "4px",
+      "prop": "border-radius",
+      "text": "  background: #161618; color: var(--text); border: 2px solid var(--text); border-radius: 4px;"
+     }
+    ],
+    "box": [
+     68.33,
+     75.3,
+     25.83,
+     22.03
+    ]
+   },
+   "Hint title": {
+    "css": [
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 171,
+      "value": "var(--text)",
+      "prop": "color",
+      "text": ".ncard-title { font-family: var(--f-display); font-weight: 400; font-size: 22px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: var(--text); }"
+     },
+     {
+      "what": "Text size",
+      "file": "src/ui/layout.css",
+      "line": 171,
+      "value": "22px",
+      "prop": "font-size",
+      "text": ".ncard-title { font-family: var(--f-display); font-weight: 400; font-size: 22px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: var(--text); }"
+     },
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 152,
+      "value": "#161618",
+      "prop": "background",
+      "parent": ".ncard",
+      "text": "  background: #161618; color: var(--text); border: 2px solid var(--text); border-radius: 4px;"
+     }
+    ],
+    "box": [
+     73.61,
+     43.52,
+     19.31,
+     2.44
+    ]
+   },
+   "Hint text": {
+    "css": [
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 172,
+      "value": "var(--muted)",
+      "prop": "color",
+      "text": ".ncard-text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }"
+     },
+     {
+      "what": "Text size",
+      "file": "src/ui/layout.css",
+      "line": 172,
+      "value": "14px",
+      "prop": "font-size",
+      "text": ".ncard-text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }"
+     },
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 152,
+      "value": "#161618",
+      "prop": "background",
+      "parent": ".ncard",
+      "text": "  background: #161618; color: var(--text); border: 2px solid var(--text); border-radius: 4px;"
+     }
+    ],
+    "box": [
+     73.61,
+     46.63,
+     19.31,
+     7
+    ]
+   },
+   "Tip title bar": {
+    "css": [
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 161,
+      "value": "#2a2a2a",
+      "prop": "background",
+      "text": ".ncard-bar { display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 10px; background: #2a2a2a; border-bottom: 2px solid var(--text); font: 12px var(--f-mono); color: var(--paper2, #f4f1ea); }"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 161,
+      "value": "var(--paper2, #f4f1ea)",
+      "prop": "color",
+      "text": ".ncard-bar { display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 10px; background: #2a2a2a; border-bottom: 2px solid var(--text); font: 12px var(--f-mono); color: var(--paper2, #f4f1ea); }"
+     },
+     {
+      "what": "Text size",
+      "file": "src/ui/layout.css",
+      "line": 161,
+      "value": "12px var(--f-mono)",
+      "prop": "font",
+      "text": ".ncard-bar { display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 10px; background: #2a2a2a; border-bottom: 2px solid var(--text); font: 12px var(--f-mono); color: var(--paper2, #f4f1ea); }"
+     }
+    ],
+    "box": [
+     68.47,
+     57.86,
+     25.56,
+     3.78
+    ]
+   },
+   "Tip label (\"New\")": {
+    "css": [
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 163,
+      "value": "var(--hue)",
+      "prop": "background",
+      "text": ".ncard-tag { padding: 1px 7px; border-radius: 2px; background: var(--hue); color: #111; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 163,
+      "value": "#111",
+      "prop": "color",
+      "text": ".ncard-tag { padding: 1px 7px; border-radius: 2px; background: var(--hue); color: #111; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }"
+     },
+     {
+      "what": "Corners",
+      "file": "src/ui/layout.css",
+      "line": 163,
+      "value": "2px",
+      "prop": "border-radius",
+      "text": ".ncard-tag { padding: 1px 7px; border-radius: 2px; background: var(--hue); color: #111; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }"
+     }
+    ],
+    "box": [
+     88.87,
+     58.58,
+     2.65,
+     2.11
+    ]
+   },
+   "Close button": {
+    "css": [
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 164,
+      "value": "var(--paper2, #f4f1ea)",
+      "prop": "color",
+      "text": ".ncard-x { width: 22px; height: 22px; display: grid; place-items: center; border: 1px solid #5a5852; border-radius: 2px; background: transparent; color: var(--paper2, #f4f1ea); cursor: pointer; }"
+     },
+     {
+      "what": "Border",
+      "file": "src/ui/layout.css",
+      "line": 164,
+      "value": "1px solid #5a5852",
+      "prop": "border",
+      "text": ".ncard-x { width: 22px; height: 22px; display: grid; place-items: center; border: 1px solid #5a5852; border-radius: 2px; background: transparent; color: var(--paper2, #f4f1ea); cursor: pointer; }"
+     },
+     {
+      "what": "Background (see-through now)",
+      "file": "src/ui/layout.css",
+      "line": 164,
+      "value": "transparent",
+      "prop": "background",
+      "text": ".ncard-x { width: 22px; height: 22px; display: grid; place-items: center; border: 1px solid #5a5852; border-radius: 2px; background: transparent; color: var(--paper2, #f4f1ea); cursor: pointer; }"
+     },
+     {
+      "what": "Corners",
+      "file": "src/ui/layout.css",
+      "line": 164,
+      "value": "2px",
+      "prop": "border-radius",
+      "text": ".ncard-x { width: 22px; height: 22px; display: grid; place-items: center; border: 1px solid #5a5852; border-radius: 2px; background: transparent; color: var(--paper2, #f4f1ea); cursor: pointer; }"
+     },
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 161,
+      "value": "#2a2a2a",
+      "prop": "background",
+      "parent": ".ncard-bar",
+      "text": ".ncard-bar { display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 10px; background: #2a2a2a; border-bottom: 2px solid var(--text); font: 12px var(--f-mono); color: var(--paper2, #f4f1ea); }"
+     }
+    ],
+    "box": [
+     92.08,
+     58.41,
+     1.53,
+     2.44
+    ]
+   },
+   "Tip icon": {
+    "css": [
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 168,
+      "value": "var(--hue)",
+      "prop": "background",
+      "text": ".ncard-tile { width: 44px; height: 44px; display: grid; place-items: center; background: var(--hue); color: #111; border: 2px solid #111; border-radius: 3px; box-shadow: 0 3px 0 var(--text); }"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 168,
+      "value": "#111",
+      "prop": "color",
+      "text": ".ncard-tile { width: 44px; height: 44px; display: grid; place-items: center; background: var(--hue); color: #111; border: 2px solid #111; border-radius: 3px; box-shadow: 0 3px 0 var(--text); }"
+     },
+     {
+      "what": "Border",
+      "file": "src/ui/layout.css",
+      "line": 168,
+      "value": "2px solid #111",
+      "prop": "border",
+      "text": ".ncard-tile { width: 44px; height: 44px; display: grid; place-items: center; background: var(--hue); color: #111; border: 2px solid #111; border-radius: 3px; box-shadow: 0 3px 0 var(--text); }"
+     },
+     {
+      "what": "Corners",
+      "file": "src/ui/layout.css",
+      "line": 168,
+      "value": "3px",
+      "prop": "border-radius",
+      "text": ".ncard-tile { width: 44px; height: 44px; display: grid; place-items: center; background: var(--hue); color: #111; border: 2px solid #111; border-radius: 3px; box-shadow: 0 3px 0 var(--text); }"
+     }
+    ],
+    "box": [
+     69.58,
+     63.41,
+     3.06,
+     4.89
+    ]
+   },
+   "Tip title": {
+    "css": [
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 171,
+      "value": "var(--text)",
+      "prop": "color",
+      "text": ".ncard-title { font-family: var(--f-display); font-weight: 400; font-size: 22px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: var(--text); }"
+     },
+     {
+      "what": "Text size",
+      "file": "src/ui/layout.css",
+      "line": 171,
+      "value": "22px",
+      "prop": "font-size",
+      "text": ".ncard-title { font-family: var(--f-display); font-weight: 400; font-size: 22px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: var(--text); }"
+     },
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 152,
+      "value": "#161618",
+      "prop": "background",
+      "parent": ".ncard",
+      "text": "  background: #161618; color: var(--text); border: 2px solid var(--text); border-radius: 4px;"
+     }
+    ],
+    "box": [
+     73.61,
+     63.41,
+     19.31,
+     2.44
+    ]
+   },
+   "Tip text": {
+    "css": [
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 172,
+      "value": "var(--muted)",
+      "prop": "color",
+      "text": ".ncard-text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }"
+     },
+     {
+      "what": "Text size",
+      "file": "src/ui/layout.css",
+      "line": 172,
+      "value": "14px",
+      "prop": "font-size",
+      "text": ".ncard-text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }"
+     },
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 152,
+      "value": "#161618",
+      "prop": "background",
+      "parent": ".ncard",
+      "text": "  background: #161618; color: var(--text); border: 2px solid var(--text); border-radius: 4px;"
+     }
+    ],
+    "box": [
+     73.61,
+     66.52,
+     19.31,
+     4.78
+    ]
+   },
+   "Tip countdown line": {
+    "css": [
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 152,
+      "value": "#161618",
+      "prop": "background",
+      "parent": ".ncard",
+      "text": "  background: #161618; color: var(--text); border: 2px solid var(--text); border-radius: 4px;"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 152,
+      "value": "var(--text)",
+      "prop": "color",
+      "parent": ".ncard",
+      "text": "  background: #161618; color: var(--text); border: 2px solid var(--text); border-radius: 4px;"
+     }
+    ],
+    "box": [
+     69.58,
+     72.19,
+     23.33,
+     0.44
+    ]
+   },
+   "Warning text": {
+    "css": [
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 172,
+      "value": "var(--muted)",
+      "prop": "color",
+      "text": ".ncard-text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }"
+     },
+     {
+      "what": "Text size",
+      "file": "src/ui/layout.css",
+      "line": 172,
+      "value": "14px",
+      "prop": "font-size",
+      "text": ".ncard-text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }"
+     },
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 152,
+      "value": "#161618",
+      "prop": "background",
+      "parent": ".ncard",
+      "text": "  background: #161618; color: var(--text); border: 2px solid var(--text); border-radius: 4px;"
+     }
+    ],
+    "box": [
+     73.61,
+     84.19,
+     19.31,
+     4.67
+    ]
+   },
+   "\"Turn on 3D\" button": {
+    "css": [
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 176,
+      "value": "var(--hue)",
+      "prop": "background",
+      "text": "  background: var(--hue); color: #111; border: 2px solid #111; border-radius: 3px; box-shadow: 0 3px 0 var(--text);"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 176,
+      "value": "#111",
+      "prop": "color",
+      "text": "  background: var(--hue); color: #111; border: 2px solid #111; border-radius: 3px; box-shadow: 0 3px 0 var(--text);"
+     },
+     {
+      "what": "Border",
+      "file": "src/ui/layout.css",
+      "line": 176,
+      "value": "2px solid #111",
+      "prop": "border",
+      "text": "  background: var(--hue); color: #111; border: 2px solid #111; border-radius: 3px; box-shadow: 0 3px 0 var(--text);"
+     },
+     {
+      "what": "Corners",
+      "file": "src/ui/layout.css",
+      "line": 176,
+      "value": "3px",
+      "prop": "border-radius",
+      "text": "  background: var(--hue); color: #111; border: 2px solid #111; border-radius: 3px; box-shadow: 0 3px 0 var(--text);"
+     }
+    ],
+    "box": [
+     73.61,
+     90.41,
+     7.45,
+     4.48
+    ]
+   }
+  }
+ },
+ "note-short": {
+  "w": 1440,
+  "h": 900,
+  "items": {
+   "\"Paused\"": {
+    "css": [
+     {
+      "what": "Background",
+      "file": "src/ui/retro.css",
+      "line": 151,
+      "value": "#161618",
+      "prop": "background",
+      "text": ".toast { background: #161618; border: 2px solid var(--lime); border-radius: 3px; }"
+     },
+     {
+      "what": "Border",
+      "file": "src/ui/retro.css",
+      "line": 151,
+      "value": "2px solid var(--lime)",
+      "prop": "border",
+      "text": ".toast { background: #161618; border: 2px solid var(--lime); border-radius: 3px; }"
+     },
+     {
+      "what": "Corners",
+      "file": "src/ui/retro.css",
+      "line": 151,
+      "value": "3px",
+      "prop": "border-radius",
+      "text": ".toast { background: #161618; border: 2px solid var(--lime); border-radius: 3px; }"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 24,
+      "value": "var(--text)",
+      "prop": "color",
+      "parent": "body",
+      "text": "  color: var(--text);"
+     }
+    ],
+    "box": [
+     49.74,
+     9.78,
+     5.79,
+     4.7
+    ]
+   },
+   "\"Plain stereo\"": {
+    "css": [
+     {
+      "what": "Background",
+      "file": "src/ui/retro.css",
+      "line": 151,
+      "value": "#161618",
+      "prop": "background",
+      "text": ".toast { background: #161618; border: 2px solid var(--lime); border-radius: 3px; }"
+     },
+     {
+      "what": "Border",
+      "file": "src/ui/retro.css",
+      "line": 151,
+      "value": "2px solid var(--lime)",
+      "prop": "border",
+      "text": ".toast { background: #161618; border: 2px solid var(--lime); border-radius: 3px; }"
+     },
+     {
+      "what": "Corners",
+      "file": "src/ui/retro.css",
+      "line": 151,
+      "value": "3px",
+      "prop": "border-radius",
+      "text": ".toast { background: #161618; border: 2px solid var(--lime); border-radius: 3px; }"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 24,
+      "value": "var(--text)",
+      "prop": "color",
+      "parent": "body",
+      "text": "  color: var(--text);"
+     }
+    ],
+    "box": [
+     44.96,
+     15.37,
+     15.35,
+     4.7
+    ]
+   },
+   "Warning message": {
+    "css": [
+     {
+      "what": "Background",
+      "file": "src/ui/retro.css",
+      "line": 151,
+      "value": "#161618",
+      "prop": "background",
+      "text": ".toast { background: #161618; border: 2px solid var(--lime); border-radius: 3px; }"
+     },
+     {
+      "what": "Border",
+      "file": "src/ui/layout.css",
+      "line": 144,
+      "value": "rgba(255, 190, 90, 0.5)",
+      "prop": "border-color",
+      "text": ".toast.warn { border-color: rgba(255, 190, 90, 0.5); }"
+     },
+     {
+      "what": "Corners",
+      "file": "src/ui/retro.css",
+      "line": 151,
+      "value": "3px",
+      "prop": "border-radius",
+      "text": ".toast { background: #161618; border: 2px solid var(--lime); border-radius: 3px; }"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 24,
+      "value": "var(--text)",
+      "prop": "color",
+      "parent": "body",
+      "text": "  color: var(--text);"
+     }
+    ],
+    "box": [
+     45.12,
+     20.95,
+     15.04,
+     4.7
+    ]
+   }
+  }
+ },
+ "note-count": {
+  "w": 1440,
+  "h": 900,
+  "items": {
+   "Countdown screen": {
+    "css": [
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 494,
+      "value": "rgba(12, 12, 13, 0.72)",
+      "prop": "background",
+      "text": ".rec-count { position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(12, 12, 13, 0.72); text-align: center; }"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 24,
+      "value": "var(--text)",
+      "prop": "color",
+      "parent": "body",
+      "text": "  color: var(--text);"
+     }
+    ],
+    "box": [
+     5.28,
+     8,
+     94.72,
+     72.46
+    ]
+   },
+   "Countdown number": {
+    "css": [
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 495,
+      "value": "#fff",
+      "prop": "color",
+      "text": ".rec-count-num { font: 800 140px/1 Inter, sans-serif; color: #fff; }"
+     },
+     {
+      "what": "Text size",
+      "file": "src/ui/layout.css",
+      "line": 495,
+      "value": "800 140px/1 Inter, sans-serif",
+      "prop": "font",
+      "text": ".rec-count-num { font: 800 140px/1 Inter, sans-serif; color: #fff; }"
+     },
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 494,
+      "value": "rgba(12, 12, 13, 0.72)",
+      "prop": "background",
+      "parent": "#recCount",
+      "text": ".rec-count { position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(12, 12, 13, 0.72); text-align: center; }"
+     }
+    ],
+    "box": [
+     49.93,
+     32.29,
+     5.41,
+     15.56
+    ]
+   },
+   "\"Best with headphones\"": {
+    "css": [
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 496,
+      "value": "#fff",
+      "prop": "color",
+      "text": ".rec-count-line { font: 700 30px Inter, sans-serif; color: #fff; }"
+     },
+     {
+      "what": "Text size",
+      "file": "src/ui/layout.css",
+      "line": 496,
+      "value": "700 30px Inter, sans-serif",
+      "prop": "font",
+      "text": ".rec-count-line { font: 700 30px Inter, sans-serif; color: #fff; }"
+     },
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 494,
+      "value": "rgba(12, 12, 13, 0.72)",
+      "prop": "background",
+      "parent": "#recCount",
+      "text": ".rec-count { position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(12, 12, 13, 0.72); text-align: center; }"
+     }
+    ],
+    "box": [
+     40,
+     48.96,
+     25.28,
+     4
+    ]
+   },
+   "\"Esc to cancel\"": {
+    "css": [
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 497,
+      "value": "var(--muted)",
+      "prop": "color",
+      "text": ".rec-count-sub { font-size: 13px; color: var(--muted); }"
+     },
+     {
+      "what": "Text size",
+      "file": "src/ui/layout.css",
+      "line": 497,
+      "value": "13px",
+      "prop": "font-size",
+      "text": ".rec-count-sub { font-size: 13px; color: var(--muted); }"
+     },
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 494,
+      "value": "rgba(12, 12, 13, 0.72)",
+      "prop": "background",
+      "parent": "#recCount",
+      "text": ".rec-count { position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(12, 12, 13, 0.72); text-align: center; }"
+     }
+    ],
+    "box": [
+     49.97,
+     54.07,
+     5.34,
+     2.09
+    ]
+   }
+  }
+ },
+ "note-drop": {
+  "w": 1440,
+  "h": 900,
+  "items": {
+   "Drop area": {
+    "css": [
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 424,
+      "value": "rgba(15, 15, 16, 0.78)",
+      "prop": "background",
+      "text": ".dropzone { position: absolute; inset: 12px; z-index: 6; display: grid; place-items: center; border-radius: 20px; border: 2px dashed var(--accent); background: rgba(15, 15, 16, 0.78); backdrop-filter: blur(6px); font-size: 20px; font-weight: 600; opacity: 0; pointer-events: none; transform: scale(0.98); transition: opacity 0.2s, transform 0.3s var(--spring); }"
+     },
+     {
+      "what": "Border",
+      "file": "src/ui/layout.css",
+      "line": 424,
+      "value": "2px dashed var(--accent)",
+      "prop": "border",
+      "text": ".dropzone { position: absolute; inset: 12px; z-index: 6; display: grid; place-items: center; border-radius: 20px; border: 2px dashed var(--accent); background: rgba(15, 15, 16, 0.78); backdrop-filter: blur(6px); font-size: 20px; font-weight: 600; opacity: 0; pointer-events: none; transform: scale(0.98); transition: opacity 0.2s, transform 0.3s var(--spring); }"
+     },
+     {
+      "what": "Text size",
+      "file": "src/ui/layout.css",
+      "line": 424,
+      "value": "20px",
+      "prop": "font-size",
+      "text": ".dropzone { position: absolute; inset: 12px; z-index: 6; display: grid; place-items: center; border-radius: 20px; border: 2px dashed var(--accent); background: rgba(15, 15, 16, 0.78); backdrop-filter: blur(6px); font-size: 20px; font-weight: 600; opacity: 0; pointer-events: none; transform: scale(0.98); transition: opacity 0.2s, transform 0.3s var(--spring); }"
+     },
+     {
+      "what": "Corners",
+      "file": "src/ui/layout.css",
+      "line": 424,
+      "value": "20px",
+      "prop": "border-radius",
+      "text": ".dropzone { position: absolute; inset: 12px; z-index: 6; display: grid; place-items: center; border-radius: 20px; border: 2px dashed var(--accent); background: rgba(15, 15, 16, 0.78); backdrop-filter: blur(6px); font-size: 20px; font-weight: 600; opacity: 0; pointer-events: none; transform: scale(0.98); transition: opacity 0.2s, transform 0.3s var(--spring); }"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 24,
+      "value": "var(--text)",
+      "prop": "color",
+      "parent": "body",
+      "text": "  color: var(--text);"
+     }
+    ],
+    "box": [
+     6.11,
+     9.33,
+     93.06,
+     69.79
+    ]
+   }
+  }
+ },
+ "note-calib": {
+  "w": 1440,
+  "h": 900,
+  "items": {
+   "Calibration card": {
+    "css": [
+     {
+      "what": "Background",
+      "file": "src/ui/retro.css",
+      "line": 130,
+      "value": "var(--paper)",
+      "prop": "background",
+      "text": "  background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 3px;"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/retro.css",
+      "line": 130,
+      "value": "var(--ink)",
+      "prop": "color",
+      "text": "  background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 3px;"
+     },
+     {
+      "what": "Border",
+      "file": "src/ui/retro.css",
+      "line": 130,
+      "value": "2px solid var(--ink)",
+      "prop": "border",
+      "text": "  background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 3px;"
+     },
+     {
+      "what": "Corners",
+      "file": "src/ui/retro.css",
+      "line": 130,
+      "value": "3px",
+      "prop": "border-radius",
+      "text": "  background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 3px;"
+     }
+    ],
+    "box": [
+     38.06,
+     62.9,
+     29.17,
+     10.44
+    ]
+   },
+   "Step ring": {
+    "css": [
+     {
+      "what": "Background",
+      "file": "src/ui/layout.css",
+      "line": 368,
+      "value": "conic-gradient(var(--accent) calc(var(--p) * 360deg), rgba(255, 255, 255, 0.1) 0)",
+      "prop": "background",
+      "text": ".calib-ring { --p: 0; position: relative; width: 62px; height: 62px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: conic-gradient(var(--accent) calc(var(--p) * 360deg), rgba(255, 255, 255, 0.1) 0); transition: filter 0.3s; }"
+     },
+     {
+      "what": "Corners",
+      "file": "src/ui/layout.css",
+      "line": 368,
+      "value": "50%",
+      "prop": "border-radius",
+      "text": ".calib-ring { --p: 0; position: relative; width: 62px; height: 62px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: conic-gradient(var(--accent) calc(var(--p) * 360deg), rgba(255, 255, 255, 0.1) 0); transition: filter 0.3s; }"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/retro.css",
+      "line": 130,
+      "value": "var(--ink)",
+      "prop": "color",
+      "parent": "#calib",
+      "text": "  background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 3px;"
+     }
+    ],
+    "box": [
+     39.44,
+     64.68,
+     4.31,
+     6.89
+    ]
+   },
+   "Instruction": {
+    "css": [
+     {
+      "what": "Text size",
+      "file": "src/ui/retro.css",
+      "line": 30,
+      "value": "22px",
+      "prop": "font-size",
+      "text": ".hi-title, .sc-title, .calib-title, .tour-title { font-size: 22px; }"
+     },
+     {
+      "what": "Background",
+      "file": "src/ui/retro.css",
+      "line": 130,
+      "value": "var(--paper)",
+      "prop": "background",
+      "parent": "#calib",
+      "text": "  background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 3px;"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/retro.css",
+      "line": 130,
+      "value": "var(--ink)",
+      "prop": "color",
+      "parent": "#calib",
+      "text": "  background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 3px;"
+     }
+    ],
+    "box": [
+     44.86,
+     65.22,
+     15.31,
+     2.44
+    ]
+   },
+   "Note": {
+    "css": [
+     {
+      "what": "Text colour",
+      "file": "src/ui/layout.css",
+      "line": 374,
+      "value": "var(--muted)",
+      "prop": "color",
+      "text": ".calib-note { color: var(--muted); min-height: 1.4em; transition: color 0.2s; }"
+     },
+     {
+      "what": "Background",
+      "file": "src/ui/retro.css",
+      "line": 130,
+      "value": "var(--paper)",
+      "prop": "background",
+      "parent": "#calib",
+      "text": "  background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 3px;"
+     }
+    ],
+    "box": [
+     44.86,
+     67.66,
+     15.31,
+     2.26
+    ]
+   },
+   "Step dots": {
+    "css": [
+     {
+      "what": "Background",
+      "file": "src/ui/retro.css",
+      "line": 130,
+      "value": "var(--paper)",
+      "prop": "background",
+      "parent": "#calib",
+      "text": "  background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 3px;"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/retro.css",
+      "line": 130,
+      "value": "var(--ink)",
+      "prop": "color",
+      "parent": "#calib",
+      "text": "  background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 3px;"
+     }
+    ],
+    "box": [
+     44.86,
+     70.59,
+     15.31,
+     0.44
+    ]
+   },
+   "Cancel": {
+    "css": [
+     {
+      "what": "Background",
+      "file": "src/ui/retro.css",
+      "line": 147,
+      "value": "var(--paper2)",
+      "prop": "background",
+      "text": ".help-card .btn, .tour .btn, .study-card .btn, .head-intro .btn, .calib .btn { border: 2px solid var(--ink); color: var(--ink); background: var(--paper2); }"
+     },
+     {
+      "what": "Text colour",
+      "file": "src/ui/retro.css",
+      "line": 147,
+      "value": "var(--ink)",
+      "prop": "color",
+      "text": ".help-card .btn, .tour .btn, .study-card .btn, .head-intro .btn, .calib .btn { border: 2px solid var(--ink); color: var(--ink); background: var(--paper2); }"
+     },
+     {
+      "what": "Border",
+      "file": "src/ui/retro.css",
+      "line": 147,
+      "value": "2px solid var(--ink)",
+      "prop": "border",
+      "text": ".help-card .btn, .tour .btn, .study-card .btn, .head-intro .btn, .calib .btn { border: 2px solid var(--ink); color: var(--ink); background: var(--paper2); }"
+     },
+     {
+      "what": "Text size",
+      "file": "src/ui/layout.css",
+      "line": 380,
+      "value": "12px",
+      "prop": "font-size",
+      "text": ".btn.sm-text { padding: 6px 12px; font-size: 12px; }"
+     },
+     {
+      "what": "Corners",
+      "file": "src/ui/retro.css",
+      "line": 44,
+      "value": "3px",
+      "prop": "border-radius",
+      "text": ".btn, .tb-chip, .tb-ico, .select, .seg, .seg-thumb, .chip, .pill, .toggle, .dj-chip, .ch-card, .dr-tab, .dr-ico, .ch-ico, .rail-btn, .pick-btn, .world-card, .strip, .source, .lg-row, .param-card, .view-btn, .tb-track, .wm-btn, .wm-pill, .dj-text { border-radius: 3px; }"
+     }
+    ],
+    "box": [
+     61.28,
+     65.9,
+     4.55,
+     4.44
+    ]
+   }
+  }
  }
 }

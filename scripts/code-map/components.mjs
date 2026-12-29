@@ -43,6 +43,10 @@ const bigWorld = (w) => async (p) => {
 };
 
 const REACT = 'src/visuals/reactivity.js|export function';
+const TOAST = UI + '  function toast(msg';
+const CARD = UI + '  function card({';
+const TIPS = 'src/ui/tips.js|';
+const freeze = (p) => p.evaluate(() => { const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => (ms >= 600 ? 0 : real(f, ms, ...a)); });
 const PALETTE = "src/visuals/roomStyles.js|cyber: ['#19e6ff'";
 const IN_ROOM = [ // the same in every 3D room
   ["Listener's head", [46.5, 47, 11.5, 23], { layout: AVATAR + '// ----- head: a lathe', does: AVATAR + 'function apply(', color: AVATAR + 'SKIN' }],
@@ -385,6 +389,78 @@ export const SCREENS = [
       ['Title', '#entryTitle', { layout: 'src/ui/entryCard.js|id="entryTitle"' }],
       ['Head / Hands / Mouse choices', '.entry-modes', { layout: 'src/ui/entryCard.js|<div class="entry-modes"', does: 'src/mapping/entryMode.js|ENTRY_MODES' }],
     ],
+  },
+  // Notifications. `freeze` stops the timers that hide messages, so they are still there for the picture.
+  {
+    id: 'note-short', group: 'Notifications', title: 'Short messages', url: '/studio.html', size: [1440, 900],
+    setup: async (p) => { await freeze(p); for (const k of [' ', 's', 'l']) { await p.keyboard.press(k); await p.waitForTimeout(400); } },
+    items: [
+      ['"Paused"', byText('.toast', 'Paused'), { layout: MAIN + "'Playing' : 'Paused'", does: TOAST }],
+      ['"Plain stereo"', byText('.toast', 'Plain stereo'), { layout: MAIN + "'Plain stereo: left and right only'", does: TOAST }],
+      ['Warning message', '.toast.warn', { layout: MAIN + "'Turn on head tracking first (T)'", does: TOAST }],
+    ],
+  },
+  {
+    id: 'note-cards', group: 'Notifications', title: 'Notification cards', url: '/studio.html', size: [1440, 900], freshTips: true,
+    setup: async (p) => {
+      await freeze(p);
+      await p.waitForSelector('.ncard.hint', { timeout: 60000 }); // the "Move a sound" hint comes after 25 s without a move
+      await p.keyboard.press('g');
+      await p.evaluate(() => document.querySelector('#qualitySeg [data-mode="low"]').click());
+      await p.keyboard.press('v');
+      await p.waitForTimeout(900);
+    },
+    items: [
+      ['Hint card (you look stuck)', '.ncard.hint', { layout: TIPS + '  firstMove: {', does: ['src/ui/coach.js|export const COACH_RULES', MAIN + 'function runCoach', CARD] }],
+      ['Tip card (first time you use something)', '.ncard.tip', { layout: TIPS + '  spin: {', does: [SPIN + "'Auto-orbit on' : 'Auto-orbit off'", TIPS + 'export function createTips', CARD] }],
+      ['Warning card', '.ncard.warn', { layout: MAIN + 'Light mode is on, so only the flat map', does: [MAIN + 'const needs3dCard', CARD] }],
+      ['Hint title', '.ncard.hint .ncard-title', { layout: TIPS + '  firstMove: {', does: CARD }],
+      ['Hint text', '.ncard.hint .ncard-text', { layout: TIPS + '  firstMove: {', does: CARD }],
+      ['Tip title bar', '.ncard.tip .ncard-bar', { layout: UI + "bar.className = 'ncard-bar'" }],
+      ['Tip label ("New")', '.ncard.tip .ncard-tag', { layout: UI + "tag.textContent = {", color: 'src/ui/layout.css|.ncard-tag {' }],
+      ['Close button', '.ncard.tip .ncard-x', { layout: UI + "x.className = 'ncard-x'", does: UI + "x.addEventListener('click', close)" }],
+      ['Tip icon', '.ncard.tip .ncard-tile', { layout: UI + "tile.className = 'ncard-tile'", does: 'src/ui/icons.js|export' }],
+      ['Tip title', '.ncard.tip .ncard-title', { layout: TIPS + '  spin: {', does: CARD }],
+      ['Tip text', '.ncard.tip .ncard-text', { layout: TIPS + '  spin: {', does: CARD }],
+      ['Tip countdown line', '.ncard.tip .ncard-timer', { layout: UI + "timer.className = 'ncard-timer'", color: 'src/ui/layout.css|.ncard-timer i {' }],
+      ['Warning text', '.ncard.warn .ncard-text', { layout: MAIN + 'Light mode is on, so only the flat map', does: CARD }],
+      ['"Turn on 3D" button', '.ncard.warn .ncard-btn', { layout: MAIN + 'Light mode is on, so only the flat map', does: MAIN + '  setQuality(q' }],
+    ],
+  },
+  {
+    id: 'note-music', group: 'Notifications', title: 'Music tab and recording timer', url: '/studio.html', size: [1440, 900],
+    // needs the Chrome extension and a real recording, so the real elements are simply switched on here
+    setup: (p) => p.evaluate(() => { document.getElementById('tabPromptText').textContent = 'Spotify is playing: your song'; for (const id of ['tabPrompt', 'recInd']) document.getElementById(id).hidden = false; }),
+    items: [
+      ['"Spotify is playing"', '#tabPrompt', { does: UI + '  function renderMusicTabs' }],
+      ['Music tab text', '#tabPromptText', { does: UI + "$('tabPromptText').textContent" }],
+      ['Connect', '#btnTabConnect'], ['Not now', '#btnTabDismiss'],
+      ['Recording timer', '#recInd', { does: UI + 'function renderRecording' }],
+    ],
+  },
+  {
+    id: 'note-count', group: 'Notifications', title: 'Recording countdown', url: '/studio.html', size: [1440, 900],
+    setup: (p) => p.evaluate(() => { document.getElementById('recCount').hidden = false; }),
+    items: [
+      ['Countdown screen', '#recCount', { does: [UI + 'function renderRecording', MAIN + 'countdownTimer = setInterval'] }],
+      ['Countdown number', '#recCountNum', { does: 'src/config.js|COUNTDOWN_S' }],
+      ['"Best with headphones"', '.rec-count-line', { layout: HTML + 'class="rec-count-line"' }],
+      ['"Esc to cancel"', '.rec-count-sub', { layout: HTML + 'class="rec-count-sub"', does: MAIN + '  cancelCountdown()' }],
+    ],
+  },
+  {
+    id: 'note-calib', group: 'Notifications', title: 'Calibration card', url: '/studio.html', size: [1440, 900],
+    setup: async (p) => { await p.keyboard.press('c'); await p.waitForSelector('#calib:not([hidden])'); await p.waitForTimeout(800); },
+    items: [
+      ['Calibration card', '#calib', { does: [UI + 'function showCalibration', 'src/gestures/calibration.js|export function createCalibration'] }],
+      ['Step ring', '#calibRing'], ['Instruction', '#calibPrompt', { does: 'src/gestures/calibration.js|prompt:' }], ['Note', '#calibNote', { does: 'src/gestures/calibration.js|note' }],
+      ['Step dots', '#calibDots'], ['Cancel', '#calibCancel'],
+    ],
+  },
+  {
+    id: 'note-drop', group: 'Notifications', title: 'Drop a file', url: '/studio.html', size: [1440, 900],
+    setup: (p) => p.evaluate(() => document.getElementById('dropzone').classList.add('on')),
+    items: [['Drop area', '#dropzone', { does: [UI + "els.dropzone.classList.add('on')", MAIN + '  async upload(file)'] }]],
   },
 ];
 

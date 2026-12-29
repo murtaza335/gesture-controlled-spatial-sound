@@ -3,7 +3,7 @@
 //   node scripts/code-map/build.mjs            find the line numbers again (quick, after editing code)
 //   node scripts/code-map/build.mjs --shoot    take the screenshots again too (needs Chrome, a dev server on
 //                                              localhost:5173, or MAP_URL, and: npm i --no-save playwright-core)
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, globSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import postcss from 'postcss';
@@ -115,7 +115,7 @@ async function shoot() {
     const ctx = await browser.newContext({ viewport: { width: s.size[0], height: s.size[1] }, deviceScaleFactor: s.clip ? 2 : 1.25 });
     // nothing leaves this computer except the web fonts (so no usage stats are sent)
     await ctx.route('**/*', (r) => { const u = r.request().url(); return u.startsWith(base) || /^(data|blob):|^https:\/\/fonts\./.test(u) ? r.continue() : r.abort(); });
-    await ctx.addInitScript(() => { try { localStorage.setItem('gsam.tipSeen', '1'); localStorage.setItem('gsam.tour', '1'); localStorage.setItem('gsam.tipsSeen', '["view3d", "viewMap", "inside", "spatial", "world", "preset", "record", "clone", "remove", "spin", "spread", "kill", "skip", "speed", "watch", "attention", "output", "recentre", "calibration", "audioWaiting", "paused", "missedBall", "firstMove", "headphones", "shape", "ownMusic"]'); } catch { /* ignore */ } });
+    await ctx.addInitScript((fresh) => { try { localStorage.setItem('gsam.tipSeen', '1'); localStorage.setItem('gsam.tour', '1'); localStorage.setItem('gsam.tipsSeen', fresh ? '["paused"]' : '["view3d", "viewMap", "inside", "spatial", "world", "preset", "record", "clone", "remove", "spin", "spread", "kill", "skip", "speed", "watch", "attention", "output", "recentre", "calibration", "audioWaiting", "paused", "missedBall", "firstMove", "headphones", "shape", "ownMusic"]'); } catch { /* ignore */ } }, !!s.freshTips);
     const page = await ctx.newPage();
     await page.goto(base + s.url);
     if (s.url.includes('studio')) {
@@ -158,7 +158,7 @@ async function shoot() {
     console.log('shot', s.id, Object.keys(items).length);
     await ctx.close();
   };
-  await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) await one(queue.shift()); })); // four at a time
+  await Promise.all(Array.from({ length: 3 }, async () => { while (queue.length) await one(queue.shift()); })); // three at a time
   await browser.close();
   writeFileSync(GEO, JSON.stringify(geo, null, 1));
 }
@@ -180,6 +180,51 @@ function rootToken(name, rules) {
   let hit = null;
   for (const r of rules) if (r.selectors.includes(':root') && !r.media) for (const d of r.decls) if (d.prop === name) hit = { file: r.file, line: d.line, value: d.value };
   return hit;
+}
+
+/** Every message the app can show, read from the source: [{ title, rows: [{ name, file, line }] }]. */
+function messages() {
+  const out = { tip: [], hint: [], warn: [], info: [] };
+  const lineAt = (text, i) => text.slice(0, i).split('\n').length;
+  // the text of one argument, from `i` to the comma or bracket that ends it
+  const argument = (t, i) => {
+    let depth = 0, quote = '';
+    for (let k = i; k < t.length; k++) {
+      const c = t[k];
+      if (quote) { if (c === '\\') k++; else if (c === quote) quote = ''; continue; }
+      if ('\'"`'.includes(c)) quote = c;
+      else if ('([{'.includes(c)) depth++;
+      else if (')]}'.includes(c)) { if (!depth) return t.slice(i, k); depth--; }
+      else if (c === ',' && !depth) return t.slice(i, k);
+    }
+    return '';
+  };
+  const strings = (arg) => {
+    const found = [];
+    for (const m of arg.matchAll(/'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`((?:\$\{(?:[^{}`]|`[^`]*`)*\}|[^`\\])*)`/g)) {
+      if (/[=!]==\s*$|join\($/.test(arg.slice(0, m.index))) continue; // compared with, not shown
+      const text = (m[1] ?? m[2] ?? m[3]).replace(/\$\{(?:[^{}`]|`[^`]*`)*\}/g, '…').replace(/\\(.)/g, '$1').trim();
+      if (/[a-z]{2}/i.test(text)) found.push(text);
+    }
+    return found;
+  };
+  for (const file of globSync('src/**/*.js', { cwd: ROOT }).sort()) {
+    const text = linesOf(file).join('\n');
+    for (const m of text.matchAll(/(?<!function )\btoast\(\s*/g)) {
+      const start = m.index + m[0].length;
+      const arg = argument(text, start);
+      const rest = argument(`${text.slice(start + arg.length + 1)}`.trimStart(), 0);
+      for (const name of strings(arg)) out[/warn: true/.test(rest) ? 'warn' : 'info'].push({ name, ...at2(file, lineAt(text, m.index)) });
+    }
+  }
+  linesOf('src/ui/tips.js').forEach((l, i) => {
+    const m = l.match(/^  (\w+): \{.*?title: (['"])(.*?)\2.*?text: (['"])(.*)\4 \}/);
+    if (m) out[l.includes("kind: 'hint'") ? 'hint' : 'tip'].push({ name: `${m[3]}: ${m[5]}`, ...at2('src/ui/tips.js', i + 1) });
+  });
+  for (const file of ['src/input/camera.js', 'src/audio/liveCapture.js']) linesOf(file).forEach((l, i) => {
+    for (const m of l.matchAll(/(['"])((?:(?!\1).)*\.)\1/g)) if (/ .* /.test(m[2])) out.warn.push({ name: m[2], ...at2(file, i + 1) });
+  });
+  return [['Tip cards: the first time you use something', out.tip], ['Hint cards: when someone looks stuck', out.hint], ['Warnings and problems', out.warn], ['Short messages', out.info]].map(([title, rows]) => ({ title, rows }));
 }
 
 function build() {
@@ -241,9 +286,10 @@ function build() {
     if (rgb && /HORIZON|WARM/.test(src)) sw = [`rgb(${rgb[1].split(',').map((v) => Math.round(v * 255)).join(',')})`];
     return { name, ...l, sw };
   }).filter(Boolean) }));
-  const data = JSON.stringify({ screens, colours, root: ROOT }).replace(/</g, '\\u003c');
+  const msgs = messages();
+  const data = JSON.stringify({ screens, colours, messages: msgs, root: ROOT }).replace(/</g, '\\u003c');
   writeFileSync(resolve(ROOT, 'CODE_MAP.html'), readFileSync(resolve(HERE, 'template.html'), 'utf8').replace('/*DATA*/null', () => data));
-  console.log(`CODE_MAP.html: ${screens.length} screens, ${screens.reduce((n, s) => n + s.items.length, 0)} components`);
+  console.log(`CODE_MAP.html: ${screens.length} screens, ${screens.reduce((n, s) => n + s.items.length, 0)} components, ${msgs.reduce((n, g) => n + g.rows.length, 0)} messages`);
 }
 
 if (process.argv.includes('--shoot')) await shoot();
